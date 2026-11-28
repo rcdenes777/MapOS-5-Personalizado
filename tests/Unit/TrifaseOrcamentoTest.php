@@ -7,6 +7,7 @@ require_once APPPATH . 'database/migrations/20261102020000_trifase_orcamentos.ph
 require_once APPPATH . 'database/migrations/20261119010000_trifase_orcamento_comunicacao.php';
 require_once APPPATH . 'database/migrations/20261119020000_trifase_orcamento_regularizacao.php';
 require_once APPPATH . 'database/migrations/20261124010000_trifase_orcamento_data_comunicacao.php';
+require_once APPPATH . 'database/migrations/20261128020000_trifase_orcamento_ator.php';
 require_once BASEPATH . 'database/DB_forge.php';
 require_once BASEPATH . 'database/drivers/sqlite3/sqlite3_forge.php';
 
@@ -58,6 +59,8 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         $m->dbforge = new CI_DB_sqlite3_forge($this->db);
         $m->up();
         $m->up();
+        $this->migrarAtor();
+        $this->migrarAtor();
         $this->modelo = new Trifase_orcamento_model();
         $this->modelo->db = $this->db;
     }
@@ -1012,5 +1015,214 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         } finally {
             restore_error_handler();
         }
+    }
+
+    private function migrarAtor(bool $baixo = false): void
+    {
+        $m = new class() extends Migration_trifase_orcamento_ator {
+            public object $dbforge;
+        };
+        $m->db = $this->db;
+        $m->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $baixo ? $m->down() : $m->up();
+    }
+
+    private function estadoDoOrcamento(): array
+    {
+        $estado = [];
+        foreach (['os', 'os_historico', 'trifase_orcamento_versoes', 'trifase_orcamento_eventos', 'trifase_orcamento_estado'] as $tabela) {
+            $estado[$tabela] = $this->db->get($tabela)->result_array();
+        }
+        return $estado;
+    }
+
+    public function testMigracaoAtorAdicionaColunasIdempotenteERecuperaAposDown(): void
+    {
+        $this->assertFileExists(APPPATH . 'database/migrations/20261128020000_trifase_orcamento_ator.php');
+        foreach (['ator_tipo', 'ator_cliente_id'] as $coluna) {
+            $this->assertTrue($this->db->field_exists($coluna, 'trifase_orcamento_eventos'));
+        }
+        // O setUp já executou up() duas vezes; uma terceira não pode falhar nem duplicar a FK.
+        $this->migrarAtor();
+        $this->migrarAtor();
+        $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+        $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+
+        $this->migrarAtor(true);
+        $this->assertFalse($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+        $this->assertFalse($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+
+        // Reaplicar depois de um down parcial precisa recuperar o esquema.
+        $this->migrarAtor();
+        $this->migrarAtor();
+        $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+        $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+
+        // Evento legado continua válido com ator nulo.
+        $this->db->insert('trifase_orcamento_eventos', ['os_id' => 1, 'versao_id' => 1, 'tipo' => 'recusar',
+            'nome' => 'Cliente legado', 'usuario_id' => 7, 'decisao_versao' => 1, 'criado_em' => '2026-01-01 10:00:00',
+            'operacao' => $this->chave('legado-ator'), 'payload_hash' => str_repeat('a', 64)]);
+        $legado = $this->db->where('operacao', $this->chave('legado-ator'))->get('trifase_orcamento_eventos')->row();
+        $this->assertNull($legado->ator_tipo);
+        $this->assertNull($legado->ator_cliente_id);
+    }
+
+    public function testDownDoAtorPreservaColunasQuandoExisteAtorGravado(): void
+    {
+        $versao = $this->publicar();
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('ator-down'));
+        $this->migrarAtor(true);
+        $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+        $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+        $this->assertSame('cliente_autenticado', $this->modelo->decisao($versao)->ator_tipo);
+        // Sem ator gravado, o down pode remover as colunas (prova em banco descartável).
+        $this->db->empty_table('trifase_orcamento_eventos');
+        $this->migrarAtor(true);
+        $this->assertFalse($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+        $this->assertFalse($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+    }
+
+    public function testClienteAutenticadoAprovaEPersisteAtorSemOperador(): void
+    {
+        $versao = $this->publicar();
+        $this->assertTrue(method_exists($this->modelo, 'responderAutenticado'));
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('portal-aprova'));
+        $evento = (array) $this->modelo->decisao($versao);
+        $this->assertSame('cliente_autenticado', $evento['ator_tipo']);
+        $this->assertSame(3, (int) $evento['ator_cliente_id']);
+        $this->assertNull($evento['usuario_id']);
+        $this->assertSame('aprovar', $evento['tipo']);
+        $this->assertSame('Cliente QA', $evento['nome']);
+        $this->assertSame(1, $this->db->where('decisao_versao', $versao)->count_all_results('trifase_orcamento_eventos'));
+    }
+
+    public function testClienteAutenticadoDeOutraOsNaoDecideNemAlteraEstado(): void
+    {
+        $versao = $this->publicar();
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 4, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('outro-cliente'));
+            $this->fail('Aceitou decisão de outro cliente');
+        } catch (DomainException $e) {
+            $this->assertNull($this->modelo->decisao($versao));
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+        }
+        // O cliente dono continua podendo decidir.
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('dono-decide'));
+        $this->assertSame('cliente_autenticado', $this->modelo->decisao($versao)->ator_tipo);
+    }
+
+    public function testClienteAutenticadoRejeitaVersaoAusenteObsoletaOuAlterada(): void
+    {
+        $vazio = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', 1, 'aprovar', '1', $this->chave('sem-versao'));
+            $this->fail('Aceitou decisão sem versão publicada');
+        } catch (DomainException $e) {
+            $this->assertNull($this->modelo->decisao(1));
+            $this->assertSame($vazio, $this->estadoDoOrcamento());
+        }
+
+        $antiga = $this->publicar();
+        $vigente = $this->publicar('vigente');
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $antiga, 'aprovar', '1', $this->chave('obsoleta'));
+            $this->fail('Aceitou versão substituída');
+        } catch (DomainException $e) {
+            $this->assertNull($this->modelo->decisao($antiga));
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+        }
+
+        $this->db->where('idProdutos_os', 1)->update('produtos_os', ['subTotal' => 40]);
+        $alterado = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $vigente, 'aprovar', '1', $this->chave('alterada'));
+            $this->fail('Aceitou retrato alterado sem nova publicação');
+        } catch (DomainException $e) {
+            $this->assertNull($this->modelo->decisao($vigente));
+            $this->assertSame($alterado, $this->estadoDoOrcamento());
+        }
+    }
+
+    public function testReenvioDoMesmoAtorEVersaoNaoDuplicaEvento(): void
+    {
+        $versao = $this->publicar();
+        $chave = $this->chave('portal-reenvio');
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
+        $evento = (array) $this->modelo->decisao($versao);
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
+        $this->assertSame($evento, (array) $this->modelo->decisao($versao));
+        $this->assertSame(1, $this->db->where('decisao_versao', $versao)->count_all_results('trifase_orcamento_eventos'));
+    }
+
+    public function testMesmaChaveDeOutroAtorOsOuVersaoConflitaSemSegundoEvento(): void
+    {
+        $versao = $this->publicar();
+        $chave = $this->chave('portal-conflito');
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
+        $evento = (array) $this->modelo->decisao($versao);
+        $nova = $this->publicar('segunda');
+        foreach ([[1, 4, 'Cliente QA', $versao], [1, 3, 'Cliente QA', $nova], [2, 4, 'Cliente QA', $nova]] as [$os, $cliente, $nome, $alvo]) {
+            try {
+                $this->modelo->responderAutenticado($os, $cliente, $nome, $alvo, 'aprovar', '1', $chave);
+                $this->fail('Aceitou a mesma chave para outro ator, OS ou versão');
+            } catch (DomainException $e) {
+                $this->assertSame('Chave já utilizada com outros dados.', $e->getMessage());
+                $this->assertSame($evento, (array) $this->modelo->decisao($versao));
+            }
+        }
+        $this->assertSame(1, $this->db->where('decisao_versao', $versao)->count_all_results('trifase_orcamento_eventos'));
+        $this->assertNull($this->modelo->decisao($nova));
+    }
+
+    public function testClienteAutenticadoNaoDecideAposEntrega(): void
+    {
+        $versao = $this->publicar();
+        $this->entregar();
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('apos-entrega-autenticado'));
+            $this->fail('Aceitou decisão autenticada após entrega');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('entregue', $e->getMessage());
+            $this->assertNull($this->modelo->decisao($versao));
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+        }
+    }
+
+    public function testIdentidadeLegadaPublicaEInternaPermaneceByteAIgual(): void
+    {
+        $publica = $this->publicar();
+        $this->modelo->responder(1, $this->token, $publica, 'aprovar', 'Cliente QA', '1', $this->chave('legado-publico'));
+        $evento = (array) $this->modelo->decisao($publica);
+        $this->assertSame(
+            hash('sha256', json_encode(['responder', 1, $publica, 'aprovar', 'Cliente QA'], JSON_THROW_ON_ERROR)),
+            $evento['payload_hash']
+        );
+        $this->assertNull($evento['ator_tipo']);
+        $this->assertNull($evento['ator_cliente_id']);
+        $this->assertNull($evento['usuario_id']);
+
+        $interna = $this->publicar('interna');
+        $this->modelo->registrarRespostaInterna(
+            1,
+            $interna,
+            'recusar',
+            'Cliente QA',
+            '1',
+            $this->chave('legado-interno'),
+            7,
+            ['canal' => 'telefone', 'comunicado_em' => '2026-11-20T10:00']
+        );
+        $staff = (array) $this->modelo->decisao($interna);
+        $normalizada = ['canal' => 'telefone', 'comunicado_em' => '2026-11-20 10:00:00', 'comunicado_data' => null, 'observacao' => null];
+        $this->assertSame(
+            hash('sha256', json_encode(['resposta_interna', 1, $interna, 'recusar', 'Cliente QA', 7, $normalizada], JSON_THROW_ON_ERROR)),
+            $staff['payload_hash']
+        );
+        $this->assertNull($staff['ator_tipo']);
+        $this->assertNull($staff['ator_cliente_id']);
+        $this->assertSame(7, (int) $staff['usuario_id']);
     }
 }

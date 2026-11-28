@@ -289,6 +289,15 @@ class Trifase_orcamento_model extends CI_Model
         $this->registrarResposta($id, $token, $versao, $tipo, $nome, $confirmado, $chave, null);
     }
 
+    /** Decisão do cliente autenticado no portal: mesma trava, sem token e sem privilégio de equipe. */
+    public function responderAutenticado(int $id, int $clienteId, string $nome, int $versao, mixed $tipo, mixed $confirmado, string $chave): void
+    {
+        if ($clienteId <= 0) {
+            throw new DomainException('Cliente autenticado inválido.');
+        }
+        $this->registrarResposta($id, null, $versao, $tipo, $nome, $confirmado, $chave, null, [], false, null, $clienteId);
+    }
+
     public function registrarRespostaInterna(int $id, int $versao, mixed $tipo, mixed $nome, mixed $confirmado, string $chave, int $usuario, array $comunicacao, ?string $hashConfirmado = null): void
     {
         $comunicacao = $this->validarComunicacao($usuario, $comunicacao);
@@ -371,7 +380,7 @@ class Trifase_orcamento_model extends CI_Model
         return $entregas->ativa($id);
     }
 
-    private function registrarResposta(int $id, mixed $token, int $versao, mixed $tipo, mixed $nome, mixed $confirmado, string $chave, ?int $usuario, array $comunicacao = [], bool $regularizacao = false, ?string $hashConfirmado = null): void
+    private function registrarResposta(int $id, mixed $token, int $versao, mixed $tipo, mixed $nome, mixed $confirmado, string $chave, ?int $usuario, array $comunicacao = [], bool $regularizacao = false, ?string $hashConfirmado = null, ?int $atorClienteId = null): void
     {
         $this->validarOperacao($chave);
         if (! in_array($tipo, ['aprovar', 'recusar'], true) || $confirmado !== '1' || ! is_string($nome)
@@ -380,13 +389,39 @@ class Trifase_orcamento_model extends CI_Model
             throw new DomainException('Informe seu nome e confirme a decisão sobre esta versão.');
         }
         $nome = trim($nome);
-        $identidade = $usuario === null ? ['responder', $id, $versao, $tipo, $nome] : [$regularizacao ? 'regularizacao_tardia' : 'resposta_interna', $id, $versao, $tipo, $nome, $usuario, $comunicacao];
+        if ($atorClienteId !== null) {
+            // Canal e cliente entram na identidade: a mesma chave não vale para outro ator.
+            $identidade = ['cliente_autenticado', $id, $versao, $tipo, $nome, $atorClienteId];
+        } else {
+            $identidade = $usuario === null ? ['responder', $id, $versao, $tipo, $nome] : [$regularizacao ? 'regularizacao_tardia' : 'resposta_interna', $id, $versao, $tipo, $nome, $usuario, $comunicacao];
+        }
         if ($hashConfirmado !== null) {
             $identidade[] = $hashConfirmado;
         }
         $hash = $this->hash($identidade);
-        $this->transacao($id, function ($os) use ($id, $token, $versao, $tipo, $nome, $chave, $hash, $usuario, $comunicacao, $regularizacao, $hashConfirmado) {
+        $this->transacao($id, function ($os) use ($id, $token, $versao, $tipo, $nome, $chave, $hash, $usuario, $comunicacao, $regularizacao, $hashConfirmado, $atorClienteId) {
             if ($this->reenvio($id, $chave, $hash)) {
+                return;
+            }
+            if ($atorClienteId !== null) {
+                // O cliente autenticado só decide a versão publicada e vigente da própria OS.
+                if ((int) $os->clientes_id !== $atorClienteId) {
+                    throw new DomainException('Este orçamento não pertence ao cliente autenticado.');
+                }
+                if ($this->entregaAtiva($id) !== null) {
+                    throw new DomainException('Equipamento entregue. Este orçamento está disponível somente para consulta.');
+                }
+                $atual = $this->versaoVigente($os);
+                if ($atual === null || (int) $atual->id !== $versao) {
+                    throw new DomainException('Orçamento indisponível ou atualizado. Reabra e confira a versão.');
+                }
+                if ($this->decisao($versao) !== null) {
+                    throw new DomainException('Esta versão já recebeu uma decisão. Use uma nova versão para registrar outra resposta.');
+                }
+                $this->evento($id, $versao, $tipo, $nome, null, $versao, $chave, $hash, [], ['tipo' => 'cliente_autenticado', 'cliente_id' => $atorClienteId]);
+                if (in_array($os->status, self::ETAPAS_DE_ORCAMENTO, true)) {
+                    $this->registrarAndamento($os, $tipo === 'aprovar' ? 'Aprovado' : 'Orçamento recusado', null, $this->decisao($versao)->criado_em);
+                }
                 return;
             }
             $atual = $usuario === null ? $this->publicadoSobTrava($os, $token) : $this->versaoVigente($os);
@@ -549,10 +584,16 @@ class Trifase_orcamento_model extends CI_Model
         return $link ? $this->versaoVigente($os) : null;
     }
 
-    private function evento(int $os, int $versao, string $tipo, string $nome, ?int $usuario, ?int $decisao, string $chave, string $hash, array $comunicacao = []): void
+    /** @param array{tipo: string, cliente_id: int}|null $ator */
+    private function evento(int $os, int $versao, string $tipo, string $nome, ?int $usuario, ?int $decisao, string $chave, string $hash, array $comunicacao = [], ?array $ator = null): void
     {
-        $this->inserir('trifase_orcamento_eventos', ['os_id' => $os, 'versao_id' => $versao, 'tipo' => $tipo, 'nome' => $nome,
-            'usuario_id' => $usuario, 'decisao_versao' => $decisao, 'criado_em' => date('Y-m-d H:i:s'), 'operacao' => $chave, 'payload_hash' => $hash] + $comunicacao);
+        $dados = ['os_id' => $os, 'versao_id' => $versao, 'tipo' => $tipo, 'nome' => $nome,
+            'usuario_id' => $usuario, 'decisao_versao' => $decisao, 'criado_em' => date('Y-m-d H:i:s'), 'operacao' => $chave, 'payload_hash' => $hash];
+        if ($ator !== null) {
+            $dados['ator_tipo'] = $ator['tipo'];
+            $dados['ator_cliente_id'] = $ator['cliente_id'];
+        }
+        $this->inserir('trifase_orcamento_eventos', $dados + $comunicacao);
     }
 
     private function reenvio(int $os, string $chave, string $hash): ?object

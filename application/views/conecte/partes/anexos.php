@@ -32,6 +32,7 @@ if ($anexos === []) {
                     <?php $imagem = site_url('mine/anexo/' . (int) $anexo->idAnexos); ?>
                     <?php $this->load->view('trifase/miniatura', ['nomeMiniatura' => $nome, 'urlMiniatura' => $miniatura ?? $imagem, 'urlImagem' => $imagem, 'urlVideo' => null, 'urlDownload' => $baixar, 'extensaoMiniatura' => $extensao]); ?>
                 <?php } elseif (in_array(strtolower($extensao), ['mp4', 'webm'], true)) { ?>
+                    <?php // Vídeos usam de propósito o player; a miniatura gerada não é exibida, como na OS individual do portal público.?>
                     <?php $this->load->view('trifase/miniatura', ['nomeMiniatura' => $nome, 'urlMiniatura' => null, 'urlImagem' => null, 'urlVideo' => site_url('mine/videoanexo/' . (int) $anexo->idAnexos), 'urlDownload' => $baixar, 'extensaoMiniatura' => $extensao]); ?>
                 <?php } else { ?>
                 <a href="<?= e($baixar) ?>" class="flex aspect-[8/5] items-center justify-center bg-surface-subtle text-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">

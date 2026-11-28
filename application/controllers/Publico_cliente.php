@@ -58,12 +58,16 @@ class Publico_cliente extends CI_Controller
         $anexos = [];
         foreach ($this->anexos_cliente_publico->anexos((int) $ordem->idOs, true) as $anexo) {
             $sufixo = $token . '/' . (int) $ordem->idOs . '/' . (int) $anexo->idAnexos;
+            // Cada sonda resolve o mesmo anexo no disco; calcular uma vez evita repetir a leitura.
+            $miniatura = trifasePublicoMiniatura($anexo);
+            $imagem = trifasePublicoMiniatura($anexo, false);
+            $video = trifaseVideoArquivo($anexo);
             $anexos[] = [
                 'nome' => 'Anexo #' . (int) $anexo->idAnexos,
                 'url' => $prefixo . 'publico_cliente/anexo/' . $sufixo,
-                'miniatura' => trifasePublicoMiniatura($anexo) !== null ? $prefixo . 'publico_cliente/miniatura/' . $sufixo : null,
-                'imagem' => trifasePublicoMiniatura($anexo, false) !== null ? $prefixo . 'publico_cliente/imagem/' . $sufixo : null,
-                'video' => trifaseVideoArquivo($anexo) !== null ? $prefixo . 'publico_cliente/video/' . $sufixo : null,
+                'miniatura' => $miniatura !== null ? $prefixo . 'publico_cliente/miniatura/' . $sufixo : null,
+                'imagem' => $imagem !== null ? $prefixo . 'publico_cliente/imagem/' . $sufixo : null,
+                'video' => $video !== null ? $prefixo . 'publico_cliente/video/' . $sufixo : null,
                 'extensao' => strtoupper(pathinfo((string) $anexo->anexo, PATHINFO_EXTENSION)),
             ];
         }
@@ -111,8 +115,9 @@ class Publico_cliente extends CI_Controller
         if ($modo === 'video') {
             $range = $this->input->get_request_header('If-Range') ? null : $this->input->get_request_header('Range');
             trifaseVideoEnviar($arquivo, $anexoId, $this->input->method(true) === 'HEAD', $range);
+        } else {
+            trifasePublicoEnviarArquivo($arquivo, $anexoId, $modo !== 'arquivo', $this->input->method(true) === 'HEAD');
         }
-        trifasePublicoEnviarArquivo($arquivo, $anexoId, $modo !== 'arquivo', $this->input->method(true) === 'HEAD');
     }
 
     private function cliente(mixed $token): object

@@ -1,6 +1,7 @@
 <?php
 
 require_once APPPATH . 'helpers/conecte_helper.php';
+require_once APPPATH . 'helpers/trifase_orcamento_helper.php';
 require_once APPPATH . 'controllers/Mine.php';
 
 if (! function_exists('base_url')) {
@@ -14,6 +15,15 @@ if (! function_exists('site_url')) {
     function site_url($uri = '')
     {
         return 'http://mapos.test/index.php/' . ltrim((string) $uri, '/');
+    }
+}
+
+if (! function_exists('redirect')) {
+    function redirect(string $uri)
+    {
+        $GLOBALS['mapos_redirect'] = $uri;
+
+        return $uri;
     }
 }
 
@@ -210,6 +220,24 @@ final class AreaDoClienteTest extends MaposTestCase
         ]);
     }
 
+    /** Tela da OS com uma versão publicada sintética; $extras troca o estado. */
+    private function telaDaOsComOrcamento(array $extras = []): string
+    {
+        return $this->tela('conecte/visualizar_os', 'os', $extras + [
+            'os' => (object) ['idOs' => 7, 'status' => 'Orçamento', 'dataInicial' => '2026-11-20', 'dataFinal' => '2026-11-30',
+                'garantia' => '0', 'nome' => 'Técnico', 'descricaoProduto' => 'Celular', 'defeito' => '', 'observacoes' => '', 'laudoTecnico' => ''],
+            'totais' => ['produtos' => 0.0, 'servicos' => 100.0, 'bruto' => 100.0, 'desconto' => 10.0, 'total' => 90.0,
+                'tipo' => null, 'informado' => 0.0, 'descontoItens' => 0.0],
+            'produtos' => [], 'servicos' => [], 'anexos' => [], 'pode' => ['editar' => false], 'garantia_ate' => null, 'pix' => null,
+            'orcamentoPublicado' => (object) ['id' => 12, 'numero' => 4],
+            'orcamentoRetrato' => ['os' => 7, 'cliente' => 3, 'itens' => [['nome' => 'Serviço sintético do orçamento', 'tipo' => 'servico',
+                'quantidade' => '1', 'unitario_c' => 10000, 'desconto_c' => 4000, 'total_c' => 6000]],
+                'pecas_c' => 0, 'servicos_c' => 6000, 'desconto_c' => 0, 'total_c' => 6000],
+            'orcamentoDecisao' => null,
+            'orcamentoEntregue' => false,
+        ]);
+    }
+
     private function semScriptInline(string $html): void
     {
         $this->assertSame(0, preg_match('/<script(?![^>]*\bsrc=)[^>]*>/', $html), 'Nenhum <script> sem src.');
@@ -337,6 +365,259 @@ final class AreaDoClienteTest extends MaposTestCase
         $this->assertStringContainsString('data-module="conecte/copiar"', $html);
         $this->assertStringContainsString('data-copiar="pix-copia-cola"', $html);
         $this->assertStringContainsString('value="000201PIX"', $html);
+    }
+
+    public function testOrcamentoPublicadoOfereceDecisaoSemNomeNemTokenIndividual(): void
+    {
+        $html = $this->telaDaOsComOrcamento();
+
+        $this->semScriptInline($html);
+        $this->assertStringContainsString('id="orcamento"', $html, 'Âncora do redirecionamento da resposta.');
+        $this->assertStringContainsString('Orçamento publicado', $html);
+        $this->assertStringContainsString('Versão 4 · Aguardando resposta', $html);
+        $this->assertStringContainsString('Serviço sintético do orçamento', $html);
+        $this->assertStringContainsString('R$ 60,00', $html);
+        $this->assertStringContainsString('action="http://mapos.test/index.php/mine/responderOrcamento/7"', $html);
+        $this->assertStringContainsString('name="MAPOS_TOKEN" value="hash-csrf"', $html);
+        $this->assertStringContainsString('name="versao" value="12"', $html);
+        $this->assertMatchesRegularExpression('/name="operacao" value="[a-f0-9]{32}"/', $html);
+        $this->assertStringContainsString('name="decisao"', $html);
+        $this->assertStringContainsString('name="confirmar"', $html);
+        $this->assertStringContainsString('Registrar minha resposta', $html);
+        $this->assertStringNotContainsString('name="nome"', $html, 'A identidade vem da sessão, nunca do formulário.');
+        $this->assertStringNotContainsString('orcamento_publico', $html, 'Sem token do link individual.');
+        $this->assertStringNotContainsString('publico/os/', $html);
+        $this->assertStringNotContainsString('href="/index.php/publico', $html);
+    }
+
+    public function testOrcamentoJaDecididoMostraRespostaDaAreaDoClienteSemFormulario(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoDecisao' => (object) [
+            'tipo' => 'aprovar', 'nome' => 'Cliente Sintético', 'usuario_id' => null,
+            'ator_tipo' => 'cliente_autenticado', 'ator_cliente_id' => 3, 'criado_em' => '2026-11-28 10:00:00',
+        ]]);
+
+        $this->assertStringContainsString('Aprovado', $html);
+        $this->assertStringContainsString('Resposta enviada pela área do cliente.', $html);
+        $this->assertStringNotContainsString('Resposta enviada pelo link', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+        $this->assertStringNotContainsString('ator_cliente_id', $html);
+        $this->assertStringContainsString('Serviço sintético do orçamento', $html, 'A versão decidida continua visível.');
+    }
+
+    public function testOrcamentoEntregueFicaSomenteParaConsulta(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoEntregue' => true]);
+
+        $this->assertStringContainsString('Equipamento entregue. Este orçamento está disponível somente para consulta.', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+        $this->assertStringContainsString('Serviço sintético do orçamento', $html);
+    }
+
+    public function testOrcamentoEntreguePreservaADecisaoJaRegistrada(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoEntregue' => true, 'orcamentoDecisao' => (object) [
+            'tipo' => 'aprovar', 'nome' => 'Cliente Sintético', 'usuario_id' => null,
+            'ator_tipo' => 'cliente_autenticado', 'ator_cliente_id' => 3, 'criado_em' => '2026-11-28 10:00:00',
+        ]]);
+
+        $this->assertStringContainsString('somente para consulta', $html);
+        $this->assertStringContainsString('Resposta enviada pela área do cliente.', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+    }
+
+    public function testSemOrcamentoPublicadoNaoMostraFormularioNemItens(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoPublicado' => null, 'orcamentoRetrato' => null]);
+
+        $this->assertStringContainsString('Nenhum orçamento publicado', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+        $this->assertStringNotContainsString('Serviço sintético do orçamento', $html);
+    }
+
+    public function testRespostaDaEquipeNaTelaDoClienteNaoExpoeOperadorNemObservacao(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoDecisao' => (object) [
+            'tipo' => 'recusar', 'nome' => 'Pessoa da equipe', 'usuario_id' => 7,
+            'canal' => 'telefone', 'comunicado_em' => '2026-11-27 14:30:00', 'criado_em' => '2026-11-27 14:42:00',
+            'observacao' => 'NOTA_PRIVADA_QA',
+        ]]);
+
+        $this->assertStringContainsString('Resposta registrada pela equipe por telefone', $html);
+        $this->assertStringContainsString('Recusado', $html);
+        $this->assertStringNotContainsString('Operador #7', $html);
+        $this->assertStringNotContainsString('NOTA_PRIVADA_QA', $html);
+    }
+
+    public function testRespostaAutenticadaUsaOClienteDaSessaoENaoOFormulario(): void
+    {
+        [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12', 'operacao' => str_repeat('a', 32),
+            'decisao' => 'aprovar', 'confirmar' => '1',
+            // Campos que o formulário não envia: se algum for usado, o teste falha.
+            'nome' => 'Pessoa do Formulário', 'cliente_id' => '99', 'ator_cliente_id' => '99']);
+
+        $mine->responderOrcamento(7);
+
+        $this->assertSame([[7, 3, 'Cliente do Cadastro', 12, 'aprovar', '1', str_repeat('a', 32)]], $spy->chamadas);
+        $this->assertSame('mine/visualizarOs/7#orcamento', $GLOBALS['mapos_redirect']);
+        $this->assertSame('Resposta registrada. A assistência foi informada.', $mine->session->flash['success']);
+        $this->assertArrayNotHasKey('error', $mine->session->flash);
+    }
+
+    public function testRespostaAutenticadaSoAceitaPost(): void
+    {
+        [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12', 'operacao' => str_repeat('a', 32)], 'GET');
+
+        try {
+            $mine->responderOrcamento(7);
+            $this->fail('GET deveria ser recusado.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Método não permitido.', $e->getMessage());
+        }
+
+        $this->assertSame([], $spy->chamadas, 'Nenhum efeito no orçamento.');
+        $this->assertNull($GLOBALS['mapos_redirect'] ?? null, 'Sem redirecionamento de sucesso.');
+    }
+
+    public function testVersaoInvalidaNaoChegaAoModelo(): void
+    {
+        [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12a', 'operacao' => str_repeat('a', 32)]);
+
+        $mine->responderOrcamento(7);
+
+        $this->assertSame([], $spy->chamadas);
+        $this->assertSame('mine/visualizarOs/7#orcamento', $GLOBALS['mapos_redirect']);
+        $this->assertSame('Reabra a OS e confira a versão do orçamento.', $mine->session->flash['error']);
+    }
+
+    public function testRecusaDoModeloVoltaComMensagemSemSucesso(): void
+    {
+        [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12', 'operacao' => str_repeat('a', 32)]);
+
+        $spy->falha = new DomainException('Esta versão já recebeu uma decisão. Use uma nova versão para registrar outra resposta.');
+        $mine->responderOrcamento(7);
+
+        $this->assertSame('mine/visualizarOs/7#orcamento', $GLOBALS['mapos_redirect']);
+        $this->assertSame('Esta versão já recebeu uma decisão. Use uma nova versão para registrar outra resposta.', $mine->session->flash['error']);
+        $this->assertArrayNotHasKey('success', $mine->session->flash);
+    }
+
+    public function testOrcamentoIndisponivelNaoChegaAoModelo(): void
+    {
+        // Banco sem as tabelas do orçamento (módulo desligado ou migration pendente).
+        [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12', 'operacao' => str_repeat('a', 32)], 'POST', false);
+
+        $mine->responderOrcamento(7);
+
+        $this->assertSame([], $spy->chamadas, 'Sem tabelas, nenhuma resposta é tentada.');
+        $this->assertSame('mine/visualizarOs/7#orcamento', $GLOBALS['mapos_redirect']);
+        $this->assertSame('O orçamento não está disponível para resposta agora.', $mine->session->flash['error']);
+    }
+
+    /**
+     * Controlador Mine com sessão do cliente 3, OS 7 e um espião no lugar do
+     * Trifase_orcamento_model.
+     *
+     * @return array{0: Mine, 1: object}
+     */
+    private function mineDoOrcamento(array $post, string $metodo = 'POST', bool $comTabelas = true): array
+    {
+        $this->db->query('CREATE TABLE IF NOT EXISTS clientes (idClientes INTEGER PRIMARY KEY, nomeCliente TEXT)');
+        $this->db->where('idClientes', 3)->delete('clientes');
+        $this->db->insert('clientes', ['idClientes' => 3, 'nomeCliente' => 'Cliente do Cadastro']);
+        foreach ($comTabelas ? ['trifase_orcamento_estado', 'trifase_orcamento_versoes', 'trifase_orcamento_eventos'] : [] as $tabela) {
+            $this->db->query('CREATE TABLE IF NOT EXISTS ' . $tabela . ' (os_id INTEGER, versao_id INTEGER, ativo INTEGER)');
+        }
+
+        $spy = new class() {
+            public array $chamadas = [];
+
+            public ?Throwable $falha = null;
+
+            public function responderAutenticado(int $id, int $cliente, string $nome, int $versao, mixed $tipo, mixed $confirmado, string $chave): void
+            {
+                if ($this->falha !== null) {
+                    throw $this->falha;
+                }
+                $this->chamadas[] = [$id, $cliente, $nome, $versao, $tipo, $confirmado, $chave];
+            }
+        };
+        $ordem = (object) ['idOs' => 7, 'idClientes' => 3];
+        $osModel = new class($ordem) {
+            public function __construct(private object $ordem)
+            {
+            }
+
+            public function getById($id)
+            {
+                return (int) $id === 7 ? $this->ordem : null;
+            }
+        };
+
+        $mine = new class() extends Mine {
+            public $db;
+
+            public $input;
+
+            public $session;
+
+            public $load;
+
+            public $os_model;
+
+            public $orcamentos;
+
+            public function __construct()
+            {
+            }
+        };
+        $mine->db = $this->db;
+        $mine->input = new class($post, $metodo) {
+            public function __construct(private array $post, private string $metodo)
+            {
+            }
+
+            public function post($chave = null)
+            {
+                return $chave === null ? $this->post : ($this->post[$chave] ?? null);
+            }
+
+            public function method($upper = false)
+            {
+                return $upper ? $this->metodo : strtolower($this->metodo);
+            }
+        };
+        $mine->session = new class() {
+            public array $flash = [];
+
+            public function set_flashdata($chave, $valor)
+            {
+                $this->flash[$chave] = $valor;
+            }
+
+            public function flashdata($chave)
+            {
+                return $this->flash[$chave] ?? null;
+            }
+
+            public function userdata($chave)
+            {
+                return ['conectado' => true, 'cliente_id' => 3, 'nome' => 'Cliente do Cadastro'][$chave] ?? null;
+            }
+        };
+        $mine->load = new class() {
+            public array $pedidos = [];
+
+            public function model(string $nome, string $apelido = '')
+            {
+                $this->pedidos[] = [$nome, $apelido];
+            }
+        };
+        $mine->os_model = $osModel;
+        $mine->orcamentos = $spy;
+        $GLOBALS['mapos_redirect'] = null;
+
+        return [$mine, $spy];
     }
 
     public function testTelaDaCompraNaoMostraObservacoesInternas(): void

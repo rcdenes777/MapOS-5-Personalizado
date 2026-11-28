@@ -400,7 +400,7 @@ class Trifase_orcamento_model extends CI_Model
         }
         $hash = $this->hash($identidade);
         $this->transacao($id, function ($os) use ($id, $token, $versao, $tipo, $nome, $chave, $hash, $usuario, $comunicacao, $regularizacao, $hashConfirmado, $atorClienteId) {
-            if ($this->reenvio($id, $chave, $hash)) {
+            if ($atorClienteId === null && $this->reenvio($id, $chave, $hash)) {
                 return;
             }
             if ($atorClienteId !== null) {
@@ -414,6 +414,9 @@ class Trifase_orcamento_model extends CI_Model
                 $atual = $this->versaoVigente($os);
                 if ($atual === null || (int) $atual->id !== $versao) {
                     throw new DomainException('Orçamento indisponível ou atualizado. Reabra e confira a versão.');
+                }
+                if ($this->reenvio($id, $chave, $hash)) {
+                    return;
                 }
                 if ($this->decisao($versao) !== null) {
                     throw new DomainException('Esta versão já recebeu uma decisão. Use uma nova versão para registrar outra resposta.');

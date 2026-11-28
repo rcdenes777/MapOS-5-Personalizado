@@ -12,6 +12,7 @@
     "build:stickers": "svgo --multipass --quiet -f assets/src/stickers -o assets/img/stickers",
     "build:vendor": "node scripts/build-vendor.mjs",
     "test:e2e:portal-media": "python3 tests/e2e/aggregate-media-http.py",
+    "test:e2e:portal-orcamento": "python3 tests/e2e/portal-orcamento-autenticado.py",
     "test:e2e:orcamento-entrega": "node tests/e2e/orcamento-entrega-regularizacao.cjs",
     "test:e2e:orcamento": "npm run test:e2e:orcamento-canais && npm run test:e2e:orcamento-entrega",
     "test:e2e:orcamento-canais": "node tests/e2e/orcamento-canais.cjs",

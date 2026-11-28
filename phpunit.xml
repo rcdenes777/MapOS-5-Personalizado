@@ -12,6 +12,10 @@
          displayDetailsOnTestsThatTriggerErrors="true"
          displayDetailsOnPhpunitDeprecations="true">
 
+    <php>
+        <env name="TRIFASE_ORCAMENTOS_ENABLED" value="true" force="true"/>
+    </php>
+
     <testsuites>
         <testsuite name="Map-OS">
             <directory>tests/Unit</directory>

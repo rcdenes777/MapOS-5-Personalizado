@@ -1145,6 +1145,53 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         }
     }
 
+    public function testClienteAutenticadoNaoDecidePublicacaoDesativada(): void
+    {
+        $versao = $this->publicar();
+        $this->db->where('os_id', 1)->update('trifase_orcamento_estado', ['ativo' => 0]);
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('portal-inativo'));
+            $this->fail('Aceitou publicação desativada');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('indisponível ou atualizado', $e->getMessage());
+            $this->assertNull($this->modelo->decisao($versao));
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+        }
+    }
+
+    public function testClienteAutenticadoNaoDecideDuasVezesComChaveNova(): void
+    {
+        $versao = $this->publicar();
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('portal-primeira'));
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'recusar', '1', $this->chave('portal-segunda'));
+            $this->fail('Aceitou segunda decisão');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('já recebeu uma decisão', $e->getMessage());
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+            $this->assertSame(1, $this->db->where('decisao_versao', $versao)->count_all_results('trifase_orcamento_eventos'));
+        }
+    }
+
+    public function testReenvioAutenticadoAposDesativacaoERecusadoSemEfeito(): void
+    {
+        $versao = $this->publicar();
+        $chave = $this->chave('portal-reenvio-desativado');
+        $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
+        $this->db->where('os_id', 1)->update('trifase_orcamento_estado', ['ativo' => 0]);
+        $antes = $this->estadoDoOrcamento();
+        try {
+            $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
+            $this->fail('Aceitou reenvio após desativação');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('indisponível ou atualizado', $e->getMessage());
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+            $this->assertSame(1, $this->db->where('decisao_versao', $versao)->count_all_results('trifase_orcamento_eventos'));
+        }
+    }
+
     public function testReenvioDoMesmoAtorEVersaoNaoDuplicaEvento(): void
     {
         $versao = $this->publicar();
@@ -1163,12 +1210,14 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $chave);
         $evento = (array) $this->modelo->decisao($versao);
         $nova = $this->publicar('segunda');
-        foreach ([[1, 4, 'Cliente QA', $versao], [1, 3, 'Cliente QA', $nova], [2, 4, 'Cliente QA', $nova]] as [$os, $cliente, $nome, $alvo]) {
+        foreach ([[1, 4, 'Cliente QA', $versao, 'Este orçamento não pertence ao cliente autenticado.'],
+            [1, 3, 'Cliente QA', $nova, 'Chave já utilizada com outros dados.'],
+            [2, 4, 'Cliente QA', $nova, 'Orçamento indisponível ou atualizado. Reabra e confira a versão.']] as [$os, $cliente, $nome, $alvo, $erro]) {
             try {
                 $this->modelo->responderAutenticado($os, $cliente, $nome, $alvo, 'aprovar', '1', $chave);
                 $this->fail('Aceitou a mesma chave para outro ator, OS ou versão');
             } catch (DomainException $e) {
-                $this->assertSame('Chave já utilizada com outros dados.', $e->getMessage());
+                $this->assertSame($erro, $e->getMessage());
                 $this->assertSame($evento, (array) $this->modelo->decisao($versao));
             }
         }

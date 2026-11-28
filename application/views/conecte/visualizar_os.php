@@ -96,6 +96,49 @@ $textos = $campos([
         <?php $this->load->view('os/partes/servicos'); ?>
     </section>
 
+    <?php
+    // Orçamento publicado: só o retrato da versão vigente (nunca a OS viva) e a
+    // decisão da sessão do cliente. O link individual e o nome do formulário
+    // não entram nesta tela.
+    $orcamentoVersao = $orcamentoPublicado ?? null;
+    $orcamentoRetratoAtual = $orcamentoRetrato ?? null;
+    $orcamentoDecisaoAtual = $orcamentoDecisao ?? null;
+    ?>
+    <section id="orcamento" class="<?= e($caixa) ?>" aria-labelledby="secao-orcamento">
+        <h2 id="secao-orcamento" class="text-heading-sm text-text">Orçamento publicado</h2>
+        <?php if ($orcamentoVersao === null || ! is_array($orcamentoRetratoAtual)) { ?>
+            <p class="mt-3 text-caption text-muted">Nenhum orçamento publicado pela assistência até agora. Os valores acima são o andamento atual da OS.</p>
+        <?php } else { ?>
+            <p class="mt-1 text-caption text-muted"><?= e('Versão ' . (int) $orcamentoVersao->numero . ' · ' . trifaseOrcamentoSituacao($orcamentoDecisaoAtual)) ?></p>
+            <div class="mt-4 flex flex-col gap-4">
+                <?php $this->load->view('trifase/orcamento-atendimento', ['retratoOrcamento' => $orcamentoRetratoAtual]); ?>
+                <div class="rounded-card border border-border bg-surface p-4">
+                    <h3 class="mb-3 text-heading-sm">Itens desta versão</h3>
+                    <?php $this->load->view('trifase/orcamento-itens', ['retratoOrcamento' => $orcamentoRetratoAtual]); ?>
+                </div>
+                <?php if ($orcamentoEntregue ?? false) { ?>
+                    <p class="text-info-ink">Equipamento entregue. Este orçamento está disponível somente para consulta.</p>
+                <?php } ?>
+                <?php if ($orcamentoDecisaoAtual !== null) { ?>
+                    <div>
+                        <p class="text-heading-sm text-text"><?= e(trifaseOrcamentoSituacao($orcamentoDecisaoAtual)) ?></p>
+                        <?php $this->load->view('trifase/orcamento-decisao', ['respostaOrcamento' => $orcamentoDecisaoAtual, 'respostaPrivada' => false]); ?>
+                    </div>
+                <?php } elseif (! ($orcamentoEntregue ?? false)) { ?>
+                    <form method="post" action="<?= e(site_url('mine/responderOrcamento/' . $idOs)) ?>" class="grid gap-4" <?= js_module('formulario/padrao') ?>>
+                        <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
+                        <input type="hidden" name="versao" value="<?= e((int) $orcamentoVersao->id) ?>">
+                        <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                        <?= component('select', ['name' => 'decisao', 'id' => 'orcamento-decisao', 'label' => 'Decisão sobre esta versão', 'required' => true, 'placeholder' => 'Selecione', 'options' => ['aprovar' => 'Aprovar orçamento', 'recusar' => 'Recusar orçamento']]) ?>
+                        <?= component('checkbox', ['name' => 'confirmar', 'id' => 'orcamento-confirmar', 'value' => '1', 'label' => 'Conferi os itens e o total desta versão e confirmo a decisão selecionada.', 'required' => true]) ?>
+                        <?= component('button', ['label' => 'Registrar minha resposta', 'type' => 'submit']) ?>
+                    </form>
+                    <p class="text-caption text-muted">A resposta é registrada com os dados da sua conta. A aprovação não registra pagamento nem retirada do equipamento.</p>
+                <?php } ?>
+            </div>
+        <?php } ?>
+    </section>
+
     <?php $this->load->view('conecte/partes/anexos'); ?>
 
     <?php $this->load->view('conecte/partes/pix'); ?>

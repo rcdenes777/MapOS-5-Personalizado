@@ -232,6 +232,24 @@ final class TrifaseOrcamentoRespostaViewTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testDecisaoDaAreaDoClienteNaoSeConfundeComOLinkPublico(): void
+    {
+        $decisao = (object) ['tipo' => 'aprovar', 'nome' => 'Cliente Autenticado', 'usuario_id' => null,
+            'ator_tipo' => 'cliente_autenticado', 'ator_cliente_id' => 3, 'criado_em' => '2026-11-28 14:42:00'];
+        $html = $this->renderizar('trifase/orcamento-conteudo', ['decisaoOrcamento' => $decisao]);
+        $this->assertStringContainsString('Resposta enviada pela área do cliente.', $html);
+        $this->assertStringContainsString('Nome do cadastro: Cliente Autenticado', $html);
+        $this->assertStringNotContainsString('Resposta enviada pelo link', $html);
+        $this->assertStringNotContainsString('Nome informado pelo link', $html);
+
+        // O texto do link individual continua o mesmo.
+        $link = (object) ['tipo' => 'aprovar', 'nome' => 'Pessoa do link', 'usuario_id' => null, 'criado_em' => '2026-11-19 14:42:00'];
+        $html = $this->renderizar('trifase/orcamento-conteudo', ['decisaoOrcamento' => $link]);
+        $this->assertStringContainsString('Resposta enviada pelo link.', $html);
+        $this->assertStringContainsString('Nome informado pelo link: Pessoa do link', $html);
+        $this->assertStringNotContainsString('área do cliente.', $html);
+    }
+
     private function decisao(): object
     {
         return (object) ['tipo' => 'aprovar', 'nome' => '<script>Pessoa</script>', 'usuario_id' => 7,

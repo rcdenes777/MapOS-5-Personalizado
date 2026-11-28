@@ -441,6 +441,7 @@ class Mine extends CI_Controller
             $this->load->model('Trifase_financeiro_model', 'financeiro_cliente');
             $financeiro = $this->financeiro_cliente->resumoCliente($idOs);
         }
+        $orcamento = $this->orcamentoDoCliente($idOs, $idCliente);
 
         return $this->tela('conecte/visualizar_os', 'os', [
             'os' => $os,
@@ -452,12 +453,68 @@ class Mine extends CI_Controller
             // Os trechos do painel (os/partes/*) sem as ações de edição.
             'pode' => ['editar' => false],
             'garantia_ate' => osGarantiaDoRegistro($os),
+            'orcamentoPublicado' => $orcamento['versao'],
+            'orcamentoRetrato' => $orcamento['retrato'],
+            'orcamentoDecisao' => $orcamento['decisao'],
+            'orcamentoEntregue' => $orcamento['entregue'],
             'pix' => $pixPayload === null ? null : [
                 'payload' => $pixPayload,
                 'qr' => $this->os_model->getQrCode($idOs, $pixKey, $emitente),
                 'chave' => $this->formatarChave($pixKey),
             ],
         ]);
+    }
+
+    /**
+     * Decisão do cliente sobre a versão publicada do orçamento da própria OS.
+     * Só POST; a identidade vem da sessão e do cadastro, nunca do formulário.
+     */
+    public function responderOrcamento($id = null)
+    {
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Método não permitido.', 405);
+        }
+        $idCliente = $this->clienteLogado();
+        $this->load->model('os_model');
+        $os = $this->osDoCliente($id, $idCliente);
+        $idOs = (int) $os->idOs;
+        $voltar = 'mine/visualizarOs/' . $idOs . '#orcamento';
+        if (! $this->orcamentoLiberado()) {
+            $this->session->set_flashdata('error', 'O orçamento não está disponível para resposta agora.');
+
+            return redirect($voltar);
+        }
+        $this->load->model('Trifase_orcamento_model', 'orcamentos');
+
+        try {
+            $versao = $this->input->post('versao');
+            $chave = $this->input->post('operacao');
+            if (! is_string($versao) || ! ctype_digit($versao) || ! is_string($chave) || strlen($chave) > 64) {
+                throw new DomainException('Reabra a OS e confira a versão do orçamento.');
+            }
+            // Sem decisao/confirmar/nome do POST: o nome sai do cadastro do cliente logado.
+            $this->orcamentos->responderAutenticado(
+                $idOs,
+                $idCliente,
+                $this->nomeDoCliente($idCliente),
+                (int) $versao,
+                $this->input->post('decisao'),
+                $this->input->post('confirmar'),
+                $chave
+            );
+        } catch (DomainException $e) {
+            $this->session->set_flashdata('error', $e->getMessage());
+
+            return redirect($voltar);
+        } catch (RuntimeException $e) {
+            $this->session->set_flashdata('error', 'Não foi possível confirmar a resposta. Reabra a OS antes de tentar novamente.');
+
+            return redirect($voltar);
+        }
+
+        $this->session->set_flashdata('success', 'Resposta registrada. A assistência foi informada.');
+
+        return redirect($voltar);
     }
 
     /** Endereço antigo da tela de detalhes: agora é a mesma tela da OS. */
@@ -863,6 +920,78 @@ class Mine extends CI_Controller
         }
 
         return $venda;
+    }
+
+    /**
+     * Nome do cliente da sessão para a decisão do orçamento. Vem do cadastro
+     * (o formulário não tem campo de nome) para não atribuir a resposta a outra
+     * pessoa.
+     */
+    private function nomeDoCliente(int $idCliente): string
+    {
+        $cliente = $this->db->select('nomeCliente')->where('idClientes', $idCliente)->get('clientes')->row();
+        $nome = $cliente !== null ? trim((string) $cliente->nomeCliente) : '';
+
+        if (mb_strlen($nome) < 3 || mb_strlen($nome) > 160 || preg_match('/[\x00-\x1f\x7f]/', $nome)) {
+            throw new DomainException('O seu cadastro não tem um nome válido para registrar a decisão. Fale com a assistência.');
+        }
+
+        return $nome;
+    }
+
+    /**
+     * O orçamento só é consultado com o módulo ligado e o banco migrado; sem
+     * isso a tela e a resposta ficam indisponíveis em vez de estourar erro.
+     */
+    private function orcamentoLiberado(): bool
+    {
+        require_once APPPATH . 'helpers/trifase_orcamento_helper.php';
+        if (! trifaseOrcamentoHabilitado()) {
+            return false;
+        }
+        foreach (['trifase_orcamento_estado', 'trifase_orcamento_versoes', 'trifase_orcamento_eventos'] as $tabela) {
+            if (! $this->db->table_exists($tabela)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Versão publicada e vigente do orçamento para a OS do cliente, com o
+     * retrato da publicação, a decisão da versão e o estado da entrega.
+     * Indisponível (módulo desligado, banco antigo, versão retirada ou itens
+     * alterados) devolve tudo nulo: a tela não oferece decisão.
+     *
+     * @return array{versao: ?object, retrato: ?array, decisao: ?object, entregue: bool}
+     */
+    private function orcamentoDoCliente(int $idOs, int $idCliente): array
+    {
+        $indisponivel = ['versao' => null, 'retrato' => null, 'decisao' => null, 'entregue' => false];
+        if (! $this->orcamentoLiberado()) {
+            return $indisponivel;
+        }
+
+        $this->load->model('Trifase_orcamento_model', 'orcamentos');
+        $versao = $this->orcamentos->publicadoParaCliente($idOs, $idCliente);
+        if ($versao === null) {
+            return $indisponivel;
+        }
+
+        // Valores comerciais saem do retrato publicado, nunca da OS viva.
+        $retrato = json_decode((string) $versao->conteudo, true);
+        $valoresOk = is_array($retrato) && isset($retrato['itens']) && is_array($retrato['itens']);
+        foreach (['pecas_c', 'servicos_c', 'desconto_c', 'total_c'] as $campo) {
+            $valoresOk = $valoresOk && isset($retrato[$campo]) && is_int($retrato[$campo]) && $retrato[$campo] >= 0;
+        }
+        if (! $valoresOk) {
+            return $indisponivel;
+        }
+
+        return ['versao' => $versao, 'retrato' => $retrato,
+            'decisao' => $this->orcamentos->decisao((int) $versao->id),
+            'entregue' => $this->orcamentos->entregue($idOs)];
     }
 
     /** Ação principal das telas de OS: abrir uma nova (topo da moldura). */

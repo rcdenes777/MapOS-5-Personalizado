@@ -150,19 +150,24 @@ if (! function_exists('conecteErroDaConfirmacao')) {
 
 if (! function_exists('conecteColunasOs')) {
     /**
-     * Colunas do data-table das OS do cliente (início e listagem). A completa
-     * mostra também a previsão, a garantia e o botão de imprimir.
+     * Colunas do data-table das OS do cliente (início, listagem e o link
+     * agregado público). A completa mostra também a previsão, a garantia e o
+     * botão de imprimir. Com $urlOs, a listagem é somente leitura: o OS abre no
+     * endereço informado e a coluna de ações (que depende da sessão) sai.
      */
-    function conecteColunasOs(bool $completa, bool $financeiro = false, bool $entregas = false): array
+    function conecteColunasOs(bool $completa, bool $financeiro = false, bool $entregas = false, ?string $urlOs = null): array
     {
+        $somenteLeitura = $urlOs !== null;
         $colunas = [
-            ['label' => 'OS', 'nowrap' => true, 'render' => fn ($o) => component('link', ['label' => 'OS #' . (int) $o->idOs, 'href' => site_url('mine/visualizarOs/' . (int) $o->idOs), 'class' => 'font-medium'])],
+            ['label' => 'OS', 'nowrap' => true, 'render' => fn ($o) => component('link', ['label' => 'OS #' . (int) $o->idOs, 'href' => $urlOs === null ? site_url('mine/visualizarOs/' . (int) $o->idOs) : $urlOs . (int) $o->idOs, 'class' => 'font-medium'])],
             ['label' => 'Equipamento', 'class' => 'min-w-40 [overflow-wrap:anywhere]', 'render' => fn ($o) => osTextoCurto($o->descricaoProduto) ?: '—'],
-            ['label' => 'Entrada', 'align' => 'right', 'nowrap' => true, 'render' => fn ($o) => dataBr($o->dataInicial)],
+            ['label' => 'Entrada', 'align' => 'right', 'nowrap' => true, 'render' => fn ($o) => dataBr($o->dataInicial ?? null)],
         ];
 
         if ($completa) {
-            $colunas[] = ['label' => 'Previsão', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'lg', 'render' => fn ($o) => dataBr($o->dataFinal)];
+            // Secundárias só entram quando a largura útil comporta a tabela
+            // inteira; antes, a última coluna ficava cortada no desktop.
+            $colunas[] = ['label' => 'Previsão', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'xl', 'render' => fn ($o) => dataBr($o->dataFinal)];
             $colunas[] = ['label' => 'Garantia', 'nowrap' => true, 'hide_until' => 'xl', 'render' => function ($o) {
                 $pill = conecteGarantiaOsPill($o);
 
@@ -180,13 +185,16 @@ if (! function_exists('conecteColunasOs')) {
 
                 return $f === null ? '—' : component('pill-status', ['label' => $f['situacao'], 'variant' => $f['situacao_variant']]);
             }];
-            $colunas[] = ['label' => 'Saldo a pagar', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'lg', 'render' => function ($o) {
+            $colunas[] = ['label' => 'Saldo a pagar', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'xl', 'render' => function ($o) {
                 $f = $o->financeiro ?? null;
 
                 return $f === null ? '—' : dinheiro($f['saldo_c'] / 100);
             }];
         }
         $colunas[] = ['label' => 'Status', 'nowrap' => true, 'render' => fn ($o) => component('pill-status', osStatusPill($o->status))];
+        if ($somenteLeitura) {
+            return $colunas;
+        }
         $colunas[] = ['label' => 'Ações', 'align' => 'right', 'nowrap' => true, 'render' => function ($o) use ($completa) {
             $acoes = [component('button', ['label' => 'Ver OS #' . (int) $o->idOs, 'icon' => 'eye', 'icon_only' => true, 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('mine/visualizarOs/' . (int) $o->idOs)])];
             if ($completa) {

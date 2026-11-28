@@ -159,6 +159,10 @@ if (! function_exists('componenteEspecificacoes')) {
                     'caption' => null,
                     'striped' => false,
                     'dense' => false,
+                    // Ponto de virada para cartões: 'sm' (padrão) mantém as
+                    // listagens administrativas; 'lg' atende listas densas do
+                    // cliente em telas intermediárias.
+                    'cards_from' => 'sm',
                 ],
             ],
             'modal' => [

@@ -36,6 +36,7 @@
  * @var string|null            $caption  Legenda para leitores de tela
  * @var bool                   $striped
  * @var bool                   $dense
+ * @var string                 $cards_from  'sm' (padrão): cartões abaixo de 640px; 'lg': abaixo de 1024px.
  * @var string|null            $id
  * @var string                 $class
  * @var array                  $attrs
@@ -49,6 +50,30 @@ if (! defined('DATA_TABLE_ESCONDER')) {
 if (! is_array($columns)) {
     throw new InvalidArgumentException('A prop columns de data-table deve ser um array.');
 }
+
+// Abaixo do ponto de virada cada linha vira um bloco com "Título: valor".
+// As classes ficam literais para o Tailwind encontrá-las no build.
+$cartoes = $cards_from ?? 'sm';
+if (! in_array($cartoes, ['sm', 'lg'], true)) {
+    throw new InvalidArgumentException('cards_from de data-table aceita sm ou lg.');
+}
+$MODO_CARTAO = $cartoes === 'lg' ? [
+    'tabela' => 'max-lg:block',
+    'cabecalho' => 'max-lg:sr-only',
+    'linha' => 'max-lg:block max-lg:px-4 max-lg:py-3',
+    'celula' => 'max-lg:flex max-lg:items-baseline max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:text-right max-lg:[overflow-wrap:anywhere] max-lg:before:shrink-0 max-lg:before:text-left max-lg:before:text-caption max-lg:before:text-muted max-lg:before:content-[attr(data-label)]',
+] : [
+    'tabela' => 'max-sm:block',
+    'cabecalho' => 'max-sm:sr-only',
+    'linha' => 'max-sm:block max-sm:px-4 max-sm:py-3',
+    'celula' => 'max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:py-1 max-sm:text-right max-sm:[overflow-wrap:anywhere] max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-caption max-sm:before:text-muted max-sm:before:content-[attr(data-label)]',
+];
+$ESCONDER = $cartoes === 'lg' ? [
+    'md' => 'lg:max-md:hidden',
+    'lg' => 'lg:max-lg:hidden',
+    'xl' => 'lg:max-xl:hidden',
+    '2xl' => 'lg:max-2xl:hidden',
+] : DATA_TABLE_ESCONDER;
 
 $colunas = [];
 foreach ($columns as $chave => $coluna) {
@@ -65,7 +90,7 @@ foreach ($columns as $chave => $coluna) {
         throw new InvalidArgumentException('O render de uma coluna de data-table deve ser chamável.');
     }
     $coluna['align'] ??= 'left';
-    if (isset($coluna['hide_until']) && ! isset(DATA_TABLE_ESCONDER[$coluna['hide_until']])) {
+    if (isset($coluna['hide_until']) && ! isset($ESCONDER[$coluna['hide_until']])) {
         throw new InvalidArgumentException('hide_until de coluna aceita md, lg, xl ou 2xl.');
     }
     if (! in_array($coluna['align'], ['left', 'center', 'right'], true)) {
@@ -76,9 +101,8 @@ foreach ($columns as $chave => $coluna) {
 
 $alinhamentos = ['left' => 'text-left', 'center' => 'text-center', 'right' => 'text-right tabular-nums'];
 $celula = $dense ? 'px-3 py-2' : 'px-4 py-3.5';
-// Abaixo de 640px: linha em bloco e o título da coluna antes do valor.
 // No cartão, texto longo sem espaço (e-mail, URL) quebra em qualquer ponto.
-$celulaCelular = 'max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:py-1 max-sm:text-right max-sm:[overflow-wrap:anywhere] max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-caption max-sm:before:text-muted max-sm:before:content-[attr(data-label)]';
+$celulaCelular = $MODO_CARTAO['celula'];
 $linhas = array_values(is_array($rows) ? $rows : iterator_to_array($rows, false));
 
 $valorDaCelula = static function ($linha, array $coluna) {
@@ -103,16 +127,16 @@ $atributos = [
 ];
 ?>
 <div<?= componenteAtributos(componenteMesclarAtributos($atributos, $attrs)) ?>>
-    <table class="w-full border-collapse text-body-md text-text max-sm:block">
+    <table class="w-full border-collapse text-body-md text-text <?= e($MODO_CARTAO['tabela']) ?>">
         <?php if ($caption !== null) { ?><caption class="sr-only"><?= e($caption) ?></caption><?php } ?>
-        <thead class="bg-surface-subtle text-xs font-semibold tracking-[0.35px] text-muted uppercase max-sm:sr-only">
+        <thead class="bg-surface-subtle text-xs font-semibold tracking-[0.35px] text-muted uppercase <?= e($MODO_CARTAO['cabecalho']) ?>">
             <tr>
                 <?php foreach ($colunas as $coluna) { ?>
-                    <th scope="col" class="<?= e(componenteClasses($dense ? 'px-3 py-2' : 'px-4 py-3', $alinhamentos[$coluna['align']], 'border-b border-border whitespace-nowrap', DATA_TABLE_ESCONDER[$coluna['hide_until'] ?? ''] ?? null)) ?>"><?= e($coluna['label']) ?></th>
+                    <th scope="col" class="<?= e(componenteClasses($dense ? 'px-3 py-2' : 'px-4 py-3', $alinhamentos[$coluna['align']], 'border-b border-border whitespace-nowrap', $ESCONDER[$coluna['hide_until'] ?? ''] ?? null)) ?>"><?= e($coluna['label']) ?></th>
                 <?php } ?>
             </tr>
         </thead>
-        <tbody class="max-sm:block">
+        <tbody class="<?= e($MODO_CARTAO['tabela']) ?>">
             <?php if ($linhas === []) { ?>
                 <tr>
                     <td colspan="<?= e(count($colunas)) ?>" class="p-0">
@@ -121,9 +145,9 @@ $atributos = [
                 </tr>
             <?php } ?>
             <?php foreach ($linhas as $i => $linha) { ?>
-                <tr class="<?= e(componenteClasses('border-b border-border last:border-b-0 hover:bg-surface-subtle max-sm:block max-sm:px-4 max-sm:py-3', ['bg-surface-subtle/60' => $striped && $i % 2 === 1])) ?>">
+                <tr class="<?= e(componenteClasses('border-b border-border last:border-b-0 hover:bg-surface-subtle', $MODO_CARTAO['linha'], ['bg-surface-subtle/60' => $striped && $i % 2 === 1])) ?>">
                     <?php foreach ($colunas as $coluna) { ?>
-                        <td data-label="<?= e($coluna['label']) ?>" class="<?= e(componenteClasses($celula, $alinhamentos[$coluna['align']], ['whitespace-nowrap' => ! empty($coluna['nowrap'])], $celulaCelular, DATA_TABLE_ESCONDER[$coluna['hide_until'] ?? ''] ?? null, $coluna['class'] ?? null)) ?>"><?php $valor = $valorDaCelula($linha, $coluna); ?><?php if (! empty($coluna['truncate']) && is_scalar($valor)) { ?><span class="block max-w-48 truncate max-sm:max-w-none max-sm:whitespace-normal" title="<?= e($valor) ?>"><?= e($valor) ?></span><?php } elseif (is_array($valor)) { ?><span class="<?= e(componenteClasses('inline-flex items-center gap-1', empty($coluna['nowrap']) ? 'flex-wrap' : 'flex-nowrap')) ?>"><?= componenteConteudo($valor) ?></span><?php } else { ?><?= componenteConteudo($valor) ?><?php } ?></td>
+                        <td data-label="<?= e($coluna['label']) ?>" class="<?= e(componenteClasses($celula, $alinhamentos[$coluna['align']], ['whitespace-nowrap' => ! empty($coluna['nowrap'])], $celulaCelular, $ESCONDER[$coluna['hide_until'] ?? ''] ?? null, $coluna['class'] ?? null)) ?>"><?php $valor = $valorDaCelula($linha, $coluna); ?><?php if (! empty($coluna['truncate']) && is_scalar($valor)) { ?><span class="block max-w-48 truncate max-sm:max-w-none max-sm:whitespace-normal" title="<?= e($valor) ?>"><?= e($valor) ?></span><?php } elseif (is_array($valor)) { ?><span class="<?= e(componenteClasses('inline-flex items-center gap-1', empty($coluna['nowrap']) ? 'flex-wrap' : 'flex-nowrap')) ?>"><?= componenteConteudo($valor) ?></span><?php } else { ?><?= componenteConteudo($valor) ?><?php } ?></td>
                     <?php } ?>
                 </tr>
             <?php } ?>

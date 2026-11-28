@@ -30,7 +30,7 @@ $nomeSistema = (string) ($this->config->item('app_name') ?: 'Map-OS');
 $foco = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 $atual = array_values(array_filter($menu, static fn ($item) => $item['atual']))[0]['label'] ?? 'Área do cliente';
 ?><!doctype html>
-<html lang="pt-br"<?= temaAtributosHtml($configuration, false) ?>>
+<html lang="pt-br"<?= temaAtributosHtml($configuration, false) ?> data-trifase-ui="piloto">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -46,7 +46,7 @@ $atual = array_values(array_filter($menu, static fn ($item) => $item['atual']))[
     <a href="#conteudo-principal" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-label-md focus:text-text focus:shadow-overlay">Pular para o conteúdo</a>
 
     <header class="bg-canvas-dark text-on-dark">
-        <div class="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 lg:px-8">
+        <div class="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 lg:px-8">
             <a href="<?= e(site_url('mine/painel')) ?>" class="flex min-w-0 items-center gap-2.5 rounded-md <?= e($foco) ?>">
                 <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary"><?= icon('wrench', ['class' => 'size-5']) ?></span>
                 <span class="min-w-0 leading-tight whitespace-nowrap">
@@ -77,7 +77,7 @@ $atual = array_values(array_filter($menu, static fn ($item) => $item['atual']))[
         </div>
     </header>
 
-    <main id="conteudo-principal" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 lg:pb-10 lg:px-8">
+    <main id="conteudo-principal" tabindex="-1" class="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 lg:pb-10 lg:px-8">
         <?php $this->load->view($view); ?>
     </main>
 

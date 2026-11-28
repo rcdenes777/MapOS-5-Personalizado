@@ -9,7 +9,7 @@ if ($entregasDisponiveis ?? false) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br" data-tema="padrao" data-tema-modo="claro">
+<html lang="pt-br" data-tema="padrao" data-tema-modo="claro" data-trifase-ui="piloto">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,8 +17,8 @@ if ($entregasDisponiveis ?? false) {
     <title>Acompanhamento de ordens de serviço</title>
     <link rel="stylesheet" href="<?= e($basePublica . 'assets/dist/app.css') ?>">
 </head>
-<body class="bg-canvas text-text">
-<main class="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
+<body class="bg-bg text-text">
+<main class="mx-auto flex max-w-7xl flex-col gap-4 p-4 sm:p-6">
     <header>
         <p class="text-caption text-muted">Acompanhamento de ordens de serviço</p>
         <h1 class="font-display text-heading-xl"><?= e($cliente->nomeCliente) ?></h1>
@@ -34,7 +34,8 @@ if ($entregasDisponiveis ?? false) {
                     <div><dt class="text-caption text-muted">Saldo a pagar</dt><dd><?= e($dinheiro($financeiro['saldo_c'])) ?></dd></div>
                 <?php } ?>
             </dl>
-            <?php if ($financeiroDisponivel) { ?><p class="mt-3 text-caption text-muted">Valores incluem apenas cobranças formalizadas. OS sem cobrança formalizada aparecem sem valor.</p><?php } ?>
+            <?php if ($financeiroDisponivel) { ?><p class="mt-3 text-caption text-muted">Valores incluem apenas cobranças formalizadas. OS sem cobrança formalizada aparecem sem valor.</p><?php } else { ?><p class="mt-3 text-caption text-muted">Informação financeira indisponível.</p><?php } ?>
+            <?php if (! ($entregasDisponiveis ?? false)) { ?><p class="mt-3 text-caption text-muted">Informação indisponível sobre entregas.</p><?php } ?>
         </section>
         <nav class="flex flex-wrap gap-3" aria-label="Filtrar ordens">
             <?php foreach ($filtros as $valor => $rotulo) { ?>
@@ -45,7 +46,22 @@ if ($entregasDisponiveis ?? false) {
         <a class="underline" href="<?= e($urlPortal) ?>">Voltar às ordens</a>
     <?php } ?>
     <section class="flex flex-col gap-4" aria-label="Ordens de serviço">
-        <?php foreach ($ordens as $ordem) { ?>
+        <?php if (! $detalhe) { ?>
+            <?php require_once APPPATH . 'helpers/conecte_helper.php'; ?>
+            <?= component('data-table', [
+                'columns' => conecteColunasOs(false, $financeiroDisponivel, $entregasDisponiveis ?? false, $urlOs),
+                'rows' => $ordens,
+                'caption' => 'Ordens de serviço',
+                'cards_from' => 'lg',
+                'empty' => component('empty-state', [
+                    'title' => 'Nenhuma ordem encontrada',
+                    'message' => 'Não há ordens de serviço para este filtro.',
+                    'icon' => 'wrench',
+                    'class' => 'border-0',
+                ]),
+            ]) ?>
+        <?php } ?>
+        <?php foreach ($detalhe ? $ordens : [] as $ordem) { ?>
             <article class="rounded-card border border-border bg-surface p-4">
                 <h2 class="text-heading-sm"><a class="underline" href="<?= e($urlOs . (int) $ordem->idOs) ?>"><?= e('OS #' . (int) $ordem->idOs) ?></a></h2>
                 <dl class="mt-3 grid grid-cols-2 gap-3">
@@ -106,7 +122,6 @@ if ($entregasDisponiveis ?? false) {
                 </ul>
             </section>
         <?php } ?>
-        <?php if ($ordens === []) { ?><p class="text-muted">Nenhuma ordem encontrada para este filtro.</p><?php } ?>
     </section>
     <p class="text-caption text-muted">Este link é privado. Compartilhe apenas com pessoas autorizadas.</p>
 </main>

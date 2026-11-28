@@ -46,6 +46,9 @@
         'columns' => conecteColunasOs(true, $financeiroVisivel ?? false, $entregasDisponiveis ?? false),
         'rows' => $results,
         'caption' => 'Ordens de serviço',
+        // No desktop a tabela usa a largura toda; abaixo de 1024px cada OS vira
+        // um cartão com todos os campos, sem rolagem horizontal nem corte.
+        'cards_from' => 'lg',
         'empty' => component('empty-state', [
         'title' => 'Nenhuma ordem de serviço ainda',
         'message' => 'Precisa de conserto ou manutenção? Abra uma OS e a assistência entra em contato.',

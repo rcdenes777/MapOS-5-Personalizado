@@ -1066,6 +1066,32 @@ final class ComponentesTest extends MaposTestCase
         $this->html('data-table', ['columns' => [['key' => 'a', 'label' => 'A', 'hide_until' => 'sm']], 'rows' => []]);
     }
 
+    /**
+     * Listas densas do cliente viram cartões já abaixo de 1024px: a tabela
+     * inteira não cabe em telas intermediárias e a última coluna ficava
+     * cortada. O padrão das listagens administrativas não muda.
+     */
+    public function testDataTableCardsFromLgAntecipaOsCartoes(): void
+    {
+        $html = $this->html('data-table', [
+            'columns' => [['key' => 'nome', 'label' => 'Nome'], ['key' => 'email', 'label' => 'E-mail', 'hide_until' => 'xl']],
+            'rows' => [['nome' => 'Ana', 'email' => 'a@x.com']],
+            'cards_from' => 'lg',
+        ]);
+
+        $this->assertStringContainsString('text-text max-lg:block', $html);
+        $this->assertStringContainsString('uppercase max-lg:sr-only', $html);
+        $this->assertStringContainsString('max-lg:[overflow-wrap:anywhere]', $html);
+        $this->assertMatchesRegularExpression('#<th scope="col" class="[^"]*lg:max-xl:hidden">E-mail</th>#', $html);
+        $this->assertStringNotContainsString('max-sm:block', $html);
+    }
+
+    public function testDataTableCardsFromRecusaValorDesconhecido(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->html('data-table', ['columns' => ['a' => 'A'], 'rows' => [], 'cards_from' => 'xl']);
+    }
+
     public function testAbaComRotuloCurtoNoCelular(): void
     {
         $html = $this->html('tabs', ['items' => [

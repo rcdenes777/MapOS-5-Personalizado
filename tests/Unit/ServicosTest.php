@@ -50,6 +50,7 @@ final class ServicosTest extends MaposTestCase
         $this->assertStringContainsString("valorDecimal(\$this->input->post('preco'))", $codigo);
         $this->assertStringContainsString("'idServicos', (int) \$servico->idServicos", $codigo);
         $this->assertStringNotContainsString("post('idServicos')", $codigo);
+        $this->assertStringContainsString("trifaseCatalogoExcluirProtegido(\$this->db, 'servico', (int) \$id, \$excluir)", $codigo, 'A exclusão roda dentro da proteção de orçamento negociado.');
     }
 
     /**

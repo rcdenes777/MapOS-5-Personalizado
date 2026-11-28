@@ -70,5 +70,6 @@ final class ProdutosTest extends MaposTestCase
         $this->assertStringNotContainsString("post('idProdutos')", $codigo);
         $this->assertStringNotContainsString("post('estoqueAtual')", $codigo);
         $this->assertStringContainsString('updateEstoque((int) $produto->idProdutos, abs($quantidade)', $codigo);
+        $this->assertStringContainsString("trifaseCatalogoExcluirProtegido(\$this->db, 'produto', \$id, \$excluir)", $codigo, 'A exclusão roda dentro da proteção de orçamento negociado.');
     }
 }

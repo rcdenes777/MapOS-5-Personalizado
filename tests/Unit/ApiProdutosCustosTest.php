@@ -6,6 +6,14 @@ require_once APPPATH . 'controllers/api/v1/ProdutosController.php';
 
 final class ApiProdutosCustosTest extends MaposTestCase
 {
+    public function testExclusaoDaApiProtegeItensDeOrcamentoNegociado(): void
+    {
+        foreach ([['api/v1/ProdutosController.php', "trifaseCatalogoExcluirProtegido(\$this->db, 'produto', (int) \$id, \$excluir)"], ['api/v1/ServicosController.php', "trifaseCatalogoExcluirProtegido(\$this->db, 'servico', (int) \$id, \$excluir)"]] as [$arquivo, $chamada]) {
+            $codigo = (string) file_get_contents(APPPATH . 'controllers/' . $arquivo);
+            $this->assertStringContainsString($chamada, $codigo, $arquivo . ' executa a exclusão sob a proteção.');
+        }
+    }
+
     public function testConsultaEEdicaoDaApiExigemPermissoesIndependentesDeCusto(): void
     {
         $this->db->query('CREATE TABLE produtos (idProdutos INTEGER PRIMARY KEY, descricao TEXT, unidade TEXT, precoCompra REAL, precoVenda REAL,

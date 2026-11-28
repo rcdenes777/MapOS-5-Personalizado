@@ -169,3 +169,120 @@ function trifaseOrcamentoEscolhas(array $apresentacao, array $termos): array
     }
     return $r;
 }
+
+/**
+ * Item de catálogo ligado a OS publicada com desconto geral efetivo. Excluir o
+ * cadastro apagaria itens dessa OS fora da negociação auditada, então a
+ * remoção é recusada mesmo quando tabelas opcionais de estoque/custo faltam.
+ */
+function trifaseCatalogoItemProtegido(object $db, string $tipo, int $id): bool
+{
+    if ($id <= 0 || ! in_array($tipo, ['produto', 'servico'], true)) {
+        return false;
+    }
+    foreach (['os', 'trifase_orcamento_versoes', 'produtos_os', 'servicos_os'] as $tabela) {
+        if (! $db->table_exists($tabela)) {
+            return false;
+        }
+    }
+    $campo = $tipo === 'produto' ? 'produtos_id' : 'servicos_id';
+    $itens = $tipo === 'produto' ? 'produtos_os' : 'servicos_os';
+    require_once APPPATH . 'models/Trifase_orcamento_model.php';
+    $modelo = new Trifase_orcamento_model();
+    $modelo->db = $db;
+    foreach ($db->select('os_id')->distinct()->where($campo, $id)->get($itens)->result() as $linha) {
+        $osId = (int) $linha->os_id;
+        if ($osId <= 0 || $db->where('os_id', $osId)->count_all_results('trifase_orcamento_versoes') === 0) {
+            continue;
+        }
+        $os = $db->where('idOs', $osId)->get('os', 1)->row();
+        if ($os === null) {
+            continue;
+        }
+        try {
+            // Mesmo retrato canônico da publicação: cobre subTotal legado vazio e desconto por item.
+            $retrato = $modelo->retrato($os);
+        } catch (Throwable $e) {
+            return true;
+        }
+        $bruto = $retrato['pecas_c'] + $retrato['servicos_c'];
+        if ($bruto > 0 && $retrato['total_c'] < $bruto) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Executa a exclusão do catálogo sob a mesma trava das OSs vinculadas: sem
+ * isso, uma negociação concorrente poderia publicar desconto entre a
+ * verificação e o delete. A revalidação acontece depois do lock.
+ *
+ * @param  callable():bool  $excluir
+ */
+function trifaseCatalogoExcluirProtegido(object $db, string $tipo, int $id, callable $excluir): bool
+{
+    if ($id <= 0 || ! in_array($tipo, ['produto', 'servico'], true)
+        || ! $db->table_exists('trifase_orcamento_versoes')) {
+        return (bool) $excluir();
+    }
+    $campo = $tipo === 'produto' ? 'produtos_id' : 'servicos_id';
+    $itens = $tipo === 'produto' ? 'produtos_os' : 'servicos_os';
+    if (! $db->table_exists($itens)) {
+        return (bool) $excluir();
+    }
+    $ids = [];
+    foreach ($db->select('os_id')->distinct()->where($campo, $id)->get($itens)->result() as $linha) {
+        if ((int) $linha->os_id > 0) {
+            $ids[(int) $linha->os_id] = (int) $linha->os_id;
+        }
+    }
+    if ($ids === [] && ($db->dbdriver ?? '') !== 'mysqli') {
+        return (bool) $excluir();
+    }
+    if (! $db->trans_begin()) {
+        throw new RuntimeException('Não foi possível iniciar a exclusão protegida.');
+    }
+    try {
+        if (($db->dbdriver ?? '') === 'mysqli') {
+            $catalogo = $tipo === 'produto' ? 'produtos' : 'servicos';
+            $chaveCatalogo = $tipo === 'produto' ? 'idProdutos' : 'idServicos';
+            $travaCatalogo = $db->query('SELECT ' . $chaveCatalogo . ' FROM ' . $db->dbprefix($catalogo) . ' WHERE ' . $chaveCatalogo . ' = ? FOR UPDATE', [$id]);
+            if ($travaCatalogo === false) {
+                $db->trans_rollback();
+                return false;
+            }
+            $relacoes = $db->query('SELECT DISTINCT os_id FROM ' . $db->dbprefix($itens) . ' WHERE ' . $campo . ' = ? FOR UPDATE', [$id]);
+            if ($relacoes === false) {
+                $db->trans_rollback();
+                return false;
+            }
+            foreach ($relacoes->result() as $linha) {
+                if ((int) $linha->os_id > 0) {
+                    $ids[(int) $linha->os_id] = (int) $linha->os_id;
+                }
+            }
+            if ($ids !== []) {
+                sort($ids);
+                $travaOs = $db->query('SELECT idOs FROM ' . $db->dbprefix('os') . ' WHERE idOs IN (' . implode(',', array_fill(0, count($ids), '?')) . ') FOR UPDATE', $ids);
+                if ($travaOs === false) {
+                    $db->trans_rollback();
+                    return false;
+                }
+            }
+        }
+        if (trifaseCatalogoItemProtegido($db, $tipo, $id)) {
+            $db->trans_rollback();
+            return false;
+        }
+        $resultado = (bool) $excluir();
+        if (! $resultado || $db->trans_status() === false || ! $db->trans_commit()) {
+            $db->trans_rollback();
+            throw new RuntimeException('Não foi possível concluir a exclusão protegida.');
+        }
+        return true;
+    } catch (Throwable $e) {
+        $db->trans_rollback();
+        throw $e;
+    }
+}

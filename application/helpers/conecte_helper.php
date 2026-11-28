@@ -160,7 +160,7 @@ if (! function_exists('conecteColunasOs')) {
         $somenteLeitura = $urlOs !== null;
         $colunas = [
             ['label' => 'OS', 'nowrap' => true, 'render' => fn ($o) => component('link', ['label' => 'OS #' . (int) $o->idOs, 'href' => $urlOs === null ? site_url('mine/visualizarOs/' . (int) $o->idOs) : $urlOs . (int) $o->idOs, 'class' => 'font-medium'])],
-            ['label' => 'Equipamento', 'class' => 'min-w-40 [overflow-wrap:anywhere]', 'render' => fn ($o) => osTextoCurto($o->descricaoProduto) ?: '—'],
+            ['label' => 'Equipamento', 'class' => 'min-w-32 [overflow-wrap:anywhere]', 'render' => fn ($o) => osTextoCurto($o->descricaoProduto) ?: '—'],
             ['label' => 'Entrada', 'align' => 'right', 'nowrap' => true, 'render' => fn ($o) => dataBr($o->dataInicial ?? null)],
         ];
 

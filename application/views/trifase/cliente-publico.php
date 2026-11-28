@@ -16,6 +16,7 @@ if ($entregasDisponiveis ?? false) {
     <meta name="robots" content="noindex, nofollow, noarchive">
     <title>Acompanhamento de ordens de serviço</title>
     <link rel="stylesheet" href="<?= e($basePublica . 'assets/dist/app.css') ?>">
+    <?php if ($detalhe && ! empty($noncePublico)) { ?><script type="module" nonce="<?= e($noncePublico) ?>" src="<?= e($basePublica . 'assets/js/app.js') ?>"></script><?php } ?>
 </head>
 <body class="bg-bg text-text">
 <main class="mx-auto flex max-w-7xl flex-col gap-4 p-4 sm:p-6">
@@ -115,9 +116,15 @@ if ($entregasDisponiveis ?? false) {
             <section class="rounded-card border border-border bg-surface p-4" aria-label="Arquivos compartilhados">
                 <h2 class="text-heading-sm">Arquivos compartilhados</h2>
                 <?php if ($anexos === []) { ?><p class="mt-3 text-muted">Nenhum arquivo compartilhado.</p><?php } ?>
-                <ul class="mt-3 flex flex-col gap-2">
+                <ul class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Anexos compartilhados">
                     <?php foreach ($anexos as $anexo) { ?>
-                        <li><a class="underline" href="<?= e($urlAnexo . (int) $ordens[0]->idOs . '/' . (int) $anexo->idAnexos) ?>"><?= e('Baixar anexo #' . (int) $anexo->idAnexos) ?></a></li>
+                        <li class="flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface">
+                            <?php $this->load->view('trifase/miniatura', ['nomeMiniatura' => $anexo['nome'], 'urlMiniatura' => $anexo['miniatura'], 'urlImagem' => $anexo['imagem'], 'urlDownload' => $anexo['url'], 'urlVideo' => $anexo['video'], 'extensaoMiniatura' => $anexo['extensao']]); ?>
+                            <div class="flex flex-col gap-2 p-3">
+                                <p class="text-label-md"><?= e($anexo['nome']) ?></p>
+                                <a class="underline" href="<?= e($anexo['url']) ?>"><?= e('Baixar ' . $anexo['nome']) ?></a>
+                            </div>
+                        </li>
                     <?php } ?>
                 </ul>
             </section>
@@ -125,5 +132,9 @@ if ($entregasDisponiveis ?? false) {
     </section>
     <p class="text-caption text-muted">Este link é privado. Compartilhe apenas com pessoas autorizadas.</p>
 </main>
+<?php if ($detalhe && ! empty($noncePublico)) { ?>
+    <?php $this->load->view('trifase/galeria'); ?>
+    <?php $this->load->view('trifase/video'); ?>
+<?php } ?>
 </body>
 </html>

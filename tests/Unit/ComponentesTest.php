@@ -1086,6 +1086,24 @@ final class ComponentesTest extends MaposTestCase
         $this->assertStringNotContainsString('max-sm:block', $html);
     }
 
+    public function testDataTableCardsFromLgAceitaHideUntil2xl(): void
+    {
+        $html = $this->html('data-table', ['columns' => [['key' => 'a', 'label' => 'A', 'hide_until' => '2xl']], 'rows' => [['a' => 'valor']], 'cards_from' => 'lg']);
+        $this->assertStringContainsString('lg:max-2xl:hidden', $html);
+    }
+
+    public function testDataTableCardsFromLgRecusaHideUntilMd(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->html('data-table', ['columns' => [['key' => 'a', 'label' => 'A', 'hide_until' => 'md']], 'rows' => [], 'cards_from' => 'lg']);
+    }
+
+    public function testDataTableCardsFromLgRecusaHideUntilLg(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->html('data-table', ['columns' => [['key' => 'a', 'label' => 'A', 'hide_until' => 'lg']], 'rows' => [], 'cards_from' => 'lg']);
+    }
+
     public function testDataTableCardsFromRecusaValorDesconhecido(): void
     {
         $this->expectException(InvalidArgumentException::class);

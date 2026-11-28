@@ -18,7 +18,8 @@
  *
  * hide_until (md, lg, xl ou 2xl) esconde uma coluna secundária na tabela até o
  * breakpoint, para as colunas principais e as ações caberem sem rolagem; nos
- * cartões do celular a coluna continua aparecendo.
+ * cartões do celular a coluna continua aparecendo. Com cards_from='lg',
+ * hide_until aceita apenas xl ou 2xl, pois md/lg não têm intervalo de tabela.
  *
  * O valor de cada célula vem de $linha[key] (array) ou $linha->key (objeto).
  * render recebe a linha e devolve texto (escapado) ou HtmlSeguro. Sem linhas,
@@ -69,8 +70,6 @@ $MODO_CARTAO = $cartoes === 'lg' ? [
     'celula' => 'max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:py-1 max-sm:text-right max-sm:[overflow-wrap:anywhere] max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-caption max-sm:before:text-muted max-sm:before:content-[attr(data-label)]',
 ];
 $ESCONDER = $cartoes === 'lg' ? [
-    'md' => 'lg:max-md:hidden',
-    'lg' => 'lg:max-lg:hidden',
     'xl' => 'lg:max-xl:hidden',
     '2xl' => 'lg:max-2xl:hidden',
 ] : DATA_TABLE_ESCONDER;
@@ -91,7 +90,7 @@ foreach ($columns as $chave => $coluna) {
     }
     $coluna['align'] ??= 'left';
     if (isset($coluna['hide_until']) && ! isset($ESCONDER[$coluna['hide_until']])) {
-        throw new InvalidArgumentException('hide_until de coluna aceita md, lg, xl ou 2xl.');
+        throw new InvalidArgumentException($cartoes === 'lg' ? 'hide_until com cards_from lg aceita xl ou 2xl.' : 'hide_until de coluna aceita md, lg, xl ou 2xl.');
     }
     if (! in_array($coluna['align'], ['left', 'center', 'right'], true)) {
         throw new InvalidArgumentException('align de coluna aceita left, center ou right.');

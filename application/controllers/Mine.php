@@ -654,11 +654,23 @@ class Mine extends CI_Controller
         $this->enviarAnexo($id, false, true);
     }
 
+    public function videoanexo($id = null)
+    {
+        $anexo = $this->anexoDoCliente($id);
+        $this->load->helper('trifase_video');
+        $arquivo = $anexo ? trifaseVideoArquivo($anexo) : null;
+        if ($arquivo === null) {
+            show_404('', false);
+        }
+        $range = $this->input->get_request_header('If-Range') ? null : $this->input->get_request_header('Range');
+        trifaseVideoEnviar($arquivo, (int) $anexo->idAnexos, $this->input->method(true) === 'HEAD', $range);
+    }
+
     /**
      * O anexo precisa estar publicado em uma OS do cliente autenticado; o arquivo vem
      * de STORAGE_PATH (#2872), nunca de uma URL pública.
      */
-    private function enviarAnexo($id, bool $miniatura, bool $baixar): void
+    private function anexoDoCliente($id): ?object
     {
         $idCliente = $this->clienteLogado();
 
@@ -675,6 +687,12 @@ class Mine extends CI_Controller
             $this->load->model('Trifase_publico_model', 'anexos_cliente');
             $anexo = $this->anexos_cliente->anexoPublicado((int) $file->os_id, (int) $file->idAnexos);
         }
+        return $anexo;
+    }
+
+    private function enviarAnexo($id, bool $miniatura, bool $baixar): void
+    {
+        $anexo = $this->anexoDoCliente($id);
         $arquivo = $anexo ? armazenamentoArquivoDoAnexo($anexo, $miniatura) : null;
 
         if ($arquivo === null) {
@@ -685,7 +703,7 @@ class Mine extends CI_Controller
             redirect('mine/painel');
         }
 
-        armazenamentoEnviar($arquivo, 'anexo-' . (int) $file->idAnexos . '.' . strtolower(pathinfo($arquivo, PATHINFO_EXTENSION)), $baixar, false);
+        armazenamentoEnviar($arquivo, 'anexo-' . (int) $anexo->idAnexos . '.' . strtolower(pathinfo($arquivo, PATHINFO_EXTENSION)), $baixar, false);
     }
 
     // --- Cadastro -------------------------------------------------------------

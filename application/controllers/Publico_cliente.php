@@ -53,12 +53,45 @@ class Publico_cliente extends CI_Controller
         }
         $this->financeiro([$ordem]);
         $this->load->model('Trifase_publico_model', 'anexos_cliente_publico');
-        $anexos = $this->anexos_cliente_publico->anexos((int) $ordem->idOs, true);
+        $base = trifasePublicoBase(base_url());
+        $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
+        $anexos = [];
+        foreach ($this->anexos_cliente_publico->anexos((int) $ordem->idOs, true) as $anexo) {
+            $sufixo = $token . '/' . (int) $ordem->idOs . '/' . (int) $anexo->idAnexos;
+            $anexos[] = [
+                'nome' => 'Anexo #' . (int) $anexo->idAnexos,
+                'url' => $prefixo . 'publico_cliente/anexo/' . $sufixo,
+                'miniatura' => trifasePublicoMiniatura($anexo) !== null ? $prefixo . 'publico_cliente/miniatura/' . $sufixo : null,
+                'imagem' => trifasePublicoMiniatura($anexo, false) !== null ? $prefixo . 'publico_cliente/imagem/' . $sufixo : null,
+                'video' => trifaseVideoArquivo($anexo) !== null ? $prefixo . 'publico_cliente/video/' . $sufixo : null,
+                'extensao' => strtoupper(pathinfo((string) $anexo->anexo, PATHINFO_EXTENSION)),
+            ];
+        }
         $orcamento = $this->orcamentoCliente((int) $ordem->idOs, (int) $cliente->idClientes);
         $this->renderizar($token, $cliente, [$ordem], null, 1, '', true, $anexos, $orcamento);
     }
 
     public function anexo($token = null, $id = null, $anexoId = null)
+    {
+        $this->entregar($token, $id, $anexoId, 'arquivo');
+    }
+
+    public function miniatura($token = null, $id = null, $anexoId = null)
+    {
+        $this->entregar($token, $id, $anexoId, 'miniatura');
+    }
+
+    public function imagem($token = null, $id = null, $anexoId = null)
+    {
+        $this->entregar($token, $id, $anexoId, 'imagem');
+    }
+
+    public function video($token = null, $id = null, $anexoId = null)
+    {
+        $this->entregar($token, $id, $anexoId, 'video');
+    }
+
+    private function entregar($token, $id, $anexoId, string $modo): void
     {
         $cliente = $this->cliente($token);
         $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -66,12 +99,20 @@ class Publico_cliente extends CI_Controller
         $ordem = $id !== false ? $this->portal_cliente->ordem((int) $cliente->idClientes, $id) : null;
         $this->load->model('Trifase_publico_model', 'anexos_cliente_publico');
         $anexo = $ordem && $anexoId !== false ? $this->anexos_cliente_publico->anexoPublicado((int) $ordem->idOs, $anexoId) : null;
-        $arquivo = $anexo ? trifasePublicoArquivo($anexo) : null;
+        $arquivo = $anexo ? match ($modo) {
+            'arquivo' => trifasePublicoArquivo($anexo),
+            'video' => trifaseVideoArquivo($anexo),
+            default => trifasePublicoMiniatura($anexo, $modo === 'miniatura'),
+        } : null;
         $extensao = $arquivo ? strtolower(pathinfo($arquivo, PATHINFO_EXTENSION)) : '';
         if (! $arquivo || ! armazenamentoMimePermitido($arquivo, $extensao)) {
             show_404('', false);
         }
-        trifasePublicoEnviarArquivo($arquivo, $anexoId, false, $this->input->method(true) === 'HEAD');
+        if ($modo === 'video') {
+            $range = $this->input->get_request_header('If-Range') ? null : $this->input->get_request_header('Range');
+            trifaseVideoEnviar($arquivo, $anexoId, $this->input->method(true) === 'HEAD', $range);
+        }
+        trifasePublicoEnviarArquivo($arquivo, $anexoId, $modo !== 'arquivo', $this->input->method(true) === 'HEAD');
     }
 
     private function cliente(mixed $token): object
@@ -153,11 +194,21 @@ class Publico_cliente extends CI_Controller
     {
         $base = trifasePublicoBase(base_url());
         $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
-        $this->load->view('trifase/cliente-publico', ['cliente' => $cliente, 'ordens' => $ordens, 'financeiro' => $financeiro,
+        $nonce = null;
+        if ($detalhe) {
+            $nonce = base64_encode(random_bytes(18));
+            foreach (trifasePublicoCabecalhos($nonce) as $nome => $valor) {
+                $this->output->set_header($nome . ': ' . $valor);
+                if (! headers_sent()) {
+                    header($nome . ': ' . $valor);
+                }
+            }
+        }
+        $this->load->view('trifase/cliente-publico', ['cliente' => $cliente, 'ordens' => $ordens, 'financeiro' => $financeiro, 'noncePublico' => $nonce,
             'total' => $total, 'filtro' => $filtro, 'detalhe' => $detalhe, 'basePublica' => $base,
             'financeiroDisponivel' => trifaseFinanceiroClienteDisponivel($this->db),
             'entregasDisponiveis' => $this->entregasDisponiveis(),
             'urlPortal' => $prefixo . 'publico_cliente/index/' . $token, 'urlOs' => $prefixo . 'publico_cliente/os/' . $token . '/',
-            'urlAnexo' => $prefixo . 'publico_cliente/anexo/' . $token . '/', 'anexos' => $anexos, 'orcamentoCliente' => $orcamento]);
+            'anexos' => $anexos, 'orcamentoCliente' => $orcamento]);
     }
 }

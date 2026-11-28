@@ -124,6 +124,8 @@ $textos = $campos([
                         <p class="text-heading-sm text-text"><?= e(trifaseOrcamentoSituacao($orcamentoDecisaoAtual)) ?></p>
                         <?php $this->load->view('trifase/orcamento-decisao', ['respostaOrcamento' => $orcamentoDecisaoAtual, 'respostaPrivada' => false]); ?>
                     </div>
+                <?php } elseif (! ($orcamentoEntregue ?? false) && ! ($orcamentoRespostaDisponivel ?? false)) { ?>
+                    <p class="text-caption text-muted">O orçamento não está disponível para resposta agora.</p>
                 <?php } elseif (! ($orcamentoEntregue ?? false)) { ?>
                     <form method="post" action="<?= e(site_url('mine/responderOrcamento/' . $idOs)) ?>" class="grid gap-4" <?= js_module('formulario/padrao') ?>>
                         <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">

@@ -235,6 +235,7 @@ final class AreaDoClienteTest extends MaposTestCase
                 'pecas_c' => 0, 'servicos_c' => 6000, 'desconto_c' => 0, 'total_c' => 6000],
             'orcamentoDecisao' => null,
             'orcamentoEntregue' => false,
+            'orcamentoRespostaDisponivel' => true,
         ]);
     }
 
@@ -502,6 +503,35 @@ final class AreaDoClienteTest extends MaposTestCase
         $this->assertArrayNotHasKey('success', $mine->session->flash);
     }
 
+    public function testRespostaAutenticadaRecusaEsquemaParcialSemEfeito(): void
+    {
+        foreach ([['ator_tipo'], ['ator_cliente_id'], []] as $colunas) {
+            [$mine, $spy] = $this->mineDoOrcamento(['versao' => '12', 'operacao' => str_repeat('a', 32), 'decisao' => 'aprovar', 'confirmar' => '1']);
+            foreach (['ator_tipo', 'ator_cliente_id'] as $coluna) {
+                if (! in_array($coluna, $colunas, true)) {
+                    $this->db->query('ALTER TABLE trifase_orcamento_eventos DROP COLUMN ' . $coluna);
+                }
+            }
+            $mine->responderOrcamento(7);
+            $this->assertSame([], $spy->chamadas);
+            $this->assertSame('O orçamento não está disponível para resposta agora.', $mine->session->flash['error']);
+            $this->db->query('DROP TABLE trifase_orcamento_eventos');
+        }
+    }
+
+    public function testOrcamentoPublicadoPermaneceConsultavelSemRespostaDisponivel(): void
+    {
+        $html = $this->telaDaOsComOrcamento(['orcamentoRespostaDisponivel' => false]);
+        $this->assertStringContainsString('Serviço sintético do orçamento', $html);
+        $this->assertStringContainsString('O orçamento não está disponível para resposta agora.', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+        $html = $this->telaDaOsComOrcamento(['orcamentoRespostaDisponivel' => false, 'orcamentoDecisao' => (object) [
+            'tipo' => 'recusar', 'nome' => 'Cliente', 'usuario_id' => null, 'criado_em' => '2026-11-27 14:42:00',
+        ]]);
+        $this->assertStringContainsString('Recusado', $html);
+        $this->assertStringNotContainsString('responderOrcamento/7', $html);
+    }
+
     public function testOrcamentoIndisponivelNaoChegaAoModelo(): void
     {
         // Banco sem as tabelas do orçamento (módulo desligado ou migration pendente).
@@ -526,7 +556,8 @@ final class AreaDoClienteTest extends MaposTestCase
         $this->db->where('idClientes', 3)->delete('clientes');
         $this->db->insert('clientes', ['idClientes' => 3, 'nomeCliente' => 'Cliente do Cadastro']);
         foreach ($comTabelas ? ['trifase_orcamento_estado', 'trifase_orcamento_versoes', 'trifase_orcamento_eventos'] : [] as $tabela) {
-            $this->db->query('CREATE TABLE IF NOT EXISTS ' . $tabela . ' (os_id INTEGER, versao_id INTEGER, ativo INTEGER)');
+            $extras = $tabela === 'trifase_orcamento_eventos' ? ', ator_tipo TEXT, ator_cliente_id INTEGER' : '';
+            $this->db->query('CREATE TABLE IF NOT EXISTS ' . $tabela . ' (os_id INTEGER, versao_id INTEGER, ativo INTEGER' . $extras . ')');
         }
 
         $spy = new class() {

@@ -479,7 +479,10 @@ class Trifase_orcamento_model extends CI_Model
             if ($this->decisao($versao) !== null) {
                 throw new DomainException('Esta versão já recebeu uma decisão. Use uma nova versão para registrar outra resposta.');
             }
-            $this->evento($id, $versao, $tipo, $nome, $usuario, $versao, $chave, $hash, $comunicacao);
+            $ator = $this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos')
+                && $this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos')
+                ? ['tipo' => $usuario === null ? 'link_publico' : 'equipe', 'cliente_id' => null] : null;
+            $this->evento($id, $versao, $tipo, $nome, $usuario, $versao, $chave, $hash, $comunicacao, $ator);
             if ($entrega === null && in_array($os->status, self::ETAPAS_DE_ORCAMENTO, true)) {
                 $this->registrarAndamento($os, $tipo === 'aprovar' ? 'Aprovado' : 'Orçamento recusado', $usuario, $this->decisao($versao)->criado_em);
             }
@@ -587,7 +590,7 @@ class Trifase_orcamento_model extends CI_Model
         return $link ? $this->versaoVigente($os) : null;
     }
 
-    /** @param array{tipo: string, cliente_id: int}|null $ator */
+    /** @param array{tipo: string, cliente_id: ?int}|null $ator */
     private function evento(int $os, int $versao, string $tipo, string $nome, ?int $usuario, ?int $decisao, string $chave, string $hash, array $comunicacao = [], ?array $ator = null): void
     {
         $dados = ['os_id' => $os, 'versao_id' => $versao, 'tipo' => $tipo, 'nome' => $nome,

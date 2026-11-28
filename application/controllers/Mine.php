@@ -457,6 +457,7 @@ class Mine extends CI_Controller
             'orcamentoRetrato' => $orcamento['retrato'],
             'orcamentoDecisao' => $orcamento['decisao'],
             'orcamentoEntregue' => $orcamento['entregue'],
+            'orcamentoRespostaDisponivel' => $this->orcamentoRespostaDisponivel(),
             'pix' => $pixPayload === null ? null : [
                 'payload' => $pixPayload,
                 'qr' => $this->os_model->getQrCode($idOs, $pixKey, $emitente),
@@ -479,7 +480,7 @@ class Mine extends CI_Controller
         $os = $this->osDoCliente($id, $idCliente);
         $idOs = (int) $os->idOs;
         $voltar = 'mine/visualizarOs/' . $idOs . '#orcamento';
-        if (! $this->orcamentoLiberado()) {
+        if (! $this->orcamentoRespostaDisponivel()) {
             $this->session->set_flashdata('error', 'O orçamento não está disponível para resposta agora.');
 
             return redirect($voltar);
@@ -492,7 +493,7 @@ class Mine extends CI_Controller
             if (! is_string($versao) || ! ctype_digit($versao) || ! is_string($chave) || strlen($chave) > 64) {
                 throw new DomainException('Reabra a OS e confira a versão do orçamento.');
             }
-            // Sem decisao/confirmar/nome do POST: o nome sai do cadastro do cliente logado.
+            // Decisão e confirmação vêm do POST; o nome vem do cadastro do cliente logado.
             $this->orcamentos->responderAutenticado(
                 $idOs,
                 $idCliente,
@@ -956,6 +957,13 @@ class Mine extends CI_Controller
         }
 
         return true;
+    }
+
+    private function orcamentoRespostaDisponivel(): bool
+    {
+        return $this->orcamentoLiberado()
+            && $this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos')
+            && $this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos');
     }
 
     /**

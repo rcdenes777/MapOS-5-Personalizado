@@ -1067,14 +1067,30 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         $this->assertNull($legado->ator_cliente_id);
     }
 
+    public function testMigracaoAtorRecuperaCadaEstadoParcial(): void
+    {
+        foreach (['ator_tipo', 'ator_cliente_id'] as $ausente) {
+            $this->db->query('ALTER TABLE trifase_orcamento_eventos DROP COLUMN ' . $ausente);
+            $this->assertFalse($this->db->field_exists($ausente, 'trifase_orcamento_eventos'));
+            $this->migrarAtor();
+            $this->migrarAtor();
+            $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+            $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+        }
+    }
+
     public function testDownDoAtorPreservaColunasQuandoExisteAtorGravado(): void
     {
         $versao = $this->publicar();
         $this->modelo->responderAutenticado(1, 3, 'Cliente QA', $versao, 'aprovar', '1', $this->chave('ator-down'));
-        $this->migrarAtor(true);
-        $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
-        $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
-        $this->assertSame('cliente_autenticado', $this->modelo->decisao($versao)->ator_tipo);
+        foreach (['cliente_autenticado', 'equipe', 'link_publico'] as $tipo) {
+            $this->db->where('decisao_versao', $versao)->update('trifase_orcamento_eventos', ['ator_tipo' => $tipo]);
+            $antes = $this->estadoDoOrcamento();
+            $this->migrarAtor(true);
+            $this->assertTrue($this->db->field_exists('ator_tipo', 'trifase_orcamento_eventos'));
+            $this->assertTrue($this->db->field_exists('ator_cliente_id', 'trifase_orcamento_eventos'));
+            $this->assertSame($antes, $this->estadoDoOrcamento());
+        }
         // Sem ator gravado, o down pode remover as colunas (prova em banco descartável).
         $this->db->empty_table('trifase_orcamento_eventos');
         $this->migrarAtor(true);
@@ -1240,6 +1256,29 @@ final class TrifaseOrcamentoTest extends MaposTestCase
         }
     }
 
+    public function testCanaisLegadosContinuamComEsquemaParcial(): void
+    {
+        foreach (['ator_tipo', 'ator_cliente_id'] as $ausente) {
+            $this->db->query('ALTER TABLE trifase_orcamento_eventos DROP COLUMN ' . $ausente);
+            $publica = $this->publicar('pub-' . $ausente);
+            $this->modelo->responder(1, $this->token, $publica, 'aprovar', 'Cliente QA', '1', $this->chave('publico-' . $ausente));
+            $this->assertNull($this->modelo->decisao($publica)->usuario_id);
+            $interna = $this->publicar('int-' . $ausente);
+            $this->modelo->registrarRespostaInterna(
+                1,
+                $interna,
+                'recusar',
+                'Cliente QA',
+                '1',
+                $this->chave('equipe-' . $ausente),
+                7,
+                ['canal' => 'telefone', 'comunicado_em' => '2026-11-20T10:00']
+            );
+            $this->assertSame(7, (int) $this->modelo->decisao($interna)->usuario_id);
+            $this->migrarAtor();
+        }
+    }
+
     public function testIdentidadeLegadaPublicaEInternaPermaneceByteAIgual(): void
     {
         $publica = $this->publicar();
@@ -1249,7 +1288,7 @@ final class TrifaseOrcamentoTest extends MaposTestCase
             hash('sha256', json_encode(['responder', 1, $publica, 'aprovar', 'Cliente QA'], JSON_THROW_ON_ERROR)),
             $evento['payload_hash']
         );
-        $this->assertNull($evento['ator_tipo']);
+        $this->assertSame('link_publico', $evento['ator_tipo']);
         $this->assertNull($evento['ator_cliente_id']);
         $this->assertNull($evento['usuario_id']);
 
@@ -1270,7 +1309,7 @@ final class TrifaseOrcamentoTest extends MaposTestCase
             hash('sha256', json_encode(['resposta_interna', 1, $interna, 'recusar', 'Cliente QA', 7, $normalizada], JSON_THROW_ON_ERROR)),
             $staff['payload_hash']
         );
-        $this->assertNull($staff['ator_tipo']);
+        $this->assertSame('equipe', $staff['ator_tipo']);
         $this->assertNull($staff['ator_cliente_id']);
         $this->assertSame(7, (int) $staff['usuario_id']);
     }

@@ -1,6 +1,6 @@
 # DAT-DER — Diagrama entidade-relacionamento físico
 
-Fonte: [snapshot imutável DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). MySQL 8.4.11; 63 tabelas, 75 FKs. Diagramas derivados mecanicamente das constraints instaladas. Agrupamento editorial por domínio, não uma separação física ou declaração de arquitetura. Cada FK é exibida no grupo da tabela filha. Tabelas externas ao grupo são repetidas quando referenciadas. Entidades sem ligação física são exibidas isoladas; isso não implica ausência de relacionamento lógico.
+Fonte: [snapshot imutável DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). MySQL 8.4.11; 63 tabelas, 75 FKs. Diagramas derivados mecanicamente das constraints instaladas. Agrupamento editorial por domínio, não uma separação física ou declaração de arquitetura. Cada FK é exibida no grupo da tabela filha. Tabelas externas ao grupo são repetidas quando referenciadas, apenas com suas PKs; as FKs próprias aparecem no grupo de origem. ci_sessions e migrations não têm PK/FK e aparecem como entidades sem atributos no diagrama. Entidades sem ligação física são exibidas isoladas; isso não implica ausência de relacionamento lógico.
 
 ## Notação
 
@@ -491,7 +491,6 @@ erDiagram
 | `fk_vendas_usuarios1` | `vendas(usuarios_id)` | `usuarios(idUsuarios)` | NO ACTION | NO ACTION |
 
 ## Relações lógicas observadas no código (não são FKs)
-
 | Origem | Destino | Evidência de código | Limite |
 |---|---|---|---|
 | trifase_cliente_publico_links.cliente_id | clientes.idClientes | [Trifase_cliente_publico_model::resolver, resolverSessao](../../../application/models/Trifase_cliente_publico_model.php#L94-L112) | Join explícito; sem FK declarada |
@@ -499,7 +498,6 @@ erDiagram
 | trifase_publico_anexos.(os_id, anexo_id) | anexos.(os_id, idAnexos) | [Trifase_publico_model::anexoPublicado](../../../application/models/Trifase_publico_model.php#L139-L150) | Associação por duas colunas; PK composta local, sem FK |
 | os_historico.os_id | os.idOs | [Os_model::registrarStatus/getHistorico](../../../application/models/Os_model.php#L684-L712) | Registro/consulta por OS, sem FK |
 | os_historico.usuarios_id | usuarios.idUsuarios | [Os_model::getHistorico](../../../application/models/Os_model.php#L700-L712) | LEFT JOIN, sem FK |
-
 | trifase_equipamento_correcoes.os_id | os.idOs | [Trifase_equipamento_model::corrigir](../../../application/models/Trifase_equipamento_model.php#L66-L113) | Correção vinculada sob trava OS, sem FK |
 | trifase_cadastros_eventos.(tipo,recurso_id) | clientes.idClientes / trifase_equipamento_modelos.id / trifase_equipamentos.id | [Trifase_cadastro_model::alterar](../../../application/models/Trifase_cadastro_model.php#L20-L107) | Referência polimórfica por tipo; sem FK |
 | trifase_estoque_eventos.os_id | os.idOs | [Trifase_estoque_model::movimentar](../../../application/models/Trifase_estoque_model.php#L48-L78) | Vínculo de movimento de OS, sem FK |
@@ -510,9 +508,10 @@ erDiagram
 | trifase_garantia_trocas.origem_id | os.idOs | [Trifase_garantia_model::trocar](../../../application/models/Trifase_garantia_model.php#L110-L116) | Raiz gravada a partir do vínculo de retorno, sem FK |
 | trifase_garantia_reembolsos.origem_id | os.idOs | [Trifase_garantia_model::reembolsar](../../../application/models/Trifase_garantia_model.php#L136-L171) | Raiz da obrigação, sem FK |
 | api_refresh_tokens.usuario_id | usuarios.idUsuarios | [Refresh_token::emitir](../../../application/libraries/Refresh_token.php#L64-L85), [UsuariosController::refresh_post](../../../application/controllers/api/v1/UsuariosController.php#L369-L405) | Operador associado à sessão, revalidação no refresh; sem FK |
-
 | lancamentos.vendas_id | vendas.idVendas | [vendaFaturaDoFormulario](../../../application/helpers/vendas_helper.php#L188-L195), [Vendas_model::getById](../../../application/models/Vendas_model.php#L110-L120) | Vínculo lógico reverso; vendas.lancamentos_id possui FK física, mas lancamentos.vendas_id não |
-
 | resets_de_senha.email | clientes.email | [Mine::senhaSalvar](../../../application/controllers/Mine.php#L63-L79), [gerarTokenResetarSenha](../../../application/controllers/Mine.php#L183-L205) | Recuperação vinculada a email, não ID imutável; sem FK; validade e consumo verificados no código |
 
 A lista lógica é parcial, deliberadamente limitada a fontes examinadas. A ausência de FK não comprova defeito nem autoriza uma migration. Auditar criação, exclusão e limpeza de dependências antes de propor restrições novas. [Dicionário completo](README.md).
+
+### SEM-REV S06B — confronto mecânico
+Cinco diagramas, 63 entidades distintas (incluindo duas sem bloco de atributos), 75 arestas físicas. As 75 cardinalidades, tipo de linha, colunas e 75 linhas do catálogo de FKs conferem com metadados de nulabilidade, PK, unicidade e ações de DOC-DB-01; a lista lógica continua parcial. As repetições de entidades externas usam PKs, não omissão de FK do grupo principal. Renderização visual Mermaid não executada.

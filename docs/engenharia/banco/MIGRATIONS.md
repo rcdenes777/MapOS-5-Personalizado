@@ -84,3 +84,6 @@ Versão registrada no banco: `20261128020000`. Última disponível: `20261128020
 [Integridade de instalação, upgrade e storage](../MIGRACAO_INTEGRIDADE.md) distingue criação de tabela, conversão de dados, guardas estruturais e reversão. A versão corrente não prova equivalência de estrutura, completude de movimento de arquivos nem preservação de evidência. ACH-051: ensaiar falhas isoladas e retry sem produção.
 
 Recorte 2 de [MIG-001](../MIGRACAO_INTEGRIDADE.md): 70/70 conteúdos lidos para rastreio nominal de origem, 28 nomes no instalador + 31 adições posteriores, quatro tabelas adicionais no snapshot. ACH-052: a versão pode avançar diante de falha DDL não propagada; verificar definição de índices/colunas e não apenas versão. Nenhum ensaio de instalação/upgrade executado.
+
+### SEM-REV S06B — catálogo
+70/70 linhas versão/arquivo/classe/SHA-256 conferidas com migrations.json de DOC-DB-01; versão corrente 20261128020000 e lista pendente vazia no snapshot. Não equivale a recalcular hash de cada arquivo nesta etapa nem a provar execução individual.

@@ -116,3 +116,15 @@ Manifesto integral (quatro originais): INVENTARIO.md, DDL_BASE.md, ENTIDADES_LEG
 | SEM-42 | MIG-001/ACH-051/052/054 | 28 + 31 = 59 nomes esperados estaticamente, 63 físicos. Versão, DDL, integridade dos bytes e pós-condição de negócio não equivalentes; manter guardas de down e não simular restore por downgrade. |
 
 Fontes: árvore Git do baseline, [banco.sql](../../banco.sql) (somente blocos CREATE extraídos), evidência focal anterior de 70 migrations/ADV. Sem novo ACH, execução ou acesso a linhas reais. Próximo S06B/C: nove documentos banco/; S07 ACH e ADV.
+
+## 10. S06B — banco físico, DER e catálogo de migrations
+
+Manifesto integral (oito originais): banco/README.md, banco/CADASTROS_OS.md, banco/FINANCEIRO.md, banco/INFRAESTRUTURA.md, banco/OPERACOES.md, banco/ORCAMENTOS_PORTAIS.md, banco/DER.md, banco/MIGRATIONS.md. Total 59/62, três pendentes. Nos cinco volumes gerados, leitura integral estruturada por algoritmo de confronto de todas as linhas com JSON (não amostragem manual), mais revisão do texto de convenções e limites.
+
+| ID | Contratos | Disposição |
+|---|---|---|
+| SEM-43 | DAT-001 | 63 tabelas, 574 colunas, 167 índices, 97 constraints não-FK e 75 FKs: todas as linhas esperadas coincidem com JSON, contagem sem excedente. Metadado não é regra de negócio; NULL/ausente não distingue DEFAULT NULL. |
+| SEM-44 | DAT-DER | Cinco diagramas, 63 entidades incluindo ci_sessions/migrations sem atributos; 75 arestas e catálogo conferidos com nulabilidade/PK/unicidade/ações. Esclarecida repetição de entidades externas com PK apenas; lista lógica parcial e formatação contínua. Não comprovada renderização. |
+| SEM-45 | DAT-MIG | 70 linhas versão/arquivo/classe/hash conferidas com migrations.json, versão latest e zero pendentes no snapshot. Não recalculados hashes de cada migration nesta etapa, nem execução de runner; manter ACH-051/052/054. |
+
+Fonte imutável DOC-DB-01 (7bd521943fc0483d158ab7d29c270899d9ac1710), sem banco ao vivo, dados reais ou nova restauração. Próximo S06C banco/SEMANTICA, depois S07 ACH/ADV. 55 ACH, 67 famílias e 71 campos semânticos residuais preservados.

@@ -55,3 +55,6 @@ O dump é estrutural, sem linhas de negócio, e remove contadores AUTO_INCREMENT
 ## 5. Atualização controlada
 
 Após mudar schema, extrair novamente somente metadados autorizados; preservar fonte imutável, SHA do código, versão do motor e migration, comparar contagens e diferenças por objeto, atualizar os volumes e os contratos afetados. Não copiar dados de clientes ou segredos para Git. O [DDL inicial](../DDL_BASE.md) é referência histórica de instalação e não substitui este dicionário. Para documentação geral, voltar ao [índice de engenharia](../README.md).
+
+### SEM-REV S06B — conferência integral dos volumes
+Confronto mecânico de todas as linhas estruturadas dos cinco volumes com os JSON imutáveis: 63/63 tabelas, 574/574 colunas (posição, tipo, null, default, chave, extra, charset/collation, dimensões), 167/167 índices (colunas/ordem/visibilidade/unicidade), 97/97 constraints não-FK, 75/75 FKs e referências recebidas. Contagens de linhas sem excedentes; ausência de PK em ci_sessions/migrations é rótulo equivalente, não divergência. 75/75 relações no DER e 70/70 linhas de migrations coincidem com o catálogo publicado. Leitura das convenções e limites complementa o confronto; não reexecutada restauração, não aferida renderização, não provada semântica por esta conferência.

@@ -84,3 +84,6 @@ Não misturar login operador e cliente; [auth](AUTENTICACAO_SESSOES.md) e [API-O
 | API-OUT-T10 | Contratos de cliente vs operador: tipo de token, status HTTP, result ausente/null/lista/objeto, envelope, conteúdo permitido, defaults e paginação; perfil mínimo e positivo. |
 
 25 handlers distintos OUT-01–025, 30 linhas de contrato (OUT-21 tem seis ramos). Somados aos seis handlers de API-OUT-01: 31/47 com este recorte de envelopes; não mede cobertura de todos os ramos, schemas, dispatch nem HTTP. Nenhum teste executado. Complemento OS em [API-OUT-03](API_SAIDAS_OS.md). Residual: OpenAPI condicionado à validação real e busca integral de consumidores legados.
+
+### SEM-REV S03 — mudança de política de autenticação
+OUT-21–24: o login novo recusa usuário sem 2FA quando exigido; refresh e access não revalidam essa condição (ACH-030, complemento SEM-21). Testar também grupo inativo com endpoint de capacidade e apenas logged_user, sem confundir status de token com concessão de capacidade. Não tratar logout 200 como prova de revogação. OUT-07/11/15 devem distinguir ausência, no-op e alteração, não usar affected_rows >0 como único oráculo.

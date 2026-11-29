@@ -99,3 +99,6 @@ Nenhum comando de correção executado nesta publicação. [Fila documental](VAL
 ### Refinamento REC-03 — SEM-REV S02A
 
 ACH-007 inclui reabertura indireta de venda cancelada pelo financeiro nativo, sem débito de estoque; ACH-046 inclui venda, além de OS web/API; ACH-050 inclui exclusão de fatura de venda e exclusão nativa por dLancamento, além de OS API. Os três ficam ABERTOS P0; preservar famílias e critérios originais, adicionar variantes específicas em QA-PLAN. Não há novos IDs, autorização de patch nem política de retenção aprovada.
+
+### Refinamento REC-02 — SEM-REV S03
+ACH-030 incorpora variantes de mudança de exigir_2fa e grupo inativo em principal API existente, login/refresh e endpoints sem guarda de capacidade. Mesmo eixo de revalidação administrativa por canal, não novo ID; separar oráculos e preservar Permission. ACH-055 continua distinto (desafio web antes de emissão).

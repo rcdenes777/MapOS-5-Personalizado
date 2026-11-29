@@ -80,3 +80,6 @@ MapOS 7: contrato por comando e recurso, resposta identifica a própria mutaçã
 [API-OUT-03](API_SAIDAS_OS.md) detalha os 16 handlers, envelopes, mensagens, projeções e fronteiras transacionais. ACH-049: upload múltiplo pode persistir parte do lote e devolver erro global. ACH-016/044 ampliados por evidência de anexos/e-mail/texto. Nenhuma execução HTTP.
 
 AOS-05/T08: ACH-050 — API exclui fatura por descrição sem filtro baixado, divergente da guarda web. Guardas de históricos e transação condicional não substituem identidade do lançamento. Ver [achados](ACHADOS_REVISAO.md) e [plano](TESTES_MELHORIAS.md). Reprodução MySQL pendente.
+
+### SEM-REV S03 — contratos de estado e efeito
+AOS-05: preservar proteção histórica e lock condicional, mas verificar cobrança completa e fatura baixada por identidade (ACH-046/050); não confundir Cancelado da OS com canceled da cobrança. AOS-08/11 PUT não equivale ao POST/DELETE no desconto global (ACH-032); retorno de payload não prova reread persistido. AOS-13/14 técnico e AOS-16/17 arquivos têm guardas distintas, não proibir toda anotação pós-faturamento. AOS-T09 usa manifesto de arquivos/IDs, não apenas HTTP; falha global pode coexistir com efeitos parciais (ACH-049).

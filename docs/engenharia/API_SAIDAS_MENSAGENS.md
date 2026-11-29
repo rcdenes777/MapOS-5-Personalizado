@@ -62,3 +62,6 @@ A [estrutura física](banco/CADASTROS_OS.md) confirma observacoes/laudoTecnico n
 - API-OUT-T05: duas cobranças sintéticas de mesma OS, uma cancelada e outra não cancelada; excluir por web/API com estados isolados, preservar ambas e demais registros na negativa; ACH-046.
 
 Nenhum caso executado nesta etapa. [API-OUT-02](API_SAIDAS_OPERADORES.md) complementa 25 handlers de operadores/autenticação; [API-OUT-03](API_SAIDAS_OS.md) cobre 16 handlers OS. Validação de tipos e OpenAPI após HTTP real permanecem pendentes. Não alegar API completa por 47 handlers inventariados.
+
+### SEM-REV S03 — contrato de saída por ramo
+Conservar diferença status HTTP/status de negócio, result ausente/null/lista/objeto e caixa das propriedades em caracterização; política futura só após consumidores. Não confundir acesso ao recurso próprio com permissão de ver cada campo; ACH-042/044 e QR ACH-027, sem duplicar. API-OUT-T03 deve confrontar alias/verbo/fallback com handler efetivamente alcançado, formato e status real, incluindo profiling isolado.

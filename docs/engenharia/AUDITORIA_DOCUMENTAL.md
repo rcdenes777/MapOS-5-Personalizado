@@ -123,3 +123,5 @@ SEM-REV S01: leitura integral de 16/62 documentos no checkpoint de7b617; nova de
 SEM-REV S02A: três originais adicionais (VENDAS, FINANCEIRO_NATIVO, COBRANCAS_GATEWAYS), 19/62 acumulados. ACH-007/046/050 refinados na mesma família causal; 54 achados, 37 P0/17 P1, 66 famílias, 36/36 históricos. Autorrevisão estática, sem execução, sem alterar métricas anteriores. S02B não contabilizado.
 
 SEM-REV S02B: sete originais adicionais integralmente lidos; 26/62 acumulados, 36 pendentes. ACH-055 novo após confronto de versão de senha, estado parcial e sessão final; 55 ACH/38 P0/17 P1, 67 famílias propostas. Não altera números históricos do manifesto ADV-P0 de 36. Evidência de leitura e autoauditoria, não homologação HTTP nem revisão independente.
+
+SEM-REV S03: oito originais integrais, 34/62 acumulados. Recontagem 223 entradas de mapa +35 aliases no catálogo, 35 atribuições de rota na fonte pinada. ACH-030 refinado sem novo ID. Nenhuma execução, nem revisão independente; métricas históricas mantidas.

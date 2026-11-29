@@ -69,3 +69,6 @@ Upload cria pasta e thumbs sob storage, valida conteúdo, resize imagem, insert 
 Os 16 IDs OUT-26–041 encerram o recorte estático de saída por handler: 6 + 25 + 16 = 47/47. Não significa todos os caminhos, schemas, tipos, aliases, códigos efetivos ou autorização homologados. Residual: OpenAPI com contratos verificados em HTTP, parâmetros indiretos/fallback, consumidor real e revisão independente. Nenhum caso executado.
 
 Complemento OUT-29: ACH-050 — handler não constrói negativa explícita para fatura legada baixada, ao contrário do painel. Exclusão por descrição pode atingir várias linhas; conferir HTTP, commit e estado financeiro na mesma fixture.
+
+### SEM-REV S03 — confirmação de persistência
+OUT-29 não demonstra preservação de baixa por código 200; OUT-32/35 retornam payload de escrita, não tipos do banco; OUT-34/37 identidade global não prova linha própria; OUT-40/41 efeito de filesystem independente do status do handler. Conferir projeções/privacidade também em texto/e-mail fake, sem confundir composição com envio. As 47 coberturas estáticas de saída não medem ramos e verbos homologados.

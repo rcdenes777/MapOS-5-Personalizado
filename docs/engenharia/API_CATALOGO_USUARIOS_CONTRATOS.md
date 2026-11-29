@@ -74,3 +74,6 @@ MapOS 7: comando único de catálogo/identidade, moeda explícita, validação d
 ### Complemento de respostas
 
 [API-OUT-02](API_SAIDAS_OPERADORES.md) registra envelopes e mensagens; ACH-047 formaliza edição de alvo inexistente e ACH-048 o ramo de falha de criação de operador sem resposta explícita. Testes HTTP e política de erros pendentes; não confundir no-op legítimo com ID ausente.
+
+### SEM-REV S03 — semântica de atualização e autorização
+CAT-API-03 pode preservar estoque por histórico mesmo com flag desligada, não inferir sucesso da alteração de saldo por 200; distinguir zero rows de ausência do alvo (ACH-047). USR-API-02, 04 e 07 têm limites distintos de confirmação de persistência (ACH-048/038, revogação). USR-API-05/06/08: login checa 2FA, refresh não revalida grupo ativo/exigência, conta só logged_user. ACH-030 complementado. Capacidade negada por Permission permanece proteção real; testar grupo inativo sem presumir todas rotas abertas. Não transplantar envelopes inconsistentes como requisitos.

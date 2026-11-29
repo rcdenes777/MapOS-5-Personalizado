@@ -281,3 +281,6 @@ O roteamento padrão é controller/método/argumentos; controller inicial `mapos
 ## Verificação e manutenção
 
 O teste [PermissionsMapTest.php](../../tests/Unit/PermissionsMapTest.php) existe no baseline; os casos individuais e a execução devem ser associados ao catálogo de requisitos. Mudanças de mapa precisam de atualização deste inventário. A regra por rota não substitui validação de operação. Nenhuma chamada foi executada em produção para gerar esta matriz.
+
+### SEM-REV S03 — denominadores e fallback
+Recontagem no documento: 223 linhas do mapa interno e 35 aliases API; routes_api.php pinado contém 35 atribuições route. Mapa necessário, não suficiente; o dispatcher REST L754–866 usa método+verbo e, se ausente, fallback index_VERBO com nome original como argumento. Portanto combinações não listadas podem alcançar handler de índice; validar matriz de verbos/argumentos em lab e efeitos negativos antes de afirmar 405, 404 ou ausência de mutação. Separar mapa interno, login/cliente/público, API condicional, CSRF e autorização de objeto. ACH-030: validade administrativa em API não segue automaticamente revalidação do MY_Controller.

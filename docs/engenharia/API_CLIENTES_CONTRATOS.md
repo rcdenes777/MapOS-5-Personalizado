@@ -79,3 +79,6 @@ MapOS 7: identidade e capacidade revalidadas na mesma fronteira, posse por tipo 
 ### Complemento de contratos de saída
 
 [API-OUT-01](API_SAIDAS_MENSAGENS.md) detalha mensagens, envelopes e seleção/remoção por campo. ACH-044 também tem evidência na API cliente: os.* nas listas e detalhe sem filtro de observacoes; política e teste sintético pendentes. Não duplicar achado por canal.
+
+### SEM-REV S03 — propriedade não é projeção nem validade de sessão
+ACI-02/03 e 06/07 são branches, não novos handlers. ACI-01 condiciona compras à presença de OS; ACI-T04 deve verificar estado vazio e paginação/offset real sem forçar interpretação do segmento. ACO-02 retorna histórico por vCliente, vincular ACH-042 e testar campos/capacidades; remover senha não é allow-list. ACH-030 agora inclui alteração de exigir_2fa/grupo entre emissão e acesso/refresh, separada do token cliente, cuja guarda verifica existência e versão. QR de venda usa recurso OS indevido (ACH-027), sem pagamento efetuado.

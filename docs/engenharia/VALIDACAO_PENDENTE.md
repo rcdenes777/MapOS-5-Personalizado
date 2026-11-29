@@ -67,3 +67,5 @@ REV-P0 final: 36/36 P0 revisados estaticamente; zero IDs residuais desta rodada,
 SEM-REV S02A: 19/62 originais integrais, 43 pendentes; extensões ACH-007/046/050 em REC-03 e QA-PLAN, sem novo ID. Confirmar jornada venda faturada→cancelada→exclusão financeira e estoque; permutações de cobranças por venda; baixa e vínculo em exclusão nativa, guardas/rollback. Política de retenção e execução pendentes. S02B mantém sete originais pendentes da rodada interrompida.
 
 SEM-REV S02B: S02 completo, 26/62 originais, 36 pendentes; ACH-055 P0 novo (55 achados, 38 P0/17 P1, 67 famílias propostas), REC-02/QA-PLAN. Reproduzir desafio web 2FA pendente após troca de senha, sem confundir com bypass do segundo fator ou sessão Mine. Próximo S03 API/rotas; nenhuma execução ou revisão independente.
+
+SEM-REV S03: oito originais API/rotas, 34/62 acumulados, 28 pendentes. ACH-030 estendido para política 2FA/grupo; 55 ACH/38 P0/17 P1 e 67 famílias propostas mantidos. Dispatch, tipos, consumidor e OpenAPI dependem de laboratório. Próximo S04 administração/painel/relatórios/manuais/RNF.

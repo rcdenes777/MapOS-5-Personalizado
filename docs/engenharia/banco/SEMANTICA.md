@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 5)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 6)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -599,7 +599,7 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 | `idClientes` | Identidade do cadastro de cliente/fornecedor. |
 | `asaas_id` | Identificador do cliente no gateway Asaas, consultado/reutilizado e persistido pela integração (Gateways/Asaas.php L326–358). |
 | `nomeCliente` | Nome cadastrado. |
-| `sexo` | PENDENTE: campo não escrito pelo formulário atual examinado; uso por outros canais não confirmado. |
+| `sexo` | Campo selecionado nos relatórios de clientes e exportado na coluna Sexo do XLSX rápido ([model L66–117](../../../application/models/Relatorios_model.php#L66-L117), [controller L84–124](../../../application/controllers/Relatorios.php#L84-L124)); formulário atual examinado não o escreve. Domínio de valores e origem histórica não comprovados. |
 | `pessoa_fisica` | Classificação 1 se documento alfanumérico normalizado tem 11 caracteres, senão 0 no helper. |
 | `documento` | Documento informado; normalização auxiliar usada para classificação. |
 | `telefone` | Telefone informado. |
@@ -793,9 +793,9 @@ Referências complementares nos contratos dos módulos; campos de framework e le
 | Campo | Semântica observada |
 |---|---|
 | `id` | Identidade da sessão persistida; backup exclui tabela por conter identificadores de sessão (Mapos::backup). |
-| `ip_address` | PENDENTE: driver database do framework; confirmar regra de escrita e uso em validação no pacote instalado. |
-| `timestamp` | PENDENTE: coluna temporal do driver; confirmar atualização e coleta de expiradas no pacote instalado. |
-| `data` | PENDENTE: payload BLOB de sessão do driver; formato e serialização dependem do framework, ainda não auditados. |
+| `ip_address` | REMOTE_ADDR no INSERT do driver database CI3; filtro por IP em leitura, atualização, validação e remoção quando match_ip está ativo. Default de APP_SESS_MATCH_IP é false; valor efetivo do ambiente não verificado. |
+| `timestamp` | Epoch em segundos de time() na gravação da sessão; atualização mesmo sem alteração do payload. GC remove timestamp anterior a time() − maxlifetime. Não confundir coleta física com expiração lógica de autenticação. |
+| `data` | Dados de sessão serializados pelo handler PHP, gravados como bytes no driver MySQL; leitura por ID com lock, comparação de fingerprint MD5 para evitar regravar payload inalterado. Não é hash ou criptografia dos dados; formato exato depende da configuração PHP. |
 
 ## configuracoes (3 campos)
 
@@ -907,18 +907,20 @@ Referências complementares nos contratos dos módulos; campos de framework e le
 | `token_utilizado` | Indicador de uso ou invalidação; 0 pendente, 1 utilizado/inativado. |
 
 
+### Recorte 6 — driver de sessão e fontes externas pinadas
+
+[composer.lock L150–161](../../../composer.lock#L150-L161) fixa codeigniter/framework 3.1.13 no commit bcb17eb8ba53a85de154439d0ab8ff1bed047bc9. Fonte diretamente lida: [driver database read L152–175](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L152-L175), [write L208–262](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L208-L262), [destroy L297–310](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L297-L310), [gc L335–342](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L335-L342), [updateTimestamp L356–367](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L356-L367), [lock L404–413](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/libraries/Session/drivers/Session_database_driver.php#L404-L413). O driver usa GET_LOCK no MySQL com espera de até 300s, por ID (e IP se match_ip). Isso não comprova atomicidade de ações entre sessões diferentes. Configuração de referência: [config.php L404–412](../../../application/config/config.php#L404-L412), [database.php L15](../../../application/config/database.php#L15). Pacote efetivamente instalado, variáveis de ambiente e concorrência em runtime ainda a validar. Não publicar IDs ou payloads reais.
+
 ## Cobertura e pendências
 
-**494/574 campos com semântica observada; 47/63 tabelas com todos os campos descritos, 7 tabelas parcialmente descritas e 9 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
+**498/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 5 tabelas parcialmente descritas e 9 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
 
 | Tabela parcialmente descrita | Campos ainda pendentes |
 |---|---|
 | `produtos_os` | `descricao` |
 | `servicos_os` | `servico` |
-| `clientes` | `sexo` |
 | `lancamentos` | `anexo`, `categorias_id`, `contas_id`, `os_id` |
 | `cobrancas` | `conditional_discount_date`, `created_at`, `custom_id`, `request_delivery_address` |
-| `ci_sessions` | `ip_address`, `timestamp`, `data` |
 | `documentos` | `categoria` |
 
 | Tabela ainda não consolidada semanticamente | Campos |
@@ -933,4 +935,4 @@ Referências complementares nos contratos dos módulos; campos de framework e le
 | `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
 
-Próximo recorte: equipamentos nativos, contas/categorias, entidades legadas, leitores/escritores alternativos e driver de sessão do framework. Não inferir uso efetivo apenas a partir do schema. Ver [achados](../ACHADOS_REVISAO.md).
+Os 65 campos das nove tabelas foram inventariados separadamente em [Entidades legadas](../ENTIDADES_LEGADAS.md), sem promover nomes/DDL a semântica de runtime. Restam 76 campos para resolver (11 em tabelas parcialmente descritas e 65 nessas nove tabelas). Próximo recorte: busca exaustiva de leitores/escritores, rastreio de instalação e classificação do legado com evidência. Ver [achados](../ACHADOS_REVISAO.md) e [relatórios](../RELATORIOS.md).

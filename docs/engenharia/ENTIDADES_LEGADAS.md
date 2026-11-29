@@ -1,0 +1,49 @@
+# DAT-LEG — Entidades nativas/legadas e lacunas semânticas
+
+**Baseline:** d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado V-SCHEMA/INV. Cobre estruturalmente os 65 campos das nove tabelas ainda sem semântica operacional consolidada. Não os promove a V-SRC. Fonte física: [DOC-DB-01](banco/README.md). Nenhuma leitura de linhas reais.
+
+## 1. Equipamentos e marcas nativos (22 campos)
+
+[Migration base L982–1140](../../application/database/migrations/20121031100537_create_base.php#L982-L1140) cria as três tabelas, ainda presentes no snapshot. [Trifase_equipamento_model](../../application/models/Trifase_equipamento_model.php) usa a família especializada descrita em [EQUIPAMENTOS_CADASTROS](EQUIPAMENTOS_CADASTROS.md). Inspeção textual dos models Os e Trifase_equipamento não localizou referências literais às três tabelas nativas. Não é busca exaustiva de SQL dinâmico, controllers, integrações ou todo o repo.
+
+| Tabela | Campos e evidência estrutural | Limite semântico |
+|---|---|---|
+| [marcas](banco/CADASTROS_OS.md#marcas) (4) | idMarcas PK; marca, cadastro, situacao nullable | Domínio de situacao, duplicidade, uso efetivo não comprovados |
+| [equipamentos](banco/CADASTROS_OS.md#equipamentos) (12) | idEquipamentos PK; equipamento obrigatório; num_serie, modelo, cor, descricao, tensao, potencia, voltagem, data_fabricacao opcionais; marcas_id → marcas.idMarcas, clientes_id → clientes.idClientes | tensao e voltagem coexistem; significado/unidade não comprovados; ausência de UNIQUE serial não define regra de negócio |
+| [equipamentos_os](banco/CADASTROS_OS.md#equipamentos_os) (6) | idEquipamentos_os PK; defeito_declarado, defeito_encontrado, solucao; equipamentos_id → equipamentos.idEquipamentos, os_id → os.idOs; relações nullable | Admite múltiplas linhas; não comprova propriedade, snapshot ou retorno |
+
+Não mapear automaticamente equipamentos para trifase_equipamentos, marcas para trifase_equipamento_modelos, equipamentos_os para trifase_os_equipamentos. Confrontar identidade física, serial, proprietário, vínculo temporal, retrato e textos antes de qualquer migração.
+
+## 2. Categorias e contas (13 campos)
+
+[Migration base L119–196](../../application/database/migrations/20121031100537_create_base.php#L119-L196), [FKs L255–294](../../application/database/migrations/20121031100537_create_base.php#L255-L294). Models [Financeiro](../../application/models/Financeiro_model.php), [Trifase_financeiro](../../application/models/Trifase_financeiro_model.php) e [Relatorios](../../application/models/Relatorios_model.php) examinados não contêm referência literal às duas tabelas ou a categorias_id/contas_id. Não concluir inatividade total.
+
+| Tabela | Campos | Limite |
+|---|---|---|
+| [categorias](banco/FINANCEIRO.md#categorias) (5) | idCategorias PK; categoria, cadastro, status, tipo nullable | Domínios de tipo/status não comprovados; FK de lancamentos não demonstra classificação atual |
+| [contas](banco/FINANCEIRO.md#contas) (8) | idContas PK; conta, banco, numero, saldo decimal(10,2), cadastro, status, tipo nullable | Não assumir saldo bancário real, conciliado ou derivado do ledger; regra de atualização desconhecida |
+
+Investigar API, controllers, modelos genéricos, importação e relatórios alternativos. No MapOS 7, não copiar saldo sem conhecer origem e reconciliação.
+
+## 3. Família legada de financeiro/orçamento/tokens (30 campos)
+
+Tabelas abaixo existem no snapshot, mas não foram localizadas literalmente na migration base ou banco.sql examinados nem nos models Os, Financeiro, Trifase_financeiro e Trifase_publico examinados. [Migration Trifase financeiro](../../application/database/migrations/20261031120000_trifase_financeiro_lab.php#L3-L26) é aditiva e não converte registros existentes; [migration pública](../../application/database/migrations/20261031000000_create_trifase_publico.php#L3-L30) cria família própria. Não atribuir origem histórica não demonstrada.
+
+| Tabela | Campos físicos | Contraste / risco |
+|---|---|---|
+| [os_financeiro](banco/FINANCEIRO.md#os_financeiro) (5) | os_id PK/FK; total decimal(12,2), vencimento, pendente_id nullable, criado_em | pendente_id sem FK; não confundir com obrigação especializada em centavos |
+| [os_recebimentos](banco/FINANCEIRO.md#os_recebimentos) (12) | id PK, os_id FK, valor decimal(12,2), data_recebimento, forma_pgto, lancamento_id, usuario_id, criado_em, chave UNIQUE, estornado_em, estornado_por, motivo_estorno (últimos três nullable) | chave única não comprova replay seguro; vínculos lancamento_id/usuario_id/estornado_por sem FK física; não somar automaticamente a eventos Trifase |
+| [os_revisoes_orcamento](banco/ORCAMENTOS_PORTAIS.md#os_revisoes_orcamento) (7) | id PK, os_id e usuario_id FKs, motivo, antes_json TEXT, depois_json TEXT, criado_em | TEXT não garante JSON válido nem formato/versão; não confundir com retrato/evento Trifase |
+| [os_tokens_publicos](banco/ORCAMENTOS_PORTAIS.md#os_tokens_publicos) (6) | id PK, os_id indexado sem FK, token varchar(64) UNIQUE, data_criacao, data_expiracao, revogado default 0 | Não inferir token bruto/hash, algoritmo, validade efetiva ou rota ativa. Tratar como sensível, não consultar/publicar valores reais |
+
+## 4. Critérios de resolução
+
+| ID | Prova esperada |
+|---|---|
+| LEG-T01 | Busca no checkout pinado completo por leitores/escritores literais e genéricos: PHP, views, SQL, migrations, API, scripts, testes. Registrar escopo, exclusões e referências. |
+| LEG-T02 | Fresh install e upgrade em MySQL descartável; confrontar criação das nove tabelas, constraints e diferenças com DOC-DB-01; identificar origem de tabelas sem migration correspondente. |
+| LEG-T03 | Somente com autorização específica, inventário agregado sanitizado de presença/contagem de linhas e órfãos; não ler tokens, dados pessoais, JSON ou números de conta. |
+| LEG-T04 | Verificar FKs que podem impedir exclusão de cliente/OS/usuário e efeitos de desativação, com linha legada sintética. |
+| LEG-T05 | Consumidor ativo: regra por campo/caminho e oráculo. Sem consumidor localizado: classificar ausência somente no escopo demonstrado; preservar histórico e decidir disposição explicitamente. |
+
+Os 65 campos permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.

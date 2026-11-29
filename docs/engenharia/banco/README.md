@@ -17,7 +17,7 @@
 | [Autenticação, administração e infraestrutura](INFRAESTRUTURA.md) | 14 | 107 | 23 | 1 | 16 |
 | **Total** | **63** | **574** | **167** | **75** | **97** |
 
-[Diagramas entidade-relacionamento e catálogo das 75 FKs](DER.md) · [70 migrations e seus hashes](MIGRATIONS.md) · [Dicionário semântico: 494 campos; 47 tabelas completas e 7 parciais](SEMANTICA.md).
+[Diagramas entidade-relacionamento e catálogo das 75 FKs](DER.md) · [70 migrations e seus hashes](MIGRATIONS.md) · [Dicionário semântico: 498 campos; 49 tabelas completas e 5 parciais](SEMANTICA.md).
 
 Os volumes contêm todas as colunas, tipos, nulabilidade, defaults, atributos de chave, charset/collation, dimensões, índices (ordem, prefixo, visibilidade e unicidade), constraints e FKs com ações de exclusão/atualização. Classificação dos volumes é editorial. O agrupamento não significa que uma tabela legada esteja ativa nem que seja seguro removê-la.
 
@@ -44,7 +44,7 @@ Os volumes contêm todas as colunas, tipos, nulabilidade, defaults, atributos de
 | Publicação de anexos | trifase_publico_anexos PK composta os_id/anexo_id, sem FK. A associação por duas colunas é checada no código. |
 | Legado | os_financeiro, os_recebimentos, os_revisoes_orcamento e os_tokens_publicos coexistem com as tabelas Trifase. Existência física não prova utilização atual. |
 
-A lista acima é uma leitura das propriedades físicas, com referências a módulos já examinados. Não é autorização para alterar colunas, índices, flags ou remover legado. Relações lógicas confirmadas estão separadas no [DER](DER.md); o inventário semântico integral ainda depende de leitura dos caminhos de escrita/leitura de todos os módulos.
+A lista acima é uma leitura das propriedades físicas, com referências a módulos já examinados. Não é autorização para alterar colunas, índices, flags ou remover legado. Relações lógicas confirmadas estão separadas no [DER](DER.md); o inventário semântico integral ainda depende de leitura dos caminhos de escrita/leitura restantes. As nove tabelas (65 campos) ainda não consolidadas foram caracterizadas estruturalmente em [Entidades legadas](../ENTIDADES_LEGADAS.md); nenhuma foi declarada inativa por inferência.
 
 ## 4. Verificação e limites da evidência
 

@@ -102,7 +102,7 @@ Campos listados são literais detectados em chamadas get/post/put/delete/patch n
 
 | Handler | Verbo | Aliases candidatos | Autenticação explícita | Campos lidos literalmente | Permissões explícitas | Status explícitos |
 |---|---|---|---|---|---|---|
-| [Index_get](../../application/controllers/api/v1/client/ClientOsController.php#L28) | GET | sem alias direto | logged_client | — | — | OK |
+| [Index_get](../../application/controllers/api/v1/client/ClientOsController.php#L28) | GET | api/v1/client | logged_client | — | — | OK |
 | [os_get](../../application/controllers/api/v1/client/ClientOsController.php#L52) | GET | api/v1/client/os; api/v1/client/os/(:num) | logged_client | — | — | OK, NOT_FOUND |
 | [os_post](../../application/controllers/api/v1/client/ClientOsController.php#L131) | POST | api/v1/client/os; api/v1/client/os/(:num) | logged_client | post:descricaoProduto, post:defeito, post:observacoes | — | BAD_REQUEST, INTERNAL_SERVER_ERROR, CREATED |
 | [anexo_get](../../application/controllers/api/v1/client/ClientOsController.php#L209) | GET | api/v1/client/os/(:num)/anexos/(:num) | logged_client | get:miniatura | — | NOT_FOUND |
@@ -119,7 +119,7 @@ Fonte: [Authorization_Token](../../application/libraries/Authorization_Token.php
 | API-AUTH-04 | POST api/v1/client/auth | JSON email/password; 200 result.access_token somente; 401 credencial inválida; 429 Retry-After. Não pressupor refresh para cliente. |
 | API-AUTH-05 | Requisição protegida | Authorization: Bearer <access_token>; parser extrai segundo segmento do header. Sem header → 401, inválido/tipo errado/versão incorreta → 403. Operador e cliente são tipos distintos. |
 
-JWT HS256 com API_JWT_KEY, iat/exp/API_TIME; sem tolerância de relógio na decodificação. Token legado sem exp usa API_TIME e duração configurada. Claims de operador: uid,email,permissao,type=user,tv e sid quando refresh; cliente: uid,nome,email,type=client,tv. Token assinado não é criptografado; não inserir segredos nos claims. Permissão efetiva de operador consultada no banco, não confiada ao claim. Versão tv comparada com token_versao; incremento invalida token quando coluna disponível. Operador deve existir e situacao=1; cliente deve existir. A verificação de expiração da conta no login/refresh é explícita; logged_user não chama chk_date no trecho examinado, portanto não alegar que a expiração da conta é revalidada diretamente em todo access token. Conferir getById e teste antes de concluir lacuna.
+JWT HS256 com API_JWT_KEY, iat/exp/API_TIME; sem tolerância de relógio na decodificação. Token legado sem exp usa API_TIME e duração configurada. Claims de operador: uid,email,permissao,type=user,tv e sid quando refresh; cliente: uid,nome,email,type=client,tv. Token assinado não é criptografado; não inserir segredos nos claims. Permissão efetiva de operador consultada no banco, não confiada ao claim. Versão tv comparada com token_versao; incremento invalida token quando coluna disponível. Operador deve existir e situacao=1; cliente deve existir. A verificação de expiração da conta no login/refresh é explícita; logged_user não chama chk_date no trecho examinado, portanto não alegar que a expiração da conta é revalidada diretamente em todo access token. getById foi conferido no recorte posterior: consulta por ID sem filtro de expiração e inclui dataExpiracao. Ver ACH-030 e [contratos da área do cliente](API_CLIENTES_CONTRATOS.md); reprodução HTTP pendente.
 
 ## 4. Renovação, revogação e campos persistidos
 
@@ -134,6 +134,10 @@ Refresh aleatório 32 bytes base64url, armazenar SHA256; família aleatória 16 
 | id | chave do registro usada no UPDATE condicional |
 | usuarios.token_versao / clientes.token_versao | versão aceita dos access tokens |
 
-## 5. Critérios de validação pendentes
+## 5. Recortes aprofundados
+
+[API de clientes, cadastro e validade do principal](API_CLIENTES_CONTRATOS.md): branches de resposta, propriedade, projeções, criação pelo cliente, PIX, CRUD de clientes e expiração administrativa. Mantém o inventário dos 47 handlers; não é homologação integral.
+
+## 6. Critérios de validação pendentes
 
 Verificar por endpoint: tipo de token, perfil/permissões, posse de objeto, conteúdo permitido, tipo/limite de campo, status e corpo de sucesso/erro, efeito persistido, idempotência, concorrência e fallback _remap. Conferir API desativada, JWT insegura, login/rate limit, 2FA, refresh concorrente/replay, revogação e acesso entre perfis. [ApiAutenticacaoTest](../../tests/Unit/ApiAutenticacaoTest.php), [ApiDesligadaTest](../../tests/Unit/ApiDesligadaTest.php), [ApiSegurancaTest](../../tests/Unit/ApiSegurancaTest.php), [ApiOsSegurancaTest](../../tests/Unit/ApiOsSegurancaTest.php), [ApiPainelPermissoesTest](../../tests/Unit/ApiPainelPermissoesTest.php). Nenhum desses testes foi executado nesta etapa. Completar contrato de payloads de todos os handlers após leitura dos corpos e teste no lab; não usar inventário como SDK.

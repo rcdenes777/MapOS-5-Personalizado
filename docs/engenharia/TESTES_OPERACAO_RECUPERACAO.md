@@ -80,3 +80,7 @@ ACH-052 amplia MIG-G01 e QA-022: falha isolada de DDL com retorno false em runne
 ### Revisão adversarial REC-01
 
 [REV-P0 ADV-039/040/051/052](REVISAO_ADVERSARIAL_P0.md) reforça OPS-G01/MIG-G01 e regressões: restore em três destinos incluindo temporários pré-existentes; concorrência com barreira e manifesto de DDL, falha de SHOW CREATE; unlink/caminho e downgrade adjacente versus latest; DDL falso/exceção e definição física. BackupTest não comprova ZIP/restauro, MigracaoUploadsTest não exercita runner. Não executar orientação de replay por downgrade do guia antigo a partir da versão latest: pode alterar migrations posteriores antes de bloquear. Sem nova execução ou nova lacuna QA independente.
+
+### Revisão adversarial REC-04
+
+[REV-P0 §7](REVISAO_ADVERSARIAL_P0.md) distingue agendamento/CLI de reserva exclusiva da fila, resultado remoto ambíguo e retry; compara ordens inversas de efeitos no CRUD de documento/anexo. Fake, barreiras, manifesto/hash e compensação antes de qualquer limpeza. Sem execução.

@@ -68,3 +68,7 @@ Observações limitadas aos arquivos examinados. Não alegar inexistência de co
 - PERF-J01 (PERF-G01): volumes sintéticos de 100/1000/10000 OS como faixas iniciais propostas (não volume produtivo), fixar distribuição de itens, histórico, datas e índices; medir consultas, p50/p95, pico de memória, tamanho de saída, tempo de geração e primeira interação. Repetições frias/quentes separadas, mesma engine e hardware, explain dos selects em lab. Medir falhas/timeouts, sem extrapolar SLA. Testar paginação, buscas, relatórios de período amplo e concorrência com operação comum.
 
 Critérios de aceite: nenhum acesso indevido ou divergência aritmética em fixture aprovada; erro específico e sem efeitos indevidos na negativa; sem regressão não explicada contra baseline medido. Metas de latência, memória, volume e disponibilidade ainda precisam de decisão. Não executar carga nem exportar dados reais. Os cinco refinamentos não aumentam a contagem de famílias independentes; ACH-041 acrescenta uma família focal. Próximo recorte: campos semânticos parciais e entidades legadas, manual de interface e consolidação.
+
+### Revisão adversarial REC-05
+
+[REV-P0 §8](REVISAO_ADVERSARIAL_P0.md) confirma diferenças de projeção mas não política de violação: SKU usa rOs+rVenda, OS usa rOs+vLancamento, corrigido oráculo de ACH-023; busca rápida e completa, ficha e ações precisam política por campo e ensaio HTTP real. Preservar provas de ocultação de grupos e controles positivos. Sem execução.

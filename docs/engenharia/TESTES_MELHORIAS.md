@@ -12,40 +12,40 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 | ID | Prioridade / nível | Fixture, operação e oráculo |
 |---|---|---|
-| ACH-001 | P0 U/D/M | Serviço fracionário 0,5 e 1,5 com custo conhecido, registrar/retirar/cancelar; custo = quantidade×snapshot, sem truncar, preserva histórico. Reusar teste de retirada e CobrancaValorTest sem confundir custo/preço. |
-| ACH-002 | P0 H/M | Versão/chave válida, repetir mesma decisão por ator/canal autorizado e não autorizado, versão substituída/revogada; replay não concede acesso, nenhum evento/status extra. |
+| ACH-001 | P0 U/D/M | Fluxo real de serviço 0,5/1/1,5/2,75, custo conhecido/zero/desconhecido, fração de centavo com política, captura/correção/resumo/cancelamento/reativação; conservar snapshot, não confundir preço. |
+| ACH-002 | P0 H/M | Reenvio exato versus chave/payload divergente por canal, guarda HTTP e model separadas; revogação entre resolver e lock, expiração/entrega/titular/versão; nenhuma nova decisão/efeito/dado e política de resposta aprovada. |
 | ACH-003 | P0 M/H | Duas conexões rotacionam mesmo refresh; barreira, INSERT false/exceção pós-consumo, revogação concorrente; resposta e sucessor persistido coerentes, reuso conforme janela, nenhuma sessão autorizada após revogação. |
 | ACH-004 | P0 H | Cadastro normal/rápido sem senha, controles senha explícita, sem documento e edição sem mudança; primeiro login e política de ativação aprovada; não cristalizar teste legado de documento como senha. |
 | ACH-005 | P0 H/M | Comparar editar/desativar grupo superior não admin por operador cPermissao; controles próprio/admin/delegável/sem capacidade, CSRF válido; DB, auditoria, sessão de membro e política explícita, sem perda administrativa. |
-| ACH-006 | P0 M | Venda com baixa 2 de 10; mudar controle estoque on/off e cancelar, repetir inverso; saldo final deriva baixa efetiva, replay e falha não duplicam. |
-| ACH-007 | P0 M/H | Venda com lançamento/cobrança, editar item/desconto; bloquear ou coordenar alteração aprovada; total, recebível e cobrança conciliados, sem mutação parcial. |
-| ACH-008 | P0 F/M | Timeout após gateway aceitar, retry, duas requisições e falha DB; fake idempotente e referência externa, um débito/criação, estado de reconciliação. |
-| ACH-009 | P0 U/F | Capturar payload do adapter MercadoPago com valores em centavos abaixo/no/acima do limite e centavos ímpares; unidade correta sem perda. |
-| ACH-010 | P0 F/M | Webhook/consulta pago, repetido/fora de ordem, parcial/estornado, baixa contábil; validar política de conciliação, nunca inferir baixa nem duplicar receita. |
+| ACH-006 | P0 M | Configuração cSistema sintética on/off e inverso, inclusão/retirada/cancelamento/reabertura/exclusão com razão e saldo; controles fixos, múltiplas linhas, rollback e baixa comprovada. |
+| ACH-007 | P0 M/H | Flag on/off, lançamento aberto/baixado e cobrança fake, editar item/desconto/cliente/status isolados; separar histórico e vigente, bloqueio ou retificação auditável, controle no-op. |
+| ACH-008 | P0 F/M | Fake de gateway e falha INSERT false/exceção após sucesso, timeout ambíguo, concorrência, pré-existente, OS/venda ID igual; reconciliação antes de retry, identidade remota/local e nenhuma duplicação. |
+| ACH-009 | P0 U/F | SDK pinado com transporte fake: payload transaction_amount para 500/1000/1001c e centavo ímpar, authorized versus approved/bolbradesco/erro; verificar alcance e unidade, sem captura real. |
+| ACH-010 | P0 F/M | Fake pago e repetido/fora de ordem, lançamento aberto/baixado/ausente, valor divergente, estorno, UPDATE false/no-op; política de conciliação manual/automática e nenhum recebimento duplicado. |
 | ACH-011 | P1 U/M | Parcelamento inválido e parcelas zero, soma de centavos, arredondamento e quantidade; rejeição sem linhas parciais, total igual obrigação. |
 | ACH-012 | P0 M/H | Duas sessões independentes com mesmo reset e barreira; falha após troca de senha antes de marcar usado, falha da versão, emissão concorrente/invalidação; uma aplicação, senha/versão/consumo coerentes, rollback e identidade por política. |
 | ACH-013 | P0 O/H | Sentinela sintética em fila/ZIP antes/depois envio fake, erro, consumo e expiração; acesso/retention/log conforme política; recibo só booleano/hash, nenhum token real. |
 | ACH-014 | P0 M/H | MySQL com UNIQUE, barreira de dois workers em linha existente e primeira criação separadas; incremento exato, erro, bloqueio/Retry-After, controle serial e sucesso só zera email; isolamento de escopos. |
-| ACH-015 | P0 M/F | Dois workers disputam email pendente, falha após envio fake; reserva única, retry/reconciliação explícitos, não declarar entrega por fila. |
-| ACH-016 | P0 H/O | Upload/thumbnail/DB/unlink falham isoladamente; reconciliar arquivos e metadados, lote parcial explícito, retry seguro, evidência preservada. |
+| ACH-015 | P0 M/F | Dois workers fake com barreira, inserção durante reserva, erro de marcação, aceitação remota antes de falha final, retry com relógio; estado/tentativa/resultado ambíguo, controle serial. |
+| ACH-016 | P0 H/O | Documento upload antes de DB e delete DB antes de unlink; anexo ordem inversa; falhas isoladas INSERT/DELETE/unlink/path/thumbnail, hashes, IDs e recuperação, controle positivo/negado. |
 | ACH-017 | P0 H/B | Sessões Mine independentes: troca/reset de senha, conta removida, objeto próprio antes/depois, ação que exige senha atual, TTL e logout; política de revogação e sessão atual. Não confundir portal público assinado. |
 | ACH-018 | P1 M/H | Duas atualizações configurações com falha no meio; conjunto atômico ou erro parcial explícito, sem valores híbridos silenciosos. |
 | ACH-019 | P1 M | Receita 100 desconto20, rápido/custom mesma janela e fixture, incluir data/pagamento/tipo; total líquido equivalente quando mesma métrica, explicitar diferenças. |
 | ACH-020 | P1 M | Duas linhas SKU idênticas comercialmente com PKs distintas, 1×100 cada; relatório 200, controles com uma linha e produtos distintos. |
 | ACH-021 | P1 H | Exportar XLSX financeiro rápido/custom, ler workbook com parser independente; cabeçalhos E/F correspondem a tipo/valor e tipo de célula; não testar apenas download. |
 | ACH-022 | P1 M/H | SKU bruto200 líquido180; definir métrica rotulada e testar descontos por item/global, sem confundir bruto/líquido. |
-| ACH-023 | P0 H | Perfil vOs/vVenda sem vLancamento e com, relatórios SKU/OS e exports; aplicar política de projeção de preços autorizada e checar resposta. |
-| ACH-024 | P0 H/B | Mesmo catálogo/perfil em busca rápida/completa, sem/com vLancamento; campos iguais conforme política, grupos negados ausentes. |
+| ACH-023 | P0 H | Perfis rOs+rVenda sem vLancamento e com, cada r isolada e controle completo; SKU/OS rápido/custom, PDF/XLSX e origem, política de projeção por preço/custo, ausência de dados na negativa. |
+| ACH-024 | P0 H/B | Mesmo catálogo/termo em rápida/completa/listagem, vProduto/vServico sem/com vLancamento, sem grupo, HTML/JSON/estoque/preço, política por campo e nenhum custo exposto. |
 | ACH-025 | P1 H | Operador sem módulos, só estoque, completo; contagens e lista baixo estoque conforme política explícita, não acopladas a vOs sem razão. |
 | ACH-026 | P1 M/H | Serviço legado preço/quantidade zero ou null e catálogo alterado, descontos; agenda/lista/relatório/API/detalhe devem usar métrica definida, sem reprecificar snapshot. |
-| ACH-027 | P0 H/U | Venda140 e OS350 mesmo ID (própria/alheia), venda sem OS; decodificar QR sintético offline e comparar documento/valor, nenhum pagamento. |
+| ACH-027 | P0 H/U | Venda e OS coincidentes com valores distintos, OS própria/alheia e ausente, desconto/zero/sem chave, venda alheia negada; decodificar QR offline por domínio, sem pagamento. |
 | ACH-028 | P1 M/H | Técnico ativo zero OS, inativo com menos histórico, ativo ocupado; atribuição elegível e desempate, erro controlado se nenhum elegível. |
 | ACH-029 | P1 M/H | CPF válido→CNPJ válido e inverso por web/API, manter demais campos; classificação consistente; rejeição inválida sem mutação. |
 | ACH-030 | P0 H | Expiração natural/edição administrativa isoladas, web/access antes/depois e refresh em último lugar ou sessão independente; controles token expirado, conta desativada e data nula, sem alterar versão inadvertidamente. |
-| ACH-031 | P0 M/H | OS legada faturada com lançamento, flags que permitem API, control_editos off; PUT cabeçalho não desfatura sem conciliar, comparar itens/web. |
-| ACH-032 | P0 M/H | Item100 com desconto geral10%, editar para200 sem versão; remover ou renegociar conforme política, nunca líquido antigo90 silencioso; testes de produto e serviço. |
-| ACH-033 | P0 M/H | Duas OS e conexões, inserir serviço/anotação com barreira; resposta identifica a própria PK, cadastro e conteúdo; comparar produto já usa insert_id. |
-| ACH-034 | P0 H/O | OS cancelada/fechada/aberta, anexo sintético próprio/alheio, flags pertinentes; guarda técnica coerente, negativa preserva arquivo e DB. |
+| ACH-031 | P0 M/H | OS legada faturada sem históricos impeditivos, lançamento e control_editos off, PUT válido preserva status; comparar web/itens, controles aberto e flags/histórico bloqueadores; conferir faturado/vínculo/estado. |
+| ACH-032 | P0 M/H | Produto/serviço sem versão impeditiva, aumento/redução abaixo/igual/acima do líquido antigo e no-op com descontos individual/geral; comparar bruto/líquido/tipo, negar versão negociada e controlar sem desconto. |
+| ACH-033 | P0 M/H | Duas OS/conexões, barreira entre INSERT e lastRow, isolamento e primeira leitura/commit observados; serviço/anotação com resposta da própria PK/conteúdo, controle serial e produto insert_id. |
+| ACH-034 | P0 H/O | OS cancelada/aberta/faturada técnica por política, flags e vínculo próprios/alheios, anexo publicado e privado, hashes/DB antes/depois; separar guarda de estado de falha de disco. |
 | ACH-035 | P1 U/M/H | Preço/estoque zero, negativo, decimal, inválido, limites; validação POST/PUT/web, schema strict, histórico de estoque e campo ignorado explicitamente. |
 | ACH-036 | P1 H | POST serviço nome/descrição comum/vazia, duplicados e concorrência; 201 retorna a PK inserida, não busca literal nem null. |
 | ACH-037 | P0 H | POST operador autorizado com grupo delegável, senha 7/8 caracteres e vazia isoladas, comparar web/PUT; assert ausência de registro em rejeição e hash no controle; sem dados reais. |
@@ -53,18 +53,18 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 | ACH-039 | P0 M/H/O | ZIP real exclui DDL de temporários, importar DB vazio, preparado com temporários vazios e preparado com sentinelas antigas; schema/readiness/login/API, ausência ou invalidação efetiva conforme política, nenhum token real. |
 | ACH-040 | P0 M/O | Backup durante confirmação atômica em tabelas relacionadas, barreira observável, restauro e invariantes de obrigação/eventos/projeções/saldo; controle sem concorrência; provar sobreposição/isolamento e testar SHOW CREATE false isolado, manifesto completo. |
 | ACH-041 | P1 M | osRapid/osCustom/skuCustom na mesma conexão antes/depois de mutação sintética, totais e população atualizados; controle em conexão nova e filtros distintos. |
-| ACH-042 | P0 H | Ficha cliente e abas OS/vendas, perfil só vCliente, capacidades vOs/vVenda/vLancamento separadas; política aprovada para dados/contagens/total/ações e API, sem mutação. |
+| ACH-042 | P0 H | Ficha cliente e abas via HTTP direto, vCliente só e vOs/vVenda/vLancamento isoladas, completo/sem vCliente; contagens, conteúdo, total, ação/paginação e API separadas conforme política. |
 | ACH-043 | P1 H/B | Navegar cancelamento→entrega com flags piloto/entrega e capacidade registrarEntrega isoladas; destino, mensagem, formulário, 404/403 aplicável, controle positivo e histórico/financeiro preservados. |
 | ACH-044 | P0 H/B/F | Sentinelas interna/pública gravadas por técnico autorizado, cliente próprio/alheio; detalhe/impressão/JSON/link/WhatsApp/email fake separadamente, política explícita e artefato real; não confundir sanitização com autorização. |
 | ACH-045 | P0 H/O | Compose em bind descartável, comprovar configuração carregada e precedência, GET/HEAD sentinelas privadas e controle asset/bootstrap, estático versus emitido; camada proxy separada, sem segredos reais. |
-| ACH-046 | P0 M/H | Duas cobranças fake da mesma OS com estados distintos; exclusão web/API, seleção/ordem e guardas, preservar todas na negativa, controle só cancelada/ativa/sem cobrança, nenhum gateway real. |
+| ACH-046 | P0 M/H | Duas cobranças fake cancelada/ativa, inverter ordem e registrar status/affected_rows; controles única ativa/cancelada, duas canceladas/nenhuma, histórico e concorrência de criação; preservar conjunto. |
 | ACH-047 | P1 H/M | PUT cliente/produto/serviço inexistente, existente alterado e no-op, payload válido, flags/permissões; status/result e persistência. |
 | ACH-048 | P1 H/U | POST operador válido, add=false controlado, envelope/status de falha, sem novo registro, controle positivo; separar exceção e validação. |
 | ACH-049 | P1 H/O | Upload múltiplo válido/inválido em ambas ordens, dois válidos, falha resize/DB e reenvio; conferir IDs, arquivos/miniaturas/metadados, contrato de lote e controle único. |
-| ACH-050 | P0 M/H | OS faturada legada e lançamento baixado=1 com descrição exata, sem históricos impeditivos, comparar web/API; negativa preserva estados e auditoria. Controle aberto; variar separadamente descrição antiga, vínculo ID, colisão com outra origem/cliente e falha FK final. |
+| ACH-050 | P0 M/H | OS faturada legada sem históricos/cobrança impeditiva, lançamento baixado por ID/descrição, alternativas e colisões abertas/baixadas; comparar web/API, FK e rollback, identidade/estoque/arquivo/auditoria. |
 | ACH-051 | P0 M/O | Upgrade e rollback com anexo/documento sintéticos: conflito só da miniatura, UPDATE false/exceção após mover, origem ausente e destino não comprovado, falha isolada down e unlink, runner adjacente versus latest (não executar em produção); verificar versão, PK, caminhos, hashes, ausência de substituição, reexecução e relato. Reusar MigracaoUploadsTest; ver [contrato](MIGRACAO_INTEGRIDADE.md). |
 | ACH-052 | P0 M/O | Runner real com db_debug=false e falha isolada CREATE UNIQUE INDEX/ALTER DECIMAL; versão não pode mascarar drift, validar unicidade/ordem/escala/nulabilidade, diagnóstico e retomada; controles índice equivalente/já presente, nome igual mas definição errada, coluna 2FA não conferida e upgrade normal; ler versão e schema, limites monetários e SQL_MODE. |
-| ACH-053 | P0 F/H | Capturar payload Efí boleto/link e MercadoPago boleto para OS/venda em dois ambientes fake; destino aprovado por configuração ou ausência explícita; negar configuração inválida antes de chamada; autenticação/replay/reconciliação de evento conforme política, sem rede real. |
+| ACH-053 | P0 F/H | Efí boleto/link e MercadoPago boleto com fake em dois ambientes, OS/venda; callback aprovado ou ausência deliberada com consulta, erro configuração, autenticação/replay/conciliação; não acessar destinos literais. |
 
 ## 3. Testes transversais adicionais (não depender de haver ACH)
 

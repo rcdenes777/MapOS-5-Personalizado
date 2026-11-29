@@ -115,3 +115,5 @@ Não transformar gate editorial em homologação do produto. A correção de Map
 REV-P0 REC-02 A: seis revisados adicionais (003/004/005/012/013/014), 10/36 acumulados; contraprovas e oráculos refinados, sem reclassificação. Correção editorial de ordem das escritas de ACH-012. Sem execução ou revisão independente.
 
 REV-P0 REC-02 B: 16/36 acumulados; seis adicionais mantidos com contraprovas, fixture de FK legada para ACH-038. Não é revisão independente.
+
+REV-P0 concluído no escopo estático: 36/36 IDs, 36 mantidos abertos, contraprovas de autorização/replay e limites de configuração/concorrência preservados; ADV-023 corrige perfil rOs+rVenda, ADV-009 lê SDK pinado. Revisão pelo autor, não independente; DOC-G02–05 não encerrados.

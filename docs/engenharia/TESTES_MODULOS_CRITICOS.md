@@ -89,3 +89,6 @@ Estas são lacunas dos oráculos examinados, não prova de que não haja outro t
 - CORE-J05 / todas: falha injetada após cada escrita relevante, confirmação de que ponto foi atingido, rollback ou reconciliação explícita, retry idempotente, snapshot completo e controle positivo. Usar fake para bancos/gateways externos, nenhum pagamento real.
 
 Reutilizar barreiras de [TrifaseOrcamentoMysql](../../tests/Integration/TrifaseOrcamentoMysql.php), especialmente L205–230, e adaptar por domínio. Não repetir casos já comprovados no mesmo nível sem motivo. Estas cinco jornadas são refinamentos do plano anterior, não cinco novas famílias independentes. Gate de aceite: oráculos aprovados, fixtures legais, execução pinada, sem skip crítico, relatório com versões/flags/snapshots sanitizados. Próximo recorte: segurança transversal, portal, migrations, backup e relatórios.
+### Revisão adversarial REC-03
+
+[REV-P0 §6](REVISAO_ADVERSARIAL_P0.md) confronta 15 riscos com locks, guardas e contratos: replay exato não é nova decisão, configuração de estoque não comprova baixa, status externo não é recebimento, SDK pinado transmite amount diretamente, identidade/vínculo importam em PIX, desconto e exclusões. Oráculos de ACH refinados em QA-PLAN; nenhum teste executado/adicionado à contagem.

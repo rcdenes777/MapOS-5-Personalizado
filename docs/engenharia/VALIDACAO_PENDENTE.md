@@ -59,3 +59,5 @@ A segunda autoauditoria [DOC-AUD §§5–6](AUDITORIA_DOCUMENTAL.md) lê 61/61 d
 REV-P0 REC-02 A concluído: 10/36 acumulados e 26 pendentes. Revisar o restante de identidade/segurança antes de REC-03; não tratar comportamento intencional de senha inicial como regra segura a transportar. Oráculos de falha/concorrência em laboratório sintético, sem despacho automático.
 
 REV-P0 REC-02 completo: 16/36, 20 pendentes. Expiração administrativa, sessão Mine, autorização e projeções, configuração efetiva do Nginx exigem oráculos isolados; FK legada de revisão de orçamento é fixture candidata ACH-038, sem dados reais.
+
+REV-P0 final: 36/36 P0 revisados estaticamente; zero IDs residuais desta rodada, todos continuam abertos para execução/refutação/decisão. Os 65 oráculos permanecem propostos, não executados; gate de revisão independente, laboratório, 71 campos residuais e decisões de política não encerrados. Priorizar REC-01→REC-02 antes de ensaios dependentes, fake externo sempre. Sem despacho automático.

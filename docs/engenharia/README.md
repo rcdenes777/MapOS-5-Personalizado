@@ -28,16 +28,17 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 27 CREATE TABLE; referência histórica, não é schema final |
 | DAT-001 | [Dicionário físico do banco efetivo](banco/README.md) | V-SCHEMA: 63 tabelas, 574 colunas, 167 índices, 75 FKs e 97 constraints PK/UNIQUE/CHECK; cinco volumes, DER e catálogo de migrations |
 | MOD-OS | [Criação, edição e transição de OS](ORDENS_SERVICO.md) | V-SRC: formulário, transições principais; ações de item/API/exclusão pendentes |
+| MOD-LNK | [Link individual e anexos](LINK_INDIVIDUAL.md) | V-SRC: emissão, renovação, revogação, publicação de anexos; controllers, HTTP e storage ainda a completar |
 | MOD-POR | [Portal agregado](PORTAL_CLIENTE.md) | V-SRC: emissão, sessão, autorização, projeções e mídia; HTTP/proxy e UI pendentes |
-| MOD-ORC | [Decisão de orçamento e autoria](ORCAMENTO_DECISAO.md) | V-SRC: canais de decisão, replay, vigência e trava; publicação/negociação completas pendentes |
-| MOD-FIN | [Obrigação e recebimento](FINANCEIRO_OS.md) | V-SRC: formalização, recebimento, cálculo e contrato de ações; retificação/legado e demais efeitos pendentes |
+| MOD-ORC | [Decisão de orçamento e autoria](ORCAMENTO_DECISAO.md) · [Publicação, negociação e comunicação](ORCAMENTO_PUBLICACAO.md) | V-SRC: retrato, condições, publicação, negociação, retirada, canais de decisão, replay e regularização; testes e consumidores pendentes |
+| MOD-FIN | [Obrigação e recebimento](FINANCEIRO_OS.md) · [Correções, acerto e legado](FINANCEIRO_CORRECOES.md) | V-SRC: formalização, recebimento, projeções, correções, acerto e conciliação; asserts/execução pendentes |
 | MOD-CAN | [Cancelamento e acerto](CANCELAMENTO_OS.md) | V-SRC: solicitação, retirada parcial, técnica, confirmação; dependências e testes a conferir |
 | MOD-ATE / ENT | [Atendimento e entrega](ATENDIMENTO_ENTREGA.md) | V-SRC: conclusão, referência técnica, entrega e correção, campos e acessos |
 | MOD-EQP / CAD | [Equipamentos e cadastros](EQUIPAMENTOS_CADASTROS.md) | V-SRC: identidade física, catálogo, snapshot e alterações versionadas |
 | MOD-EST | [Estoque e custos](ESTOQUE_CUSTOS.md) | V-SRC: razão por linha, saldo, movimentos, snapshots e correções |
 | MOD-RET / GAR | [Retornos e garantia](RETORNOS_GARANTIA.md) | V-SRC: cadeia de retorno, avaliação, troca, devolução e custo |
 | API-V1 | [API v1 e autenticação](API_V1.md) | V-SRC/INV: 10 controllers, 47 handlers, 35 aliases e contratos de autenticação; payloads restantes não homologados |
-| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 179 de 574 campos, 17 tabelas integralmente descritas neste recorte |
+| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 301 de 574 campos, 33 tabelas com semântica consolidada nos caminhos examinados |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -45,15 +46,15 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Área | Estado |
 | --- | --- |
 | Núcleo OS | Especificação parcial V-SRC |
-| Orçamento | Decisão/replay V-SRC, demais ações pendentes |
-| Financeiro | Formalizar/receber/resumir V-SRC, demais ações pendentes |
+| Orçamento | Publicação, negociação, comunicação e decisão V-SRC; execução e consumidores pendentes |
+| Financeiro | Formalização, recebimento, correções, acerto e legado V-SRC; execução pendente |
 | Cancelamento | Fluxos principais V-SRC |
 | Portal agregado | Especificação estática detalhada |
-| Cliente autenticado / link individual | Decisão e limites de acesso parcialmente examinados |
+| Cliente autenticado / link individual | Decisão, emissão/renovação/revogação individual e publicação de anexos V-SRC; demais controllers e HTTP pendentes |
 | Estoque, equipamento, cadastro, entrega, retorno, garantia | Contratos principais V-SRC com regras, semântica e testes localizados; consumidores, views e execução pendentes |
 | Clientes, vendas, produtos, serviços, relatórios, cobranças, email, arquivos, configuração | Rotas/permissões inventariadas; especificações pendentes |
 | API | 47 handlers catalogados; autenticação descrita; payloads e comportamento HTTP completo pendentes |
-| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 179/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
+| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 301/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | Pendente de views e laboratório |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
 | Testes e aceite | Inventário e critérios derivados; assert/execução/trace integral pendentes |

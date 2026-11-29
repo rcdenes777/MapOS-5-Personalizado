@@ -1,0 +1,24 @@
+# MOD-ITE — Produtos, serviços, valores e itens da OS
+
+Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC: [produtos helper](../../application/helpers/produtos_helper.php#L42-L69), [Produtos controller](../../application/controllers/Produtos.php#L93-L168), [Servicos controller](../../application/controllers/Servicos.php#L89-L132), [OS helper](../../application/helpers/os_helper.php#L363-L453), [Os controller](../../application/controllers/Os.php#L1403-L1573), [Os_model](../../application/models/Os_model.php#L496-L521).
+
+| ID | Regra observada |
+|---|---|
+| ITE-001 | Catálogo de produto: código de barras, descrição, unidade, preço venda, compra nullable, estoque inteiro não negativo, mínimo nullable, entrada/saída 0/1. Estoque baixo quando mínimo>0 e saldo<=mínimo. |
+| ITE-002 | Preço de compra somente com vCustoInterno+eCustoInterno; POST não autorizado contendo campo recusa 403. Em edição, compra vazia não altera valor anterior; com histórico/flag de estoque auditável, saldo não editável por cadastro comum. |
+| ITE-003 | Serviço tem nome/descrição/preço comercial, custo interno em definição especializada separada. |
+| ITE-004 | Inclusão exige cadastro existente, quantidade positiva; produto inteiro e suficiente no estoque quando controle ativo; serviço aceita quantidade decimal. Preço validado e arredondado 2 casas. |
+| ITE-005 | Operador sem consulta financeira não pode enviar preco/descontoItem/tipoDescontoItem; preço vem do cadastro no controller. |
+| ITE-006 | Desconto individual opcional; tipo real/porcento; até bruto ou 100%, inclusive item grátis. Calculado no servidor, subTotal = bruto−desconto. Zero remove desconto; tipo NULL. |
+| ITE-007 | Gravar ID de cadastro, OS, quantidade, preço, subtotal e desconto quando positivo. Campos legados produtos_os.descricao e servicos_os.servico não preenchidos pelo helper atual examinado. Não afirmar inutilidade sem auditar writers alternativos. |
+| ITE-008 | Capturar custo quando módulo ativo; produto com controle estoque exige razão por linha e baixa vinculada ao ID da linha. Ver [estoque](ESTOQUE_CUSTOS.md) e fronteira transacional superior. |
+| ITE-009 | Alterar desconto individual exige eOs e consulta de valores; item da mesma OS, bloqueio comercial, schema de desconto; recalcular com preço/quantidade persistidos. Inserção ou alteração do item zera desconto geral. |
+| ITE-010 | Total de peças usa subTotal armazenado; serviço sem desconto usa osValorBrutoDoItem (preço persistido ou cadastro fallback, quantidade fallback 1). Serviço com desconto usa subTotal. O total geral considera valor_desconto somente quando >0 e <bruto. |
+
+## Exemplo sintético
+
+Serviço 1,5 unidades × R$ 200,00 = R$ 300,00 bruto; 10% individual = R$ 270,00. O custo unitário interno é um dado diferente. Se R$ 80,00 por unidade, espera-se R$ 120,00 de custo para 1,5 unidades sob interpretação unitária. Código do resumo atual converte quantidade para inteiro, portanto calcula R$ 80,00. Ver ACH-001 para evidências, limites e teste de reprodução. Não modificar dados ou regras nesta documentação.
+
+## Critérios de verificação
+
+Quantidade decimal de serviço preservada na linha e nos valores comerciais; estoque nunca baixa serviço; desconto individual integral permitido, desconto geral não zera total; editar preço sem autorização recusado; item alheio recusado; custo desconhecido não vira zero conhecido; reversão de falha de item/estoque/custo; catálogo com histórico protegido. Validar exclusão de itens e consumidores API/vendas separadamente. Ver [Ordens de serviço](ORDENS_SERVICO.md), [orçamento](ORCAMENTO_PUBLICACAO.md), [testes](INVENTARIO.md). Nenhuma execução nesta etapa.

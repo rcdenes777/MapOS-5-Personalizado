@@ -75,3 +75,7 @@ Paginação: três listas usam uri->segment(3) sem campo page explícito. Nas UR
 [ApiAutenticacaoTest L72–270](../../tests/Unit/ApiAutenticacaoTest.php#L72-L270) contém assertions sobre exp JWT, revogação, versão e refresh, mas não comprova expiração de conta em endpoint com access token vivo. [ApiSegurancaTest L268–285](../../tests/Unit/ApiSegurancaTest.php#L268-L285) cobre remoção recursiva de senha; não prova uso em todas as respostas. [ClientesExclusaoApiTest](../../tests/Unit/ClientesExclusaoApiTest.php) e [ApiOsSegurancaTest](../../tests/Unit/ApiOsSegurancaTest.php) são pontos de partida para regressão; não declarar cobertura de QR, atribuição, paginação ou classificação sem localizar assert exato.
 
 MapOS 7: identidade e capacidade revalidadas na mesma fronteira, posse por tipo de recurso, projeções explícitas, preço/PIX vinculados ao documento correto, atribuição elegível, comando único compartilhado web/API. Contratos restantes: operadores OS/itens/anexos, produtos/serviços/usuários; validação HTTP real, compatibilidade e concorrência ainda pendentes.
+
+### Complemento de contratos de saída
+
+[API-OUT-01](API_SAIDAS_MENSAGENS.md) detalha mensagens, envelopes e seleção/remoção por campo. ACH-044 também tem evidência na API cliente: os.* nas listas e detalhe sem filtro de observacoes; política e teste sintético pendentes. Não duplicar achado por canal.

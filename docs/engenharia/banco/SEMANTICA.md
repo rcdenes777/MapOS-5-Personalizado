@@ -940,6 +940,10 @@ Nova leitura focal de controllers, models, gateways, views e DDL no baseline. Se
 
 Não afirmar que fluxos criam linhas nessas tabelas hoje. Os cinco campos entram na cobertura semântica somente para o comportamento observado; demais colunas dessas tabelas continuam pendentes. [Inventário legado](../ENTIDADES_LEGADAS.md) mantém critérios de busca integral e testes.
 
+### Recorte 9 — projeções de saída confirmadas, sem promoção semântica
+
+[Conecte_model L80–103](../../../application/models/Conecte_model.php#L80-L103) seleciona cobrancas.* para cliente autenticado; [ClientCobrancas L21–42](../../../application/controllers/api/v1/client/ClientCobrancasController.php#L21-L42) remove somente senha e retorna lista. Os quatro campos residuais de cobrancas fazem parte da seleção genérica, mesmo sem escritor ou finalidade operacional localizada. [ClientOs L88–122](../../../application/controllers/api/v1/client/ClientOsController.php#L88-L122) retorna produtos/servicos dos models, não redefine descricao ou servico legado. [API-OUT-01](../API_SAIDAS_MENSAGENS.md) detalha os filtros e testes de saída. Não promover projeção genérica a significado, nem interpretar valor ausente como prova de inatividade. Cobertura permanece 503/574; 71 campos residuais.
+
 ## Cobertura e pendências
 
 **503/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 10 tabelas parcialmente descritas e 4 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.

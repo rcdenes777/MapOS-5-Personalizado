@@ -64,3 +64,7 @@ Recibo mínimo por pacote: SHA de base/revisado, escopo lido e não lido, requis
 - Correções MapOS 5: 45 achados ABERTOS; fila preservada, sem patch/deploy.
 
 Não declarar 100% de documentação por tamanho ou ausência de caminhos quebrados. Encerramento exige critérios da fila satisfeitos ou resíduos explicitamente aceitos com impacto e responsável. Próximo recorte recomendado: fechar lacunas semânticas possíveis por fonte e aprofundar contratos de saída e mensagens, antes de solicitar revisão independente/execução autorizada.
+
+## Complemento posterior — verificação QA-012 e contratos de saída
+
+A revisão de [Trifase_estoque_model L36–46](../../application/models/Trifase_estoque_model.php#L36-L46) e [TrifaseEstoqueTest L129–141](../../tests/Unit/TrifaseEstoqueTest.php#L129-L141) corrige a interpretação de QA-012: origem vazia é válida, motivo Futura não é vazio. A negativa de data futura permanece válida; falta o caso sem motivo prometido pelo nome. Corrigido em [core](TESTES_MODULOS_CRITICOS.md); sem apagar observação válida nem aumentar contagem QA. [API-OUT-01](API_SAIDAS_MENSAGENS.md) amplia contratos e ACH-046; métricas acima permanecem históricas do checkpoint auditado.

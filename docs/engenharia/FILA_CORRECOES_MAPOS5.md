@@ -4,7 +4,7 @@ Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Inventário docum
 
 Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de oráculos e prioridade P0/P1: [TESTES_MELHORIAS](TESTES_MELHORIAS.md). P0 indica ordem de validação, não prova de gravidade/exploração. Os títulos e IDs abaixo espelham o registro, sem reclassificar achado condicional como bug confirmado.
 
-## 1. Fila completa (45 de 45)
+## 1. Fila completa (46 de 46)
 
 Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
@@ -37,6 +37,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | ABERTO |
 | REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | ABERTO |
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | ABERTO |
+| REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO |
 | REC-04 | ACH-015 | P0 | Reserva concorrente de e-mails e falha durante envio | ABERTO |
 | REC-04 | ACH-016 | P0 | Arquivo e metadados podem ficar dessincronizados | ABERTO |
 | REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | ABERTO |
@@ -67,7 +68,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-05 | Relatórios e projeções: métricas explicitadas, fixtures em centavos, parser independente, autorização por campo, SQL em MySQL; decisões de política fiscal/visibilidade separadas. |
 | REC-06 | Cadastro e integração: validar input, identidade da linha, resposta HTTP e efeito persistido; não alterar regra de atribuição/classificação sem decisão quando ambígua. |
 
-As 29 observações de qualidade (QA-001–006, QA-009–031) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 45 achados de produto. O plano contém 45 famílias ACH + 12 transversais, não 57 testes implementados.
+As 29 observações de qualidade (QA-001–006, QA-009–031) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 46 achados de produto. O plano contém 46 famílias ACH + 12 transversais, não 58 testes implementados.
 
 ## 3. Ciclo de cada correção futura
 

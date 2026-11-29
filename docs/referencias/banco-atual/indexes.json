@@ -1,0 +1,2903 @@
+{
+  "database": "mapos_ensaio",
+  "generated_at_utc": "2026-11-29T05:01:33Z",
+  "count": 167,
+  "index_column_count": 175,
+  "indexes": [
+    {
+      "table": "anexos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idAnexos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "anexos",
+      "name": "fk_anexos_os1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "anotacoes_os",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idAnotacoes",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_rate_limit",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "chave",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 2,
+          "name": "janela",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_rate_limit",
+      "name": "janela",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "janela",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "api_refresh_tokens_hash",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "token_hash",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "familia",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "familia",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "usuario_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuario_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "categorias",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idCategorias",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "ci_sessions",
+      "name": "ci_sessions_timestamp",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "timestamp",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "clientes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idClientes",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "cobrancas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idCobranca",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "cobrancas",
+      "name": "fk_cobrancas_clientes1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "clientes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "cobrancas",
+      "name": "fk_cobrancas_os1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "cobrancas",
+      "name": "fk_cobrancas_vendas1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "vendas_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "configuracoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idConfig",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "configuracoes",
+      "name": "config",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "config",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "contas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idContas",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "documentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idDocumentos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "email_queue",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "emitente",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idEquipamentos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos",
+      "name": "fk_equipanentos_clientes1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "clientes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos",
+      "name": "fk_equipanentos_marcas1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "marcas_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos_os",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idEquipamentos_os",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos_os",
+      "name": "fk_equipamentos_os_equipanentos1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "equipamentos_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "equipamentos_os",
+      "name": "fk_equipamentos_os_os1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "garantias",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idGarantias",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "garantias",
+      "name": "fk_garantias_usuarios1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuarios_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "itens_de_vendas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idItens",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "itens_de_vendas",
+      "name": "fk_itens_de_vendas_produtos1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "produtos_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "itens_de_vendas",
+      "name": "fk_itens_de_vendas_vendas1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "vendas_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idLancamentos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "fk_lancamentos_categorias1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "categorias_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "fk_lancamentos_clientes1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "clientes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "fk_lancamentos_contas1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "contas_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "fk_lancamentos_usuarios1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuarios_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "lancamentos",
+      "name": "idx_lancamento_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "login_attempts",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "login_attempts",
+      "name": "login_attempts_chave",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "escopo",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 2,
+          "name": "tipo",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 3,
+          "name": "chave",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "login_attempts",
+      "name": "ultima_falha",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "ultima_falha",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "logs",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idLogs",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "marcas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idMarcas",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idOs",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os",
+      "name": "fk_os_clientes1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "clientes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os",
+      "name": "fk_os_garantias1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "garantias_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os",
+      "name": "fk_os_lancamentos1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "lancamento",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os",
+      "name": "fk_os_usuarios1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuarios_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_financeiro",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_historico",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idHistorico",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_historico",
+      "name": "os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_recebimentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_recebimentos",
+      "name": "idx_recebimento_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_recebimentos",
+      "name": "uq_recebimento_chave",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "chave",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_revisoes_orcamento",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_revisoes_orcamento",
+      "name": "idx_os_revisoes_orcamento_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_revisoes_orcamento",
+      "name": "idx_os_revisoes_orcamento_usuario",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuario_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_tokens_publicos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_tokens_publicos",
+      "name": "idx_os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "os_tokens_publicos",
+      "name": "uq_token",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "token",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "permissoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idPermissao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "produtos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idProdutos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "produtos_os",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idProdutos_os",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "produtos_os",
+      "name": "fk_produtos_os_os1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "produtos_os",
+      "name": "fk_produtos_os_produtos1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "produtos_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "resets_de_senha",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "servicos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idServicos",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "servicos_os",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idServicos_os",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "servicos_os",
+      "name": "fk_servicos_os_os1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "servicos_os",
+      "name": "fk_servicos_os_servicos1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "servicos_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_atendimentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cadastros_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cadastros_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cadastros_eventos",
+      "name": "tipo_recurso_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "tipo",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 2,
+          "name": "recurso_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cancelamentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cancelamentos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cancelamentos",
+      "name": "os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cliente_publico_links",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "cliente_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_cliente_publico_links",
+      "name": "trifase_cliente_token_unico",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "token_hash",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_estado",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_estado",
+      "name": "evento_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "evento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "referencia_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "referencia_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "tf_ent_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamento_correcoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamento_correcoes",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamento_correcoes",
+      "name": "os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamento_modelos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamento_modelos",
+      "name": "chave",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "chave",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "selo_chave",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "selo_chave",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "tf_eq_cliente",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "cliente_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "tf_eq_modelo",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "modelo_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "tf_est_linha_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 2,
+          "name": "os_item_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 3,
+          "name": "produto_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 4,
+          "name": "tipo",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "tf_est_prod",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "produto_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "lancamento_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "lancamento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "referencia_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "referencia_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "tf_ev_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_obrigacoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_obrigacoes",
+      "name": "principal_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "principal_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_projecoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "lancamento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_financeiro_projecoes",
+      "name": "tf_pr_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "referencia_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "referencia_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "tf_ret_evt_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "origem_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "origem_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "tf_gop_av",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "avaliacao_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "cancelado_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "cancelado_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "despesa_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "despesa_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "evento_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "evento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "origem_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "origem_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "os_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "tf_ret_anterior",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "anterior_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "tf_ret_origem",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "origem_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "tf_ret_unidade",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "equipamento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "antiga_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "antiga_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "evento_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "evento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "nova_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "nova_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "origem_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "origem_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "os_id",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "tf_gt_prod",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "produto_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_estado",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_estado",
+      "name": "tf_orc_est_ver",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "versao_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "decisao_versao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "decisao_versao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "tf_orc_ator_cliente",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "ator_cliente_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "tf_orc_entrega_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "entrega_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "tf_orc_evt_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "tf_orc_evt_ver",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "versao_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_versoes",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_orcamento_versoes",
+      "name": "tf_orc_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_custos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_custos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_custos",
+      "name": "tf_custo_os",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_equipamentos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_equipamentos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_os_equipamentos",
+      "name": "tf_eq_unidade",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "equipamento_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_publico_anexos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        },
+        {
+          "seq_in_index": 2,
+          "name": "anexo_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_publico_links",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "os_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_publico_links",
+      "name": "token_hash",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "token_hash",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_servico_custos",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_servico_custos",
+      "name": "operacao",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "operacao",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "trifase_servico_custos",
+      "name": "tf_custo_servico",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "servico_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "usuarios",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idUsuarios",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "usuarios",
+      "name": "fk_usuarios_permissoes1_idx",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "permissoes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "usuarios_codigos_recuperacao",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "usuarios_codigos_recuperacao",
+      "name": "usuario_id",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuario_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "usuarios_codigos_recuperacao",
+      "name": "usuarios_codigos_hash",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "codigo_hash",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "vendas",
+      "name": "PRIMARY",
+      "unique": true,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "idVendas",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "vendas",
+      "name": "fk_vendas_clientes1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "clientes_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "vendas",
+      "name": "fk_vendas_lancamentos1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "lancamentos_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    },
+    {
+      "table": "vendas",
+      "name": "fk_vendas_usuarios1",
+      "unique": false,
+      "type": "BTREE",
+      "visible": true,
+      "comment": "",
+      "columns": [
+        {
+          "seq_in_index": 1,
+          "name": "usuarios_id",
+          "order": "A",
+          "sub_part": null,
+          "expression": null
+        }
+      ]
+    }
+  ]
+}

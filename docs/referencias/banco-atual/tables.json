@@ -1,0 +1,511 @@
+{
+  "database": "mapos_ensaio",
+  "generated_at_utc": "2026-11-29T05:01:33Z",
+  "count": 63,
+  "tables": [
+    {
+      "name": "anexos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "anotacoes_os",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "api_rate_limit",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "api_refresh_tokens",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "categorias",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "ci_sessions",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "clientes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "cobrancas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "configuracoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "contas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "documentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "email_queue",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "emitente",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "equipamentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "equipamentos_os",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "garantias",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "itens_de_vendas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "lancamentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "login_attempts",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "logs",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "marcas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "migrations",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os_financeiro",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os_historico",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os_recebimentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os_revisoes_orcamento",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "os_tokens_publicos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "permissoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "produtos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "produtos_os",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "resets_de_senha",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "servicos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "servicos_os",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_atendimentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_cadastros_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_cancelamentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_cliente_publico_links",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_entregas_estado",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_entregas_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_equipamento_correcoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_equipamento_modelos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_equipamentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_estoque_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_financeiro_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_financeiro_obrigacoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_financeiro_projecoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_garantia_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_garantia_operacoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_garantia_reembolsos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_garantia_retornos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_garantia_trocas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_orcamento_estado",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_orcamento_eventos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_orcamento_versoes",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_os_custos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_os_equipamentos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_publico_anexos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_publico_links",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "trifase_servico_custos",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "usuarios",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "usuarios_codigos_recuperacao",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb3_general_ci",
+      "comment": "",
+      "create_options": ""
+    },
+    {
+      "name": "vendas",
+      "type": "BASE TABLE",
+      "engine": "InnoDB",
+      "collation": "utf8mb4_general_ci",
+      "comment": "",
+      "create_options": ""
+    }
+  ]
+}

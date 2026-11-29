@@ -1,0 +1,981 @@
+{
+  "database": "mapos_ensaio",
+  "generated_at_utc": "2026-11-29T05:01:33Z",
+  "count": 97,
+  "constraints": [
+    {
+      "table": "anexos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idAnexos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "anotacoes_os",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idAnotacoes"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "api_rate_limit",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "chave",
+        "janela"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "api_refresh_tokens",
+      "name": "api_refresh_tokens_hash",
+      "type": "UNIQUE",
+      "columns": [
+        "token_hash"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "categorias",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idCategorias"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "clientes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idClientes"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "cobrancas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idCobranca"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "configuracoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idConfig"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "configuracoes",
+      "name": "config",
+      "type": "UNIQUE",
+      "columns": [
+        "config"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "contas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idContas"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "documentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idDocumentos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "email_queue",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "emitente",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "equipamentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idEquipamentos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "equipamentos_os",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idEquipamentos_os"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "garantias",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idGarantias"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "itens_de_vendas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idItens"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "lancamentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idLancamentos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "login_attempts",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "login_attempts",
+      "name": "login_attempts_chave",
+      "type": "UNIQUE",
+      "columns": [
+        "escopo",
+        "tipo",
+        "chave"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "logs",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idLogs"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "marcas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idMarcas"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idOs"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_financeiro",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_historico",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idHistorico"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_recebimentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_recebimentos",
+      "name": "uq_recebimento_chave",
+      "type": "UNIQUE",
+      "columns": [
+        "chave"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_revisoes_orcamento",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_tokens_publicos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "os_tokens_publicos",
+      "name": "uq_token",
+      "type": "UNIQUE",
+      "columns": [
+        "token"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "permissoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idPermissao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "produtos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idProdutos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "produtos_os",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idProdutos_os"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "resets_de_senha",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "servicos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idServicos"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "servicos_os",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idServicos_os"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_atendimentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cadastros_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cadastros_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cancelamentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cancelamentos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cliente_publico_links",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "cliente_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_cliente_publico_links",
+      "name": "trifase_cliente_token_unico",
+      "type": "UNIQUE",
+      "columns": [
+        "token_hash"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_entregas_estado",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_entregas_estado",
+      "name": "evento_id",
+      "type": "UNIQUE",
+      "columns": [
+        "evento_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_entregas_eventos",
+      "name": "referencia_id",
+      "type": "UNIQUE",
+      "columns": [
+        "referencia_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamento_correcoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamento_correcoes",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamento_modelos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamento_modelos",
+      "name": "chave",
+      "type": "UNIQUE",
+      "columns": [
+        "chave"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_equipamentos",
+      "name": "selo_chave",
+      "type": "UNIQUE",
+      "columns": [
+        "selo_chave"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_estoque_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "lancamento_id",
+      "type": "UNIQUE",
+      "columns": [
+        "lancamento_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_eventos",
+      "name": "referencia_id",
+      "type": "UNIQUE",
+      "columns": [
+        "referencia_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_obrigacoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_obrigacoes",
+      "name": "principal_id",
+      "type": "UNIQUE",
+      "columns": [
+        "principal_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_financeiro_projecoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "lancamento_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_eventos",
+      "name": "referencia_id",
+      "type": "UNIQUE",
+      "columns": [
+        "referencia_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_operacoes",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "cancelado_id",
+      "type": "UNIQUE",
+      "columns": [
+        "cancelado_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "despesa_id",
+      "type": "UNIQUE",
+      "columns": [
+        "despesa_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_reembolsos",
+      "name": "evento_id",
+      "type": "UNIQUE",
+      "columns": [
+        "evento_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_retornos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "antiga_id",
+      "type": "UNIQUE",
+      "columns": [
+        "antiga_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "evento_id",
+      "type": "UNIQUE",
+      "columns": [
+        "evento_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "nova_id",
+      "type": "UNIQUE",
+      "columns": [
+        "nova_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_garantia_trocas",
+      "name": "os_id",
+      "type": "UNIQUE",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_orcamento_estado",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "decisao_versao",
+      "type": "UNIQUE",
+      "columns": [
+        "decisao_versao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_orcamento_eventos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_orcamento_versoes",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_os_custos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_os_custos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_os_equipamentos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_os_equipamentos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_publico_anexos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id",
+        "anexo_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_publico_links",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "os_id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_servico_custos",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "trifase_servico_custos",
+      "name": "operacao",
+      "type": "UNIQUE",
+      "columns": [
+        "operacao"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "usuarios",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idUsuarios"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "usuarios_codigos_recuperacao",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "id"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "usuarios_codigos_recuperacao",
+      "name": "usuarios_codigos_hash",
+      "type": "UNIQUE",
+      "columns": [
+        "codigo_hash"
+      ],
+      "check_clause": null,
+      "enforced": true
+    },
+    {
+      "table": "vendas",
+      "name": "PRIMARY",
+      "type": "PRIMARY KEY",
+      "columns": [
+        "idVendas"
+      ],
+      "check_clause": null,
+      "enforced": true
+    }
+  ]
+}

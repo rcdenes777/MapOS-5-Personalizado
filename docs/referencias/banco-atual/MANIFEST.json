@@ -1,0 +1,129 @@
+{
+  "document": "DOC-DB-01",
+  "title": "MapOS 5 Personalizado — current production database schema reference",
+  "database": "mapos_ensaio",
+  "dbms": {
+    "name": "MySQL",
+    "version": "8.4.11",
+    "version_comment": "MySQL Community Server - GPL",
+    "character_set_server": "utf8mb4",
+    "collation_server": "utf8mb4_0900_ai_ci",
+    "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+  },
+  "extraction_timestamp_utc": "2026-11-29T05:01:33Z",
+  "source_environment": {
+    "identification": "Live production v5 stack: public https://os.trifaseeletronica.com.br returned HTTP 200 through cloudflared to 127.0.0.1:8110; the serving php-fpm container mounts the v5 code and its application/.env sets DB_HOSTNAME=mapos-ensaio-4552-db, DB_DATABASE=mapos_ensaio.",
+    "runtime": "docker service `mysql` in compose project `mapos-v5-trabalho`",
+    "compose_project": "mapos-v5-trabalho",
+    "compose_file": "compose.yml in the `mapos-v5-trabalho` deployment directory",
+    "public_hostname": "os.trifaseeletronica.com.br",
+    "access": "read-only SQL via local docker exec; no writes, no migration runs, no configuration changes"
+  },
+  "deployed_application": {
+    "repository": "rcdenes777/MapOS-5-Personalizado",
+    "branch": "v5-trifase",
+    "sha": "d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b",
+    "sha_source": "deployment marker codigo.txt in the production working directory; matches origin/v5-trifase tip at extraction time",
+    "deployed_path": "production web root mounted from the `mapos-v5-trabalho` deployment directory (path not published)",
+    "verification": {
+      "commit": "d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b",
+      "tracked_files_compared": 635,
+      "matching": 635,
+      "missing_in_deployment": [],
+      "content_mismatches": [],
+      "deployed_only_count": 0,
+      "deployed_only_sample": [],
+      "verified": true
+    }
+  },
+  "counts": {
+    "tables": 63,
+    "columns": 574,
+    "indexes": 167,
+    "index_columns": 175,
+    "unique_indexes": 97,
+    "foreign_keys": 75,
+    "constraints_pk_unique_check": 97,
+    "constraints_all_types_including_fk": 172,
+    "constraint_types": {
+      "FOREIGN KEY": 75,
+      "PRIMARY KEY": 61,
+      "UNIQUE": 36
+    },
+    "views": 0,
+    "routines": 0,
+    "triggers": 0,
+    "events": 0,
+    "migrations_current_version": "20261128020000"
+  },
+  "schema_observations": {
+    "tables_without_primary_key": [
+      "ci_sessions",
+      "migrations"
+    ],
+    "check_constraint_count": 0,
+    "composite_index_count": 5,
+    "composite_foreign_key_count": 0,
+    "generated_column_count": 0,
+    "table_comments_present": 0
+  },
+  "files": {
+    "schema.sql": {
+      "bytes": 65403,
+      "sha256": "2a3fd9631ee0f62caec57841fb28ed5f11258cd4bf2aadc107f2cd6b895eec53"
+    },
+    "tables.json": {
+      "bytes": 12120,
+      "sha256": "f9f8848f41e72940b282452a5fc85bfb34b9087ea0ca564c95ccb26013b528d4"
+    },
+    "columns.json": {
+      "bytes": 293386,
+      "sha256": "fd5d5b2e9240064e4b5ee1629498647ecc4a4ce9dfad78b0d281941872a561f5"
+    },
+    "indexes.json": {
+      "bytes": 60912,
+      "sha256": "e8b391cbcf7c40c29b20a0ee706d904eef1439f7b335c3c0fd57a363dedd78cf"
+    },
+    "foreign_keys.json": {
+      "bytes": 31384,
+      "sha256": "0ce06d67bbd3d30b0d4dffe4c9a03f1a7325516ee620cd777edfb328d367089c"
+    },
+    "constraints.json": {
+      "bytes": 19775,
+      "sha256": "4a7f3f3794c3327be6f93401fa229a74c87a684cf98f3ccfc00b23bcdbdd54c6"
+    },
+    "migrations.json": {
+      "bytes": 23382,
+      "sha256": "213af3b40ba46f83b7903db91acc2462b20b3a216072769fff6ce23e3a70b27e"
+    }
+  },
+  "checksums": {
+    "algorithm": "SHA-256",
+    "scope": "all published files except MANIFEST.json (self-referential checksum is not possible)"
+  },
+  "extraction_method": {
+    "schema_dump": "mysqldump 8.4.11 --no-data --no-tablespaces --single-transaction --skip-lock-tables --routines --triggers --events --set-gtid-purged=OFF --skip-dump-date --databases mapos_ensaio",
+    "metadata": "INFORMATION_SCHEMA queries executed read-only through the mysql 8.4.11 client",
+    "consistency": "single-transaction snapshot for the dump; metadata read immediately after the dump",
+    "record_export": "none; only the current migration version was read as a metadata row"
+  },
+  "sanitization": [
+    "DEFINER clauses removed (none were present in this schema).",
+    "AUTO_INCREMENT counters removed from CREATE TABLE options.",
+    "Dump host header normalized to localhost.",
+    "No INSERT/REPLACE statements are present; the dump is schema-only.",
+    "No credentials, tokens, password hashes or application secrets are included."
+  ],
+  "verification": {
+    "metadata_cross_check": "Generated JSON was compared set-by-set with live INFORMATION_SCHEMA: tables 63/63, columns 574/574, index rows 175/175, foreign keys 75/75, PK/UNIQUE/CHECK constraints 97/97; no missing or extra rows.",
+    "schema_restore_test": "schema.sql was loaded into a disposable MySQL 8.4.11 container and reproduced 63 tables, 574 columns, 167 indexes, 75 foreign keys and 172 table constraints.",
+    "deployed_tree_check": "635/635 tracked files under application/, assets/, index.php and .htaccess matched commit d2f9b2e0 blob-for-blob; no missing or extra files."
+  },
+  "limitations": [
+    "The schema is a point-in-time snapshot and will drift as migrations are applied.",
+    "No views, routines, triggers or events exist in this database, so those sections are empty.",
+    "AUTO_INCREMENT counters and optimizer/cardinality statistics are intentionally omitted.",
+    "The production database is named `mapos_ensaio` for historical reasons even though it backs the live site; identification is documented above from the serving app and public endpoint.",
+    "The deployment directory is not a Git checkout; the SHA comes from the `codigo.txt` marker and was cross-checked against origin/v5-trifase. The tracked application/assets files were compared blob-by-blob against the commit; see `deployed_application.verification`."
+  ]
+}

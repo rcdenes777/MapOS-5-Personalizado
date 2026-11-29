@@ -1,0 +1,1207 @@
+{
+  "database": "mapos_ensaio",
+  "generated_at_utc": "2026-11-29T05:01:33Z",
+  "count": 75,
+  "foreign_keys": [
+    {
+      "name": "fk_anexos_os1",
+      "table": "anexos",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_cobrancas_clientes1",
+      "table": "cobrancas",
+      "referenced_table": "clientes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "clientes_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_cobrancas_os1",
+      "table": "cobrancas",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_cobrancas_vendas1",
+      "table": "cobrancas",
+      "referenced_table": "vendas",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "vendas_id",
+          "referenced_column": "idVendas",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_equipanentos_clientes1",
+      "table": "equipamentos",
+      "referenced_table": "clientes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "clientes_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_equipanentos_marcas1",
+      "table": "equipamentos",
+      "referenced_table": "marcas",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "marcas_id",
+          "referenced_column": "idMarcas",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_equipamentos_os_equipanentos1",
+      "table": "equipamentos_os",
+      "referenced_table": "equipamentos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "equipamentos_id",
+          "referenced_column": "idEquipamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_equipamentos_os_os1",
+      "table": "equipamentos_os",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_garantias_usuarios1",
+      "table": "garantias",
+      "referenced_table": "usuarios",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "usuarios_id",
+          "referenced_column": "idUsuarios",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_itens_de_vendas_produtos1",
+      "table": "itens_de_vendas",
+      "referenced_table": "produtos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "produtos_id",
+          "referenced_column": "idProdutos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_itens_de_vendas_vendas1",
+      "table": "itens_de_vendas",
+      "referenced_table": "vendas",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "vendas_id",
+          "referenced_column": "idVendas",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_lancamentos_categorias1",
+      "table": "lancamentos",
+      "referenced_table": "categorias",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "categorias_id",
+          "referenced_column": "idCategorias",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_lancamentos_clientes1",
+      "table": "lancamentos",
+      "referenced_table": "clientes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "clientes_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_lancamentos_contas1",
+      "table": "lancamentos",
+      "referenced_table": "contas",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "contas_id",
+          "referenced_column": "idContas",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_lancamentos_usuarios1",
+      "table": "lancamentos",
+      "referenced_table": "usuarios",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "usuarios_id",
+          "referenced_column": "idUsuarios",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_clientes1",
+      "table": "os",
+      "referenced_table": "clientes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "clientes_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_lancamentos1",
+      "table": "os",
+      "referenced_table": "lancamentos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "lancamento",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_usuarios1",
+      "table": "os",
+      "referenced_table": "usuarios",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "usuarios_id",
+          "referenced_column": "idUsuarios",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_financeiro_os",
+      "table": "os_financeiro",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_recebimentos_os",
+      "table": "os_recebimentos",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_revisoes_orcamento_os",
+      "table": "os_revisoes_orcamento",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "CASCADE",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_os_revisoes_orcamento_usuario",
+      "table": "os_revisoes_orcamento",
+      "referenced_table": "usuarios",
+      "on_delete": "RESTRICT",
+      "on_update": "CASCADE",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "usuario_id",
+          "referenced_column": "idUsuarios",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_produtos_os_os1",
+      "table": "produtos_os",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_produtos_os_produtos1",
+      "table": "produtos_os",
+      "referenced_table": "produtos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "produtos_id",
+          "referenced_column": "idProdutos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_servicos_os_os1",
+      "table": "servicos_os",
+      "referenced_table": "os",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_servicos_os_servicos1",
+      "table": "servicos_os",
+      "referenced_table": "servicos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "servicos_id",
+          "referenced_column": "idServicos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_atend_os",
+      "table": "trifase_atendimentos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_cancelamento_os",
+      "table": "trifase_cancelamentos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ent_est_ev",
+      "table": "trifase_entregas_estado",
+      "referenced_table": "trifase_entregas_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "evento_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ent_est_os",
+      "table": "trifase_entregas_estado",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ent_os",
+      "table": "trifase_entregas_eventos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ent_ref",
+      "table": "trifase_entregas_eventos",
+      "referenced_table": "trifase_entregas_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "referencia_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_eq_cliente",
+      "table": "trifase_equipamentos",
+      "referenced_table": "clientes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "cliente_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_eq_modelo",
+      "table": "trifase_equipamentos",
+      "referenced_table": "trifase_equipamento_modelos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "modelo_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_est_prod",
+      "table": "trifase_estoque_eventos",
+      "referenced_table": "produtos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "produto_id",
+          "referenced_column": "idProdutos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ev_lan",
+      "table": "trifase_financeiro_eventos",
+      "referenced_table": "lancamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "lancamento_id",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ev_os",
+      "table": "trifase_financeiro_eventos",
+      "referenced_table": "trifase_financeiro_obrigacoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "os_id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ev_ref",
+      "table": "trifase_financeiro_eventos",
+      "referenced_table": "trifase_financeiro_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "referencia_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ob_lan",
+      "table": "trifase_financeiro_obrigacoes",
+      "referenced_table": "lancamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "principal_id",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ob_os",
+      "table": "trifase_financeiro_obrigacoes",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_pr_lan",
+      "table": "trifase_financeiro_projecoes",
+      "referenced_table": "lancamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "lancamento_id",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_pr_os",
+      "table": "trifase_financeiro_projecoes",
+      "referenced_table": "trifase_financeiro_obrigacoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "os_id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_evt_os",
+      "table": "trifase_garantia_eventos",
+      "referenced_table": "trifase_garantia_retornos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "os_id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_evt_ref",
+      "table": "trifase_garantia_eventos",
+      "referenced_table": "trifase_garantia_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "referencia_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gop_av",
+      "table": "trifase_garantia_operacoes",
+      "referenced_table": "trifase_garantia_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "avaliacao_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gop_os",
+      "table": "trifase_garantia_operacoes",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gop_raiz",
+      "table": "trifase_garantia_operacoes",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "origem_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gr_cancel",
+      "table": "trifase_garantia_reembolsos",
+      "referenced_table": "trifase_garantia_operacoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "cancelado_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gr_despesa",
+      "table": "trifase_garantia_reembolsos",
+      "referenced_table": "lancamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "despesa_id",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gr_evento",
+      "table": "trifase_garantia_reembolsos",
+      "referenced_table": "trifase_garantia_operacoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "evento_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gr_os",
+      "table": "trifase_garantia_reembolsos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_anterior",
+      "table": "trifase_garantia_retornos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "anterior_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_origem",
+      "table": "trifase_garantia_retornos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "origem_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_os",
+      "table": "trifase_garantia_retornos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_ret_unidade",
+      "table": "trifase_garantia_retornos",
+      "referenced_table": "trifase_equipamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "equipamento_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gt_antiga",
+      "table": "trifase_garantia_trocas",
+      "referenced_table": "trifase_equipamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "antiga_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gt_evento",
+      "table": "trifase_garantia_trocas",
+      "referenced_table": "trifase_garantia_operacoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "evento_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gt_nova",
+      "table": "trifase_garantia_trocas",
+      "referenced_table": "trifase_equipamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "nova_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gt_os",
+      "table": "trifase_garantia_trocas",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_gt_prod",
+      "table": "trifase_garantia_trocas",
+      "referenced_table": "produtos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "produto_id",
+          "referenced_column": "idProdutos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_est_os",
+      "table": "trifase_orcamento_estado",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_est_ver",
+      "table": "trifase_orcamento_estado",
+      "referenced_table": "trifase_orcamento_versoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "versao_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_ator_cliente",
+      "table": "trifase_orcamento_eventos",
+      "referenced_table": "clientes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "ator_cliente_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_entrega",
+      "table": "trifase_orcamento_eventos",
+      "referenced_table": "trifase_entregas_eventos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "entrega_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_evt_os",
+      "table": "trifase_orcamento_eventos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_evt_ver",
+      "table": "trifase_orcamento_eventos",
+      "referenced_table": "trifase_orcamento_versoes",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "versao_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_orc_os",
+      "table": "trifase_orcamento_versoes",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_custo_os",
+      "table": "trifase_os_custos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_eq_os",
+      "table": "trifase_os_equipamentos",
+      "referenced_table": "os",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "os_id",
+          "referenced_column": "idOs",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_eq_unidade",
+      "table": "trifase_os_equipamentos",
+      "referenced_table": "trifase_equipamentos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "equipamento_id",
+          "referenced_column": "id",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "tf_custo_servico",
+      "table": "trifase_servico_custos",
+      "referenced_table": "servicos",
+      "on_delete": "RESTRICT",
+      "on_update": "RESTRICT",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "servico_id",
+          "referenced_column": "idServicos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_usuarios_permissoes1",
+      "table": "usuarios",
+      "referenced_table": "permissoes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "permissoes_id",
+          "referenced_column": "idPermissao",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_vendas_clientes1",
+      "table": "vendas",
+      "referenced_table": "clientes",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "clientes_id",
+          "referenced_column": "idClientes",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_vendas_lancamentos1",
+      "table": "vendas",
+      "referenced_table": "lancamentos",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "lancamentos_id",
+          "referenced_column": "idLancamentos",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    },
+    {
+      "name": "fk_vendas_usuarios1",
+      "table": "vendas",
+      "referenced_table": "usuarios",
+      "on_delete": "NO ACTION",
+      "on_update": "NO ACTION",
+      "match_option": "NONE",
+      "columns": [
+        {
+          "column": "usuarios_id",
+          "referenced_column": "idUsuarios",
+          "ordinal_position": 1,
+          "position_in_unique_constraint": 1
+        }
+      ]
+    }
+  ]
+}

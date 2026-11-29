@@ -38,13 +38,16 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | MOD-EST | [Estoque e custos](ESTOQUE_CUSTOS.md) | V-SRC: razão por linha, saldo, movimentos, snapshots e correções |
 | MOD-RET / GAR | [Retornos e garantia](RETORNOS_GARANTIA.md) | V-SRC: cadeia de retorno, avaliação, troca, devolução e custo |
 | API-V1 | [API v1 e autenticação](API_V1.md) | V-SRC/INV: 10 controllers, 47 handlers, 35 aliases e contratos de autenticação; payloads restantes não homologados |
-| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 438 de 574 campos, 39 tabelas completas e 5 parciais nos caminhos examinados |
+| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 494 de 574 campos, 47 tabelas completas e 7 parciais nos caminhos examinados |
 | MOD-CLI / USR / PER | [Clientes, usuários e permissões](CLIENTES_USUARIOS_PERMISSOES.md) | V-SRC: cadastros, delegação, exclusão protegida, sessões e persistência 2FA |
 | MOD-ITE | [Itens e catálogo](ITENS_CATALOGO.md) | V-SRC: preços, estoque, quantidades, descontos e custos |
 | MOD-VEN | [Vendas](VENDAS.md) | V-SRC: itens, desconto, estoque, faturamento e vínculos; cenários críticos registrados |
 | MOD-FIN-N | [Financeiro nativo](FINANCEIRO_NATIVO.md) | V-SRC: lançamentos, parcelas, baixa e proteção de projeções |
 | MOD-COB | [Cobranças e gateways](COBRANCAS_GATEWAYS.md) | V-SRC: criação, atualização, unidades monetárias e fronteira externa; teste com fake pendente |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Onze questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| MOD-ARQ | [Arquivos e armazenamento](ARQUIVOS_ARMAZENAMENTO.md) | V-SRC: upload, contenção, MIME, autorização e consistência banco/disco |
+| SEC-AUTH | [Autenticação e sessões](AUTENTICACAO_SESSOES.md) | V-SRC: login, revogação, limite, 2FA e recuperação; concorrência pendente |
+| MOD-ADM | [Administração e operações](ADMINISTRACAO_OPERACOES.md) | V-SRC: configuração, emitente, backup, migrations, fila e auditoria |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Dezoito questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -59,9 +62,10 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Cliente autenticado / link individual | Decisão, emissão/renovação/revogação individual e publicação de anexos V-SRC; demais controllers e HTTP pendentes |
 | Estoque, equipamento, cadastro, entrega, retorno, garantia | Contratos principais V-SRC com regras, semântica e testes localizados; consumidores, views e execução pendentes |
 | Clientes, usuários, produtos, serviços, vendas, lançamentos e cobranças | Contratos principais V-SRC; consumidores alternativos e execução pendentes |
-| Relatórios, email, arquivos, configuração, infraestrutura e legado | Rotas/permissões inventariadas; especificações pendentes |
+| Arquivos, autenticação, email, configuração e administração | Contratos principais V-SRC; runtime e concorrência pendentes |
+| Relatórios, painel, equipamentos nativos e legado | Rotas/permissões inventariadas; especificações pendentes |
 | API | 47 handlers catalogados; autenticação descrita; payloads e comportamento HTTP completo pendentes |
-| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 438/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
+| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 494/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | Pendente de views e laboratório |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
 | Testes e aceite | Inventário e critérios derivados; assert/execução/trace integral pendentes |

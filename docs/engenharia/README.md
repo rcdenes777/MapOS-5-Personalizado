@@ -56,8 +56,9 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | QA-TRACE | [Rastreabilidade e qualidade dos testes](TESTES_RASTREABILIDADE.md) | V-SRC: 22 vínculos focais, inventário e seis lacunas QA; execução e trace integral pendentes |
 | QA-TRACE-CORE | [Rastreabilidade dos módulos críticos](TESTES_MODULOS_CRITICOS.md) | V-SRC: 41 vínculos focais adicionais e 3 linhas de lacunas, seis observações QA específicas e cinco jornadas integradas refinadas; sem execução |
 | QA-TRACE-SEC | [Rastreabilidade de segurança, identidade e portal](TESTES_SEGURANCA_PORTAL.md) | V-SRC: 30 vínculos focais, cinco observações QA e quatro refinamentos P0; execução pendente |
-| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 38 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Trinta e oito questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| QA-TRACE-OPS | [Testes de instalação, backup e recuperação](TESTES_OPERACAO_RECUPERACAO.md) | V-SRC: 18 vínculos focais, cinco lacunas QA, cinco ensaios propostos e ACH-039/040 |
+| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 40 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -78,7 +79,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 498/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | Pendente de views e laboratório |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
-| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal (podem sobrepor), plano de 50 famílias; trace integral e execução pendentes |
+| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação (podem sobrepor), plano de 52 famílias; trace integral e execução pendentes |
 | Desempenho, acessibilidade, disponibilidade, ADR | Metas e validações pendentes |
 
 ## 4. Regras de manutenção

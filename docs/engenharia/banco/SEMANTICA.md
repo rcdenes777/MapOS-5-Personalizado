@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 3)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 4)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -677,22 +677,118 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 | `usado_em` | Instante de consumo; NULL enquanto não usado, UPDATE condicional de uso único. |
 
 
+## Quarto recorte — vendas, lançamentos e cobranças
+
+Fontes complementares nos contratos vinculados; campos sem evidência suficiente permanecem PENDENTE, não contados como semântica verificada.
+
+## vendas (14 campos)
+
+[Contrato do módulo](../VENDAS.md) · [Fonte de implementação](../../../application/controllers/Vendas.php#L830-L893)
+
+| Campo | Semântica observada |
+|---|---|
+| `idVendas` | Identidade da venda. |
+| `dataVenda` | Data comercial informada no formulário, usada como referência da garantia de venda. |
+| `valorTotal` | Bruto capturado no faturamento, após descontos individuais dos itens e antes do desconto geral; o total vivo é calculado pelo model. |
+| `desconto` | Valor digitado do desconto geral, em reais ou percentual conforme tipo_desconto; preservado no faturamento. |
+| `valor_desconto` | Líquido após desconto geral; faturamento grava total calculado; alteração de itens zera para recálculo. |
+| `tipo_desconto` | real/porcento ou NULL. |
+| `faturado` | Indicador de faturamento; criação grava 0, faturar grava 1. |
+| `observacoes` | Observações internas tratadas pelo helper do formulário. |
+| `observacoes_cliente` | Observações destinadas ao cliente, tratadas pelo helper do formulário. |
+| `clientes_id` | Cliente associado à venda. |
+| `usuarios_id` | Vendedor indicado; não necessariamente autor de cada ação. |
+| `lancamentos_id` | Lançamento nativo principal vinculado ao faturamento. |
+| `status` | Estado escolhido do conjunto OS_STATUS_VARIANTES; faturar define Faturado. |
+| `garantia` | Prazo de garantia de venda em dias, vazio ou 0..9999 no formulário. |
+
+## itens_de_vendas (8 campos)
+
+[Contrato do módulo](../VENDAS.md) · [Fonte de implementação](../../../application/controllers/Vendas.php#L600-L711)
+
+| Campo | Semântica observada |
+|---|---|
+| `idItens` | Identidade da linha de produto da venda. |
+| `subTotal` | Subtotal líquido após desconto individual, em reais. |
+| `quantidade` | Quantidade inteira positiva de unidades do produto. |
+| `preco` | Preço comercial unitário em reais capturado na linha. |
+| `vendas_id` | Venda proprietária da linha. |
+| `produtos_id` | Produto do catálogo. |
+| `desconto` | Desconto individual em reais ou percentual. |
+| `tipo_desconto` | real/porcento ou NULL. |
+
+## lancamentos (20 campos)
+
+[Contrato do módulo](../FINANCEIRO_NATIVO.md) · [Fonte de implementação](../../../application/helpers/financeiro_helper.php#L206-L293)
+
+| Campo | Semântica observada |
+|---|---|
+| `idLancamentos` | Identidade do lançamento nativo. |
+| `descricao` | Descrição do fato financeiro; parcelas acrescentam sufixos; faturamento gera descrição informada. |
+| `valor` | Valor bruto em reais. |
+| `desconto` | Desconto monetário em reais nos caminhos nativos e especializados examinados. |
+| `valor_desconto` | Valor líquido, não magnitude de desconto; leitura aceita fallback legado valor−desconto quando não positivo. |
+| `tipo_desconto` | Tipo de desconto; formulário financeiro e faturamento examinado gravam real. |
+| `data_vencimento` | Data de vencimento do lançamento. |
+| `data_pagamento` | Data declarada de pagamento/recebimento, NULL se em aberto. |
+| `baixado` | Indicador de baixa; 1 tratado como pago, 0 ou NULL pendente. |
+| `cliente_fornecedor` | Nome/texto de contraparte, podendo existir sem vínculo ao cadastro; projeções OS usam identificação textual própria. |
+| `forma_pgto` | Forma declarada de pagamento/recebimento, nullable conforme fluxo. |
+| `tipo` | receita ou despesa. |
+| `anexo` | PENDENTE: campo não escrito pelo formulário financeiro atual examinado; consumidores e origem ainda não confirmados. |
+| `observacoes` | Observações financeiras informadas. |
+| `clientes_id` | Cliente associado, opcional no lançamento livre; o formulário valida nome e ID. |
+| `categorias_id` | PENDENTE: FK física para categorias; regras de classificação e uso efetivo ainda não confirmados. |
+| `contas_id` | PENDENTE: FK física para contas; regras de movimentação e saldo ainda não confirmadas. |
+| `vendas_id` | Vínculo lógico para venda, escrito por vendaFaturaDoFormulario; sem FK física nessa direção. |
+| `usuarios_id` | Operador responsável pela gravação/última edição nos caminhos examinados. |
+| `os_id` | PENDENTE: coluna indexada, sem FK física no snapshot; escritores/consumidores ainda a confirmar. Não confundir com os.lancamento ou projeção especializada. |
+
+## cobrancas (20 campos)
+
+[Contrato do módulo](../COBRANCAS_GATEWAYS.md) · [Fonte de implementação](../../../application/libraries/Gateways/Asaas.php#L211-L241)
+
+| Campo | Semântica observada |
+|---|---|
+| `idCobranca` | Identidade local da cobrança. |
+| `charge_id` | Identificador remoto retornado pelo provedor, usado nas ações de consulta/confirmação/cancelamento. |
+| `conditional_discount_date` | PENDENTE: campo legado/integração, não confirmado nos escritores examinados. |
+| `created_at` | PENDENTE: timestamp físico nullable, origem e utilização não confirmadas nos escritores examinados. |
+| `custom_id` | PENDENTE: significado operacional e relação não confirmados. |
+| `expire_at` | Data de vencimento/expiração informada pelo provedor. |
+| `message` | Mensagem textual de cobrança, preenchida nos caminhos Asaas/Gerencianet. |
+| `payment_method` | Método de emissão local, boleto ou link nos caminhos examinados. |
+| `payment_url` | URL de pagamento retornada pelo provedor quando disponível. |
+| `request_delivery_address` | PENDENTE: opção existente em payload Gerencianet, mas persistência/consumidores da coluna não confirmados. |
+| `status` | Status remoto persistido; não equivale à baixa de lançamento. |
+| `total` | Total armazenado como texto de centavos nos escritores examinados. |
+| `barcode` | Código de barras retornado pelo provedor ou vazio. |
+| `link` | URL externa para pagamento/consulta conforme resposta do provedor. |
+| `payment_gateway` | Nome da biblioteca do gateway, validado contra configuração ao executar ações. |
+| `payment` | Tipo/dados de pagamento retornados pelo provedor; formato varia conforme gateway. |
+| `pdf` | URL de PDF/boleto retornada pelo provedor. |
+| `vendas_id` | Venda de origem quando cobrança de venda. |
+| `os_id` | OS de origem quando cobrança de OS. |
+| `clientes_id` | Cliente associado à cobrança no momento de emissão. |
+
+
 ## Cobertura e pendências
 
-**384/574 campos com semântica observada; 37/63 tabelas com todos os campos descritos, 3 tabelas parcialmente descritas e 23 ainda não consolidadas.** A contagem exclui os três campos marcados PENDENTE. Os significados são observações de caminhos de escrita/leitura, não certificação de todos os consumidores.
+**438/574 campos com semântica observada; 39/63 tabelas com todos os campos descritos, 5 tabelas parcialmente descritas e 19 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
 
 | Tabela parcialmente descrita | Campos ainda pendentes |
 |---|---|
 | `produtos_os` | `descricao` |
 | `servicos_os` | `servico` |
 | `clientes` | `sexo` |
+| `lancamentos` | `anexo`, `categorias_id`, `contas_id`, `os_id` |
+| `cobrancas` | `conditional_discount_date`, `created_at`, `custom_id`, `request_delivery_address` |
 
 | Tabela ainda não consolidada semanticamente | Campos |
 |---|---:|
 | `api_rate_limit` | 3 |
 | `categorias` | 5 |
 | `ci_sessions` | 4 |
-| `cobrancas` | 20 |
 | `configuracoes` | 3 |
 | `contas` | 8 |
 | `documentos` | 10 |
@@ -700,8 +796,6 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 | `emitente` | 13 |
 | `equipamentos` | 12 |
 | `equipamentos_os` | 6 |
-| `itens_de_vendas` | 8 |
-| `lancamentos` | 20 |
 | `login_attempts` | 7 |
 | `logs` | 6 |
 | `marcas` | 4 |
@@ -711,6 +805,5 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 | `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
 | `resets_de_senha` | 5 |
-| `vendas` | 14 |
 
-Próximo recorte: lançamentos, vendas, cobranças, infraestrutura, equipamentos nativos e tabelas legadas. Verificar leitores/escritores e uso efetivo; não inferir significado só pelo nome. As questões de revisão estão em [ACHADOS_REVISAO](../ACHADOS_REVISAO.md).
+Próximo recorte: infraestrutura, arquivos, emitente, equipamentos nativos, contas/categorias e entidades legadas; confirmar consumidores alternativos e campos pendentes sem inferir significado somente pelo nome. Ver [achados](../ACHADOS_REVISAO.md).

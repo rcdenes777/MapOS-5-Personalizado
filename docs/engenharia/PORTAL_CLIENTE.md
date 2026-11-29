@@ -125,3 +125,7 @@ Pendente: revisar helper de vídeo/storage e exclusão de cliente; conferir conf
 ### Complemento de interface e privacidade multicanal
 
 [UI-03](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) separa Mine, link individual e agregado. ACH-044: observações rotuladas internas na edição técnica são projetadas no Mine e impressão; não atribuir o mesmo defeito ao portal agregado sem teste. Política legada e teste sintético de todos canais pendentes.
+
+### Complemento SEM-REV S02B — autoridade da capacidade
+
+Reabertos Publico_cliente L62–96, L173–200, L254–275, model L94–112 e Portal_cliente_sessao L19–45. O cookie exige assinatura/prazo e o model compara hash atual e cliente existente; não deriva validade da senha do cliente. Alterar senha em Mine não é por si só revogar o link agregado; tratar como decisão de política e testar separadamente, não como defeito automático. Origem usa host e Sec-Fetch-Site com CSRF obrigatório; não descrevê-la como comparação completa de origem. Mídia passa por posse/publicação/MIME, independentemente da existência de um link individual ativo. Preservar essas guardas e ausência de escrita comercial; no-store não apaga cópia já entregue. Não alegar execução HTTP.

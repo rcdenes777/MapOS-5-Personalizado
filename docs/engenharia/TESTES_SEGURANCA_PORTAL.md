@@ -76,3 +76,7 @@ Todos os refinamentos pertencem às famílias do [plano consolidado](TESTES_MELH
 ### Revisão adversarial REC-02 B
 
 [ADV-017/030/037/038/044/045](REVISAO_ADVERSARIAL_P0.md): proteção de posse não revoga sessão Mine; refresh pode alterar a família e mascarar teste de expiração; teste de senha curta do PUT não cobre POST; FK legada oferece caso de erro de delete; sanitização não define projeção; configuração carregada não equivale a arquivo estático. Seis famílias refinadas, sem execução.
+
+### SEM-REV S02B — desafio pendente e matriz de canais
+
+ACH-055 novo: DoisFatoresTest L207–234 é guarda textual do fluxo; SessaoELimiteTest L400–410 prova incremento de sessão_versao no model. Adicionar à jornada SEC-J02/AUTH-G01 teste HTTP de desafio pendente após troca de senha, fator válido fresco, negativa específica e ausência de sessão/consumo indevido; controle sem mudança e novo login. Não contar nova observação QA duplicada; é nova família ACH. Na jornada SEC-J03/POR-G01 separar revogação de senha, versão API, link individual (renovação sem troca), rotação/revogação agregada, despublicação de mídia e cópia já baixada. Política de revogação cruzada pendente, não inferir que todos são sessão de login.

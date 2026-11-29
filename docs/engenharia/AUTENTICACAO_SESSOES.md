@@ -41,3 +41,7 @@ Consumo e mudança de senha não têm uma fronteira transacional única no camin
 ## Testes a verificar
 
 [LoginTest](../../tests/Unit/LoginTest.php), [LimiteLoginTest](../../tests/Unit/LimiteLoginTest.php), [SessaoELimiteTest](../../tests/Unit/SessaoELimiteTest.php), [TokenRecuperacaoTest](../../tests/Unit/TokenRecuperacaoTest.php). Testes focais: revogação de sessão após senha alterada (painel/cliente/API), desafio TOTP iniciado antes de mudança de credencial, limite concorrente, consumo único sob concorrência, rollback ao falhar marcação de token, expiração/reemissão, isolamento de cliente. Usar somente identidades sintéticas e gateway de email fake; nenhum teste executado nesta etapa.
+
+### Complemento SEM-REV S02B — estado de autenticação parcial
+
+AUTH-002/003: desafio de 5 min guarda email, expiração e tentativas, não ID/versão de senha verificada. O segundo passo relê conta, verifica fator e registra a versão atual em nova sessão; a troca de senha administrativa incrementa versão para invalidar sessões abertas, mas não vincula o desafio prévio. ACH-055, oráculo de troca entre etapas, sem classificar como bypass do fator. AUTH-007/008 e RESET-005: alteração de senha em Mine usa Conecte_model::edit, que incrementa versão API; o reset marca consumo em chamada distinta. Não propagar a proteção de sessão interna para Mine. Logout, revogação de credencial e revogação de uma capacidade pública são operações distintas; matriz de canais em SEM-REV S02B.

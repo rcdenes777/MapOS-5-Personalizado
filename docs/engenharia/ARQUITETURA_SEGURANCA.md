@@ -125,3 +125,7 @@ Nenhuma meta quantitativa sem requisito formal do proprietário ou evidência. O
 ### Complemento de configuração e qualidade
 
 [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) registra limites declarados, dependências e metas candidatas. ACH-045: o Compose gera Nginx a partir do template que não contém todas as proteções do arquivo estático; confirmar configuração efetivamente carregada em lab, sem inferir exposição da produção. [ADR-CAND](DECISOES_ARQUITETURA_MAPOS7.md) contém propostas de destino, não decisões aprovadas.
+
+### Complemento SEM-REV S02B — limites de revalidação
+
+MY_Controller L21–87 revalida estado e sessão_versao do operador antes de ações; a etapa parcial Login::verificarDoisFatores não usa essa classe como garantia de versão da senha inicialmente verificada. Ver ACH-055. SEG-004 verifica migrations pendentes, não integridade física (ACH-039/052/054); as outras fronteiras precisam de verificações próprias. Cookie de Mine, sessão assinada do agregado e token do link individual não têm a mesma identidade, escopo ou política de expiração. Não declarar proteção universal por mapa/CSRF do painel.

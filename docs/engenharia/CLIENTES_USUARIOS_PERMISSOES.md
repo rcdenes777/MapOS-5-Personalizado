@@ -57,3 +57,7 @@ Testes localizados: [ClientesFormularioTest](../../tests/Unit/ClientesFormulario
 ### Complemento: ficha do cliente e autorização de projeção
 
 [Manual UI-002](MANUAL_OPERACIONAL_UI.md) e ACH-042: visualizar exige vCliente; abas de OS e vendas consultam e exibem dados/contagens enquanto vOs/vVenda limitam ações. Confirmar política de resumo histórico e valores com teste HTTP de capacidades isoladas antes de corrigir. Nenhuma alteração funcional.
+
+### Complemento SEM-REV S02B — versões e desafios
+
+USR-006 protege sessões já emitidas; não garante invalidação de prova parcial de senha. ACH-055: desafio web pendente guarda email, não identidade/versão; uma troca de senha entre etapas pode gerar sessão na versão nova. Separar verificação do principal, da credencial e do fator; preservar revalidação de grupo/expiração e proteção de ID 1 específica. CLI-006 incrementa token_versao API; não confundir com Mine ou capacidades públicas. Não transportar senhas iniciais por documento (ACH-004) como requisito futuro.

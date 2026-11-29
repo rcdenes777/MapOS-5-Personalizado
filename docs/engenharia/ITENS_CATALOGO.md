@@ -22,3 +22,7 @@ Serviço 1,5 unidades × R$ 200,00 = R$ 300,00 bruto; 10% individual = R$ 270,00
 ## Critérios de verificação
 
 Quantidade decimal de serviço preservada na linha e nos valores comerciais; estoque nunca baixa serviço; desconto individual integral permitido, desconto geral não zera total; editar preço sem autorização recusado; item alheio recusado; custo desconhecido não vira zero conhecido; reversão de falha de item/estoque/custo; catálogo com histórico protegido. Validar exclusão de itens e consumidores API/vendas separadamente. Ver [Ordens de serviço](ORDENS_SERVICO.md), [orçamento](ORCAMENTO_PUBLICACAO.md), [testes](INVENTARIO.md). Nenhuma execução nesta etapa.
+
+### Complemento SEM-REV S02B — quantidade, preço e configuração
+
+Reabertos osItemDoFormulario L363–453 e Os::adicionarItem L1403–1483. ITE-004/006 mantêm serviço decimal e desconto individual integral válido; ITE-005 recusa presença dos três campos de preço/desconto sem consulta financeira e usa preço do cadastro, não inferir ausência de persistência de preço. ITE-008: captura de custo condicionada a trifaseEstoqueHabilitado, baixa de produto ao control_estoque e razão por linha disponível; flags não equivalentes. Não transportar regra da OS para venda ou API sem comparar seus writers. Preservar proteção e fixtures isoladas (ACH-001/006/035).

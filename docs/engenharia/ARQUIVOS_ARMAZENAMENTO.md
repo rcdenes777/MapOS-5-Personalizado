@@ -43,3 +43,7 @@ flowchart LR
 Não há transação única entre filesystem e banco. Falha de INSERT após upload pode deixar órfão; falha de unlink depois da exclusão pode deixar bytes sem linha e sucesso na UI. Não é prova de acesso público ao órfão. Ver ACH-016. A criação de pasta rejeita segmento .., mas não confere realpath antes de criar/escrever; a leitura tem contenção realpath própria. Segurança depende também do controle da raiz e de quem pode criar links simbólicos. Não há evidência de atacante com essa capacidade.
 
 Critérios: validar arquivo sintético permitido/inválido, limites, acesso com/sem permissão, caminho fora da raiz e symlink controlado, negação direta pelo nginx/Apache, falha de INSERT/unlink, limpeza segura e cache após revogação. Não usar arquivos reais nem tentar acessar o servidor público. [ArmazenamentoTest](../../tests/Unit/ArmazenamentoTest.php), [ArquivosTest](../../tests/Unit/ArquivosTest.php) localizados; execução pendente.
+
+### Complemento SEM-REV S02B — escopo de consistência e cache
+
+Reabertos Arquivos L100–149 e L166–212: o erro de metadados após upload não chama limpeza nesse ramo; delete primeiro banco e depois unlink sem conferir resultado. Preservar as guardas de localização e MIME, não classificar byte órfão como exposição demonstrada (ACH-016). Download geral usa cache padrão; mídia agregada verifica sessão, posse, publicação e MIME antes de entregar (Publico_cliente L173–200). Não atribuir política no-store do portal a todo arquivo; revogar acesso futuro não apaga cópia já entregue.

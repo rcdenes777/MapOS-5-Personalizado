@@ -35,3 +35,7 @@ O schema atual de trifase_publico_links possui PK os_id mas não UNIQUE físico 
 Gerar/renovar/revogar, token expirado/inválido, recuperação de token conhecido, seleção com ID alheio preserva seleção anterior, alteração unitária idempotente e conflito, publicação retirada nega mídia, corrida revogação/resposta de orçamento, falha transacional. Testar verbos e permissões nos controllers, cache e armazenamento privado. Não alegar que a mitigação de token no path do agregado foi aplicada ao individual.
 
 Referências: [dicionário físico](banco/ORCAMENTOS_PORTAIS.md), [portal agregado](PORTAL_CLIENTE.md), [testes inventariados](INVENTARIO.md).
+
+### Complemento SEM-REV S02B — guarda compartilhada, credencial distinta
+
+Reabertos model L89–147 e L150–197: renovar preserva token, revogar preserva publicação, anexoPublicado exige ambos IDs e recusa tabela ausente, seleção inválida não substitui anterior. O agregado reutiliza a publicação por OS, não o token individual; revogar o link individual não equivale a despublicar a mídia no agregado. Confirmar ambos canais independentemente, sem afirmar revogação de sessão Mine ou apagar cópia já entregue.

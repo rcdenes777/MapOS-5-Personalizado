@@ -6,6 +6,14 @@
 ![issues](https://img.shields.io/github/issues/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
 ![contributors](https://img.shields.io/github/contributors/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
 
+## MapOS 5 Personalizado — documentação de engenharia
+
+A [documentação de engenharia do fork](docs/engenharia/README.md) está sendo reconstruída diretamente a partir do código de `v5-trifase`, com revisão e evidência por requisito. Consulte o índice para distinguir contratos verificados, inventário e lacunas; ainda não é uma homologação integral.
+
+As informações do MapOS oficial abaixo são referência ao projeto de origem. Não execute instaladores ou aplique releases oficiais sobre a instalação personalizada.
+
+---
+
 ### Contato: contato@mapos.com.br
 ### [Feedback](https://github.com/RamonSilva20/mapos/discussions) - Vote ou sugira melhorias
 

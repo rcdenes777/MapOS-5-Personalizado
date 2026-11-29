@@ -64,3 +64,7 @@ Não afirmar inexistência de teste equivalente fora dos arquivos examinados. QA
 | OPS-J05 — cron e serviço | Runner descartável com cron nativo e fake email, fixture pending/sending antigo, observar transição e efeito por janela de agendamento, impedir duplicidade e preservar auditoria; parar/reiniciar serviço, conferir recuperação e ausência de envio externo; repetir falha de rede fake. ACH-015. |
 
 Evidência de aceite: manifesto com hashes do backup e artefatos sanitizados, diff estrutural, snapshots de registros sintéticos e relações, resultado por etapa, falhas e exclusões, duração medida, restauração e testes de jornada. Separar RPO (quanto dado pode perder) e RTO (tempo de recuperar); metas dependem de decisão do proprietário. Estes cinco ensaios refinam as famílias existentes. Próximo recorte: relatórios/exportações, interface, desempenho e cobertura semântica restante.
+
+## Complemento QA-031 — teste de proteção de servidor parcial
+
+[InstaladorTest L148–161](../../tests/Unit/InstaladorTest.php#L148-L161) confere strings de install nos dois configs Nginx, mas não compara proteções gerais nem realiza HTTP. ACH-045 identifica template usado pelo Compose com regras faltantes. Preservar sentinela estrutural, acrescentar config gerada/carregada e testes HTTP de arquivos inofensivos privados e assets públicos, sem usar segredos reais. [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md).

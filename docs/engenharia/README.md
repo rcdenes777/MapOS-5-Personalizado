@@ -58,12 +58,14 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | QA-TRACE-SEC | [Rastreabilidade de segurança, identidade e portal](TESTES_SEGURANCA_PORTAL.md) | V-SRC: 30 vínculos focais, cinco observações QA e quatro refinamentos P0; execução pendente |
 | QA-TRACE-OPS | [Testes de instalação, backup e recuperação](TESTES_OPERACAO_RECUPERACAO.md) | V-SRC: 18 vínculos focais, cinco lacunas QA, cinco ensaios propostos e ACH-039/040 |
 | QA-TRACE-UI | [Testes de relatórios, interface e desempenho](TESTES_RELATORIOS_INTERFACE.md) | V-SRC: 28 vínculos focais, seis lacunas QA, cinco jornadas refinadas e ACH-041 |
-| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 44 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
+| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 45 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
 | UI-01 | [Manual operacional: navegação, cadastros e OS](MANUAL_OPERACIONAL_UI.md) | V-SRC/INV: 197 arquivos de views, perfis, sete telas e duas apresentações; capturas/execução pendentes |
 | UI-02 | [Manual de operações especializadas](MANUAL_OPERACOES_ESPECIALIZADAS.md) | V-SRC/INV: UI-008–040, seis cenários, ACH-043; execução pendente |
 | UI-03 | [Manual de estoque, administração e cliente](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) | V-SRC/INV: UI-041–073, sete cenários, ACH-044; execução pendente |
-| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 44 achados ABERTOS; 30 P0 e 14 P1, seis pacotes, nenhum patch autorizado |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e quatro questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| RNF-01 | [Requisitos não funcionais e dependências](REQUISITOS_NAO_FUNCIONAIS.md) | V-SRC: limites/locks/config; nove critérios propostos, metas e medições pendentes |
+| ADR-CAND | [Candidatos arquiteturais MapOS 7](DECISOES_ARQUITETURA_MAPOS7.md) | 14 propostas derivadas da fonte, não ADRs aprovados |
+| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 45 achados ABERTOS; 31 P0 e 14 P1, seis pacotes, nenhum patch autorizado |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e cinco questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -84,8 +86,8 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 503/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | [Navegação/cadastros/OS](MANUAL_OPERACIONAL_UI.md) e [operações especializadas](MANUAL_OPERACOES_ESPECIALIZADAS.md) e [estoque/administração/cliente](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) V-SRC; mensagens, capturas e validação pendentes |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
-| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 56 famílias; trace integral e execução pendentes |
-| Desempenho, acessibilidade, disponibilidade, ADR | Metas e validações pendentes |
+| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 57 famílias; trace integral e execução pendentes |
+| Desempenho, acessibilidade, disponibilidade, ADR | [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) V-SRC/propostas; [ADR-CAND](DECISOES_ARQUITETURA_MAPOS7.md) candidatos, metas e validações pendentes |
 
 ## 4. Regras de manutenção
 

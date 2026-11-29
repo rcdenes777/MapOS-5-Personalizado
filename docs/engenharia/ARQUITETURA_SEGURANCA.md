@@ -121,3 +121,7 @@ Versão de app declarada 5.2.2 não identifica customização; usar SHA de Git. 
 | RNF-MAN-01 | Manutenibilidade | código, testes e migrations pinados; regras rastreáveis ainda em elaboração |
 
 Nenhuma meta quantitativa sem requisito formal do proprietário ou evidência. Os IDs são identificadores de documentação, não novos requisitos já aprovados.
+
+### Complemento de configuração e qualidade
+
+[RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) registra limites declarados, dependências e metas candidatas. ACH-045: o Compose gera Nginx a partir do template que não contém todas as proteções do arquivo estático; confirmar configuração efetivamente carregada em lab, sem inferir exposição da produção. [ADR-CAND](DECISOES_ARQUITETURA_MAPOS7.md) contém propostas de destino, não decisões aprovadas.

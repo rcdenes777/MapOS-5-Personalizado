@@ -1,6 +1,6 @@
 # QA-PLAN — Melhorias e testes adicionais priorizados
 
-Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [44 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
+Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [45 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
 
 ## 1. Prioridades e níveis
 
@@ -8,7 +8,7 @@ P0 = primeira rodada de validação: dinheiro, perda de evidência, autorizaçã
 
 U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e constraints; H = HTTP real com autenticação; B = navegador real; F = fake externo/contrato; O = operação isolada. Combinar níveis somente onde o risco exige. Cada teste negativo precisa de fixture válida exceto uma condição, razão/código específico e controle positivo; verificar estado completo, não só exceção/status.
 
-## 2. Regressão dos 44 achados — uma família por achado
+## 2. Regressão dos 45 achados — uma família por achado
 
 | ID | Prioridade / nível | Fixture, operação e oráculo |
 |---|---|---|
@@ -62,6 +62,8 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 | ACH-044 | P0 H/B/F | Observação interna sintética em OS própria; Mine detalhe/impressão, links/API/email fake, controle público distinto e cliente alheio; definir política e comprovar projeção sem segredo. |
 
+| ACH-045 | P0 H/O | Gerar Nginx via Compose em lab; verificar config carregada, negar sentinelas privadas/execução e permitir asset público; paridade template/estático, sem dados reais. |
+
 ## 3. Testes transversais adicionais (não depender de haver ACH)
 
 | Família | Prioridade / nível | Oráculo e escopo |
@@ -92,13 +94,15 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 ## 5. Refinamento dos oráculos críticos
 
-[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 56 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
+[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 57 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
 
 [QA-TRACE-SEC](TESTES_SEGURANCA_PORTAL.md) detalha QA-015–019 e quatro refinamentos SEC-J01–04. Atualizar contrato de teste de mídia agregado e preflight descartável antes de rodar E2E; não atribuir PASS ao portal atual com roteiro antigo.
 
 [QA-TRACE-OPS](TESTES_OPERACAO_RECUPERACAO.md) detalha QA-020–024 e cinco ensaios OPS-J01–05, refinamentos de MIG-G01 e OPS-G01. ACH-039/040 acrescentam duas famílias de regressão específicas; não executar restore fora de ambiente descartável.
 
 [QA-TRACE-UI](TESTES_RELATORIOS_INTERFACE.md) detalha QA-025–030 e cinco refinamentos de REL-G01/UI-G01/PERF-G01, além da nova família ACH-041. Não alegar responsividade/acessibilidade por classes CSS ou correção do arquivo por download bem-sucedido; validar DOM e artefatos reais.
+
+[RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) propõe critérios mensuráveis sem aprovar metas. QA-031 em [operação](TESTES_OPERACAO_RECUPERACAO.md) complementa ACH-045; conferir webserver realmente carregado.
 
 ## 6. Sequência de trabalho recomendada
 
@@ -109,4 +113,4 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 5. Se correção autorizada posteriormente, reproduzir red→green e regressão adjacente, revisar diff e emitir aceite no nível comprovado. Não exigir teste que valida implementação privada em vez de comportamento estável.
 6. Transferir invariantes e cenários aprovados para MapOS 7; não copiar mecanicamente os 118 arquivos nem fazer a nova arquitetura reproduzir bugs legados. Casos de caracterização de divergência não são requisitos a preservar.
 
-Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 44 famílias ACH + 12 transversais propostas, não 56 testes implementados.
+Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 45 famílias ACH + 12 transversais propostas, não 57 testes implementados.

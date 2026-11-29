@@ -1,0 +1,91 @@
+# QA-PLAN — Melhorias e testes adicionais priorizados
+
+Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [38 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
+
+## 1. Prioridades e níveis
+
+P0 = primeira rodada de validação: dinheiro, perda de evidência, autorização e segurança, corrupção de histórico/estoque ou gate que pode dar falso verde. P1 = próxima rodada: consistência comercial/operacional, paridade, exportação e casos de borda. P2 = aprofundamento de usabilidade, desempenho e manutenção após fluxo crítico. Prioridade de teste não é gravidade confirmada do bug. Se a política estiver indefinida, criar primeiro caracterização e abrir decisão explícita, não cristalizar comportamento errado.
+
+U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e constraints; H = HTTP real com autenticação; B = navegador real; F = fake externo/contrato; O = operação isolada. Combinar níveis somente onde o risco exige. Cada teste negativo precisa de fixture válida exceto uma condição, razão/código específico e controle positivo; verificar estado completo, não só exceção/status.
+
+## 2. Regressão dos 38 achados — uma família por achado
+
+| ID | Prioridade / nível | Fixture, operação e oráculo |
+|---|---|---|
+| ACH-001 | P0 U/D/M | Serviço fracionário 0,5 e 1,5 com custo conhecido, registrar/retirar/cancelar; custo = quantidade×snapshot, sem truncar, preserva histórico. Reusar teste de retirada e CobrancaValorTest sem confundir custo/preço. |
+| ACH-002 | P0 H/M | Versão/chave válida, repetir mesma decisão por ator/canal autorizado e não autorizado, versão substituída/revogada; replay não concede acesso, nenhum evento/status extra. |
+| ACH-003 | P0 M/H | Duas conexões rotacionam mesmo refresh; barreira e falha entre etapas; uma família coerente, reuso conforme janela, nenhuma sessão órfã/duplo sucessor. |
+| ACH-004 | P0 H | Cadastro cliente sem senha explícita; validar política de convite/ativação aprovada, não usar documento como credencial previsível; controles web/API e reset. |
+| ACH-005 | P0 H/M | Grupo inativo/delegável/mais privilegiado, último admin e operador comum; mudanças autorizadas, grupo ativo e sessão revogada conforme política; não perder administração. |
+| ACH-006 | P0 M | Venda com baixa 2 de 10; mudar controle estoque on/off e cancelar, repetir inverso; saldo final deriva baixa efetiva, replay e falha não duplicam. |
+| ACH-007 | P0 M/H | Venda com lançamento/cobrança, editar item/desconto; bloquear ou coordenar alteração aprovada; total, recebível e cobrança conciliados, sem mutação parcial. |
+| ACH-008 | P0 F/M | Timeout após gateway aceitar, retry, duas requisições e falha DB; fake idempotente e referência externa, um débito/criação, estado de reconciliação. |
+| ACH-009 | P0 U/F | Capturar payload do adapter MercadoPago com valores em centavos abaixo/no/acima do limite e centavos ímpares; unidade correta sem perda. |
+| ACH-010 | P0 F/M | Webhook/consulta pago, repetido/fora de ordem, parcial/estornado, baixa contábil; validar política de conciliação, nunca inferir baixa nem duplicar receita. |
+| ACH-011 | P1 U/M | Parcelamento inválido e parcelas zero, soma de centavos, arredondamento e quantidade; rejeição sem linhas parciais, total igual obrigação. |
+| ACH-012 | P0 M/H | Duas trocas legítimas concorrentes com mesmo token reset, falha após consumo; uma aplicação, nenhuma reutilização, política de rollback clara. |
+| ACH-013 | P0 O/H | Token sintético em fila/backups/log, expiração, consumo, acesso/retention; nenhum segredo persistido além do contrato aprovado, não expor tokens nos artefatos. |
+| ACH-014 | P0 M/H | Tentativas simultâneas na mesma chave e escopo independente; contagem sem perda, bloqueio e Retry-After corretos, sucesso reseta conforme política. |
+| ACH-015 | P0 M/F | Dois workers disputam email pendente, falha após envio fake; reserva única, retry/reconciliação explícitos, não declarar entrega por fila. |
+| ACH-016 | P0 H/O | Upload/thumbnail/DB/unlink falham isoladamente; reconciliar arquivos e metadados, lote parcial explícito, retry seguro, evidência preservada. |
+| ACH-017 | P0 H/B | Sessão web de cliente e JWT antes de senha alterada/removida; revalidar conforme política, próprio/terceiro, logout e nova sessão positiva. |
+| ACH-018 | P1 M/H | Duas atualizações configurações com falha no meio; conjunto atômico ou erro parcial explícito, sem valores híbridos silenciosos. |
+| ACH-019 | P1 M | Receita 100 desconto20, rápido/custom mesma janela e fixture, incluir data/pagamento/tipo; total líquido equivalente quando mesma métrica, explicitar diferenças. |
+| ACH-020 | P1 M | Duas linhas SKU idênticas comercialmente com PKs distintas, 1×100 cada; relatório 200, controles com uma linha e produtos distintos. |
+| ACH-021 | P1 H | Exportar XLSX financeiro rápido/custom, ler workbook com parser independente; cabeçalhos E/F correspondem a tipo/valor e tipo de célula; não testar apenas download. |
+| ACH-022 | P1 M/H | SKU bruto200 líquido180; definir métrica rotulada e testar descontos por item/global, sem confundir bruto/líquido. |
+| ACH-023 | P0 H | Perfil vOs/vVenda sem vLancamento e com, relatórios SKU/OS e exports; aplicar política de projeção de preços autorizada e checar resposta. |
+| ACH-024 | P0 H/B | Mesmo catálogo/perfil em busca rápida/completa, sem/com vLancamento; campos iguais conforme política, grupos negados ausentes. |
+| ACH-025 | P1 H | Operador sem módulos, só estoque, completo; contagens e lista baixo estoque conforme política explícita, não acopladas a vOs sem razão. |
+| ACH-026 | P1 M/H | Serviço legado preço/quantidade zero ou null e catálogo alterado, descontos; agenda/lista/relatório/API/detalhe devem usar métrica definida, sem reprecificar snapshot. |
+| ACH-027 | P0 H/U | Venda140 e OS350 mesmo ID (própria/alheia), venda sem OS; decodificar QR sintético offline e comparar documento/valor, nenhum pagamento. |
+| ACH-028 | P1 M/H | Técnico ativo zero OS, inativo com menos histórico, ativo ocupado; atribuição elegível e desempate, erro controlado se nenhum elegível. |
+| ACH-029 | P1 M/H | CPF válido→CNPJ válido e inverso por web/API, manter demais campos; classificação consistente; rejeição inválida sem mutação. |
+| ACH-030 | P0 H | Access token válido, expiração administrativa natural/controlada de conta não admin, versão/família unchanged; web/API/login/refresh de acordo com política. |
+| ACH-031 | P0 M/H | OS legada faturada com lançamento, flags que permitem API, control_editos off; PUT cabeçalho não desfatura sem conciliar, comparar itens/web. |
+| ACH-032 | P0 M/H | Item100 com desconto geral10%, editar para200 sem versão; remover ou renegociar conforme política, nunca líquido antigo90 silencioso; testes de produto e serviço. |
+| ACH-033 | P0 M/H | Duas OS e conexões, inserir serviço/anotação com barreira; resposta identifica a própria PK, cadastro e conteúdo; comparar produto já usa insert_id. |
+| ACH-034 | P0 H/O | OS cancelada/fechada/aberta, anexo sintético próprio/alheio, flags pertinentes; guarda técnica coerente, negativa preserva arquivo e DB. |
+| ACH-035 | P1 U/M/H | Preço/estoque zero, negativo, decimal, inválido, limites; validação POST/PUT/web, schema strict, histórico de estoque e campo ignorado explicitamente. |
+| ACH-036 | P1 H | POST serviço nome/descrição comum/vazia, duplicados e concorrência; 201 retorna a PK inserida, não busca literal nem null. |
+| ACH-037 | P0 H | POST operador com senha sintética curta/8+, grupo ativo e demais campos válidos, comparar PUT/web; inválida não persiste, validação específica. |
+| ACH-038 | P0 M/H | DELETE usuário autorizado e descartável, falha controlada no delete da conta; resposta/auditoria não dizem sucesso, códigos 2FA preservados; controle sucesso. |
+
+## 3. Testes transversais adicionais (não depender de haver ACH)
+
+| Família | Prioridade / nível | Oráculo e escopo |
+|---|---|---|
+| ORC-G01 | P0 H/M/B | Publicar→negociar→responder→retirar/regularizar; dois clientes, canais público/agregado/autenticado/interno; token/versão/ator, replay, edição concorrente, aceite de conteúdo exato, mensagem enviada ≠ entregue, documento e hash preservados. Reusar lab e matriz existente. |
+| CAN-G01 | P0 M/H/B | Solicitar→conferir peças/serviços→acerto→confirmar, interrupção e retirada da solicitação; disputa com finalizar/faturar; razão, obrigação, entrega, status e auditoria consistentes; sem dupla devolução. |
+| FIN-G01 | P0 M/F/H | Formalizar, pagar parcial, quitar, estornar, creditar/devolver, retificar e conciliar legado; cada etapa soma inteira em centavos, histórico imutável, rollback, relatórios e portal coerentes. |
+| EST-G01 | P0 M/H | Dois atendimentos e venda disputam estoque insuficiente, mesma chave e payload divergente, ajuste de inventário e mudança de custo; saldo inicial + movimentos = saldo final, nunca estoque negativo sem política explícita. |
+| AUTH-G01 | P0 H/M | Matriz 223 regras/35 aliases inventariados (validar dispatch), autenticação ausente/errada, papel permitido/negado, recurso alheio, CSRF, verbo alternativo, _remap, privilégio alterado, último admin e 2FA. Negativa não altera DB nem vaza campos. |
+| POR-G01 | P0 H/B | Links individual/agregado/cliente autenticado, renovação/revogação/expiração, cookie e fragmento, duas sessões independentes, Range/media/privado, proxy e logs, no-referrer, cliente sem JS e browser móvel. Reusar scripts de transporte. |
+| RET-G01 | P0 M/H | Retorno de garantia, decisão vs execução separada, prazo origem, reembolso/troca concorrentes, identidade da unidade e cadeia original; evento único e valores/estoque coerentes. |
+| MIG-G01 | P0 M/O | Instalação limpa e upgrade de versão representativa em MySQL com FKs ON; comparar tabelas/colunas/índices/FKs/constraints ao snapshot esperado, migrations interrompidas e repetidas, 503 de schema, sem inventar paridade de dados. |
+| OPS-G01 | P0 O | Backup SQL + storage, restaurar em ambiente novo e verificar checksum/arquivos, login, jornada mínima e consistência de vínculos; RPO/RTO medidos, metas a aprovar. Sem credenciais reais. |
+| UI-G01 | P1 B | Perfis técnico/balcão/financeiro/cliente, desktop e 390px, teclado/foco/leitores quando possível, mensagens, listas/agenda, anexos, duplo clique e falha de rede. Screenshot é evidência visual, não oráculo de dinheiro. |
+| REL-G01 | P1 M/H | Uma mesma fixture com descontos e recebimentos alimenta tela, PDF/XLSX, resumo e API; usar parser independente, datas/fronteiras e campos protegidos. |
+| PERF-G01 | P2 M/H | Volume sintético pequeno e ampliado, paginação, buscas, filas e relatório; p50/p95, queries, memória e tamanho de resposta; estabelecer baseline antes de metas de SLA. |
+
+## 4. Melhorias na infraestrutura de teste e gates
+
+- **QA-001:** ativar npm run test:js em job separado após npm ci. Não aceitar build como teste JS.
+- **QA-002:** adicionar gates MySQL e HTTP/e2e nos PRs que alteram domínio/segurança; suíte completa no release e execução agendada conforme custo. Reusar harness orçamento e lab já existentes, não criar subsistema paralelo. Confirmar imagens/versões pinadas e runner disponível; se não houver, BLOCKED e release não homologado.
+- **QA-003:** financeiro MySQL requer guardas CLI/DB/ambiente descartável e novo recorte com FKs ON. Manter fixture parcial só quando propósito isolado for declarado; usar schema derivado de migrations para testes de integridade, sem dump de dados reais.
+- **QA-004:** generalizar barreira observável de lock do harness orçamento para os demais domínios, IDs de conexão, timeout e coleta de estado; corrida sem sobreposição comprovada continua teste de resultado, não prova de concorrência.
+- **QA-005:** priorizar substituir falso conforto de asserts textuais por oráculos comportamentais complementares. Para autorização, testar sucesso autorizado e negação com apenas uma condição inválida; assert código/razão e estado. Para cálculos, comparar resultado independente em centavos, não chamar a mesma função do SUT como expectativa.
+- **QA-006:** isolar relógio, flags e dados; restaurar env em finally, não depender de ordem de execução. Rodar flags off/on e combinações de histórico por risco; usar data providers sem explosão cartesiana. Rodar subset com seed/ordem alternativa.
+- **QA-007 proposto:** testes de mutação focais, sem introduzir framework obrigatório: em checkout descartável, retirar guardas ou trocar operação aritmética para provar que os testes relevantes falham; descartar mutante e confirmar baseline. Uma mutação por vez, nunca publicar código mutante em produção.
+- **QA-008 proposto:** recibos de execução com SHA código, lockfiles, engine/versão, schema, flags sanitizadas, comando, exit code, casos/asserts, PASS/FAIL/SKIP/BLOCKED, tempo, hashes e cleanup. Falta de caso esperado, placeholder, skip crítico ou runner abortado não é PASS. Usar runner orçamento L64 como exemplo de verificação conjunta de código e resumo.
+
+## 5. Sequência de trabalho recomendada
+
+1. Sem alterar aplicação: auditar inventário por requisito; rodar suítes existentes em lab autorizado e pinado; capturar baseline real e motivos de falha.
+2. Melhorar gates QA-001–006 e segurança dos harnesses antes de novos testes destrutivos; revisão independente de oráculos P0.
+3. Reproduzir famílias P0 dos ACH, com testes inicialmente falhando quando defeito confirmado; registrar divergência de política sem escolher regra material sozinho. Não corrigir produção por esta documentação.
+4. Rodar jornadas cruzadas P0 e cobertura de migração/restore; depois P1 e P2. Paralelizar somente laboratórios isolados que não compartilham banco/portas/fixtures.
+5. Se correção autorizada posteriormente, reproduzir red→green e regressão adjacente, revisar diff e emitir aceite no nível comprovado. Não exigir teste que valida implementação privada em vez de comportamento estável.
+6. Transferir invariantes e cenários aprovados para MapOS 7; não copiar mecanicamente os 118 arquivos nem fazer a nova arquitetura reproduzir bugs legados. Casos de caracterização de divergência não são requisitos a preservar.
+
+Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 38 famílias ACH + 12 transversais propostas, não 50 testes implementados.

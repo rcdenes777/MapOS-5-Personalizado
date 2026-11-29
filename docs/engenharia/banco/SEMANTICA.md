@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 4)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 5)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -772,9 +772,144 @@ Fontes complementares nos contratos vinculados; campos sem evidência suficiente
 | `clientes_id` | Cliente associado à cobrança no momento de emissão. |
 
 
+## Quinto recorte — infraestrutura, segurança e administração
+
+Referências complementares nos contratos dos módulos; campos de framework e legado não comprovados permanecem PENDENTE e não entram na contagem.
+
+## api_rate_limit (3 campos)
+
+[Contrato do módulo](../AUTENTICACAO_SESSOES.md) · [Fonte de implementação](../../../application/libraries/REST_Controller.php#L450-L477)
+
+| Campo | Semântica observada |
+|---|---|
+| `chave` | HMAC-SHA256 do IP percebido, usando encryption_key. |
+| `janela` | Janela fixa em minutos desde epoch, intdiv(time(),60). |
+| `total` | Contador de requisições da chave naquela janela; incremento SQL e limite por configuração. |
+
+## ci_sessions (4 campos)
+
+[Contrato do módulo](../AUTENTICACAO_SESSOES.md) · [Fonte de implementação](../../../application/config/config.php#L404-L412)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade da sessão persistida; backup exclui tabela por conter identificadores de sessão (Mapos::backup). |
+| `ip_address` | PENDENTE: driver database do framework; confirmar regra de escrita e uso em validação no pacote instalado. |
+| `timestamp` | PENDENTE: coluna temporal do driver; confirmar atualização e coleta de expiradas no pacote instalado. |
+| `data` | PENDENTE: payload BLOB de sessão do driver; formato e serialização dependem do framework, ainda não auditados. |
+
+## configuracoes (3 campos)
+
+[Contrato do módulo](../ADMINISTRACAO_OPERACOES.md) · [Fonte de implementação](../../../application/models/Mapos_model.php#L523-L545)
+
+| Campo | Semântica observada |
+|---|---|
+| `idConfig` | Identidade da linha de configuração. |
+| `config` | Nome da chave de configuração persistida, utilizado para leitura e upsert. |
+| `valor` | Valor textual da chave; interpretação por consumidor (bool, JSON, número ou texto). Não confundir com segredos env. |
+
+## documentos (10 campos)
+
+[Contrato do módulo](../ARQUIVOS_ARMAZENAMENTO.md) · [Fonte de implementação](../../../application/controllers/Arquivos.php#L100-L149)
+
+| Campo | Semântica observada |
+|---|---|
+| `idDocumentos` | Identidade do documento geral. |
+| `documento` | Nome de exibição do documento informado no formulário. |
+| `descricao` | Descrição informada do documento. |
+| `file` | Nome do arquivo gravado pelo upload. |
+| `path` | Caminho relativo à raiz privada incluindo arquivo, no escritor atual; legado pode usar absoluto permitido. |
+| `url` | Campo legado de URL; escritor atual grava vazio. |
+| `cadastro` | Data informada de cadastro, default hoje quando vazia. |
+| `categoria` | PENDENTE: campo não preenchido pelo formulário atual lido; verificar leitores e escritores legados. |
+| `tipo` | Extensão do arquivo gravado, derivada do upload. |
+| `tamanho` | Tamanho retornado por CI_Upload::data (file_size); unidade KB conforme contrato da biblioteca, precisão ainda a confirmar no runtime. |
+
+## email_queue (8 campos)
+
+[Contrato do módulo](../ADMINISTRACAO_OPERACOES.md) · [Fonte de implementação](../../../application/libraries/MY_Email.php#L85-L107)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identificador da mensagem local. |
+| `to` | Destinatários separados por vírgula e espaço. |
+| `cc` | Destinatários em cópia, separados por vírgula e espaço. |
+| `bcc` | Destinatários em cópia oculta, separados por vírgula e espaço. |
+| `message` | Corpo da mensagem persistido; pode incluir credencial temporária de recuperação de senha. |
+| `status` | Estado pending/sending/sent/failed; retry devolve falhas/expirados para pending. |
+| `date` | Instante de gravação ou última atualização de estado pelo worker; não é criação imutável. |
+| `headers` | Headers de email codificados em JSON no escritor atual; leitor aceita formato legado. |
+
+## emitente (13 campos)
+
+[Contrato do módulo](../ADMINISTRACAO_OPERACOES.md) · [Fonte de implementação](../../../application/helpers/configuracoes_helper.php#L351-L393)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do cadastro de emitente selecionado pelo model. |
+| `nome` | Razão social/nome do emitente. |
+| `cnpj` | CPF ou CNPJ do emitente validado no formulário. |
+| `ie` | Inscrição estadual opcional. |
+| `rua` | Logradouro do emitente. |
+| `numero` | Número do endereço. |
+| `bairro` | Bairro. |
+| `cidade` | Município. |
+| `uf` | UF validada em maiúsculas, vem do campo estado. |
+| `telefone` | Telefone do emitente. |
+| `email` | Email validado do emitente, usado em comunicações. |
+| `url_logo` | URL pública do logo, atualizada na troca de imagem; vazio quando novo sem logo. |
+| `cep` | CEP informado. |
+
+## login_attempts (7 campos)
+
+[Contrato do módulo](../AUTENTICACAO_SESSOES.md) · [Fonte de implementação](../../../application/libraries/Limite_login.php#L134-L195)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do contador persistido. |
+| `escopo` | usuario/cliente/confirmacao/reset, distingue fronteira de autenticação. |
+| `tipo` | email ou ip. |
+| `chave` | HMAC-SHA256 de tipo e valor normalizado; fallback SHA256 simples sem segredo configurado. |
+| `falhas` | Contagem de falhas na janela de inatividade ou bloqueio vigente. |
+| `bloqueado_ate` | Instante até o qual bloqueio vale; NULL sem bloqueio. |
+| `ultima_falha` | Instante da falha mais recente, usado para janela e limpeza. |
+
+## logs (6 campos)
+
+[Contrato do módulo](../ADMINISTRACAO_OPERACOES.md) · [Fonte de implementação](../../../application/models/Audit_model.php#L31-L90)
+
+| Campo | Semântica observada |
+|---|---|
+| `idLogs` | Identidade do evento de auditoria geral, ordem descendente na listagem. |
+| `usuario` | Nome textual do autor ou Sistema, não ID de identidade referencial. |
+| `tarefa` | Descrição textual da ação auditada. |
+| `data` | Data da ação registrada, usada em filtros e limpeza >30 dias. |
+| `hora` | Horário da ação registrado. |
+| `ip` | Endereço IP percebido pela aplicação; pode constituir dado pessoal. |
+
+## migrations (1 campos)
+
+[Contrato do módulo](../ADMINISTRACAO_OPERACOES.md) · [Fonte de implementação](../../../application/config/migration.php)
+
+| Campo | Semântica observada |
+|---|---|
+| `version` | Versão corrente do esquema controlada pelo mecanismo de migrations, não histórico individual de todas as migrations executadas; snapshot DOC-DB-01 registrou 20261128020000. |
+
+## resets_de_senha (5 campos)
+
+[Contrato do módulo](../AUTENTICACAO_SESSOES.md) · [Fonte de implementação](../../../application/controllers/Mine.php#L191-L214)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade da solicitação de recuperação. |
+| `email` | Email do cliente a que a recuperação está associada; referência lógica por email, não ID imutável. |
+| `token` | Hash do token no formato atual; registros legados invalidados pela migration podem conservar conteúdo antigo; não confundir com corpo original do email. |
+| `data_expiracao` | Instante final de validade, emissão atual +3600s. |
+| `token_utilizado` | Indicador de uso ou invalidação; 0 pendente, 1 utilizado/inativado. |
+
+
 ## Cobertura e pendências
 
-**438/574 campos com semântica observada; 39/63 tabelas com todos os campos descritos, 5 tabelas parcialmente descritas e 19 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
+**494/574 campos com semântica observada; 47/63 tabelas com todos os campos descritos, 7 tabelas parcialmente descritas e 9 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
 
 | Tabela parcialmente descrita | Campos ainda pendentes |
 |---|---|
@@ -783,27 +918,19 @@ Fontes complementares nos contratos vinculados; campos sem evidência suficiente
 | `clientes` | `sexo` |
 | `lancamentos` | `anexo`, `categorias_id`, `contas_id`, `os_id` |
 | `cobrancas` | `conditional_discount_date`, `created_at`, `custom_id`, `request_delivery_address` |
+| `ci_sessions` | `ip_address`, `timestamp`, `data` |
+| `documentos` | `categoria` |
 
 | Tabela ainda não consolidada semanticamente | Campos |
 |---|---:|
-| `api_rate_limit` | 3 |
 | `categorias` | 5 |
-| `ci_sessions` | 4 |
-| `configuracoes` | 3 |
 | `contas` | 8 |
-| `documentos` | 10 |
-| `email_queue` | 8 |
-| `emitente` | 13 |
 | `equipamentos` | 12 |
 | `equipamentos_os` | 6 |
-| `login_attempts` | 7 |
-| `logs` | 6 |
 | `marcas` | 4 |
-| `migrations` | 1 |
 | `os_financeiro` | 5 |
 | `os_recebimentos` | 12 |
 | `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
-| `resets_de_senha` | 5 |
 
-Próximo recorte: infraestrutura, arquivos, emitente, equipamentos nativos, contas/categorias e entidades legadas; confirmar consumidores alternativos e campos pendentes sem inferir significado somente pelo nome. Ver [achados](../ACHADOS_REVISAO.md).
+Próximo recorte: equipamentos nativos, contas/categorias, entidades legadas, leitores/escritores alternativos e driver de sessão do framework. Não inferir uso efetivo apenas a partir do schema. Ver [achados](../ACHADOS_REVISAO.md).

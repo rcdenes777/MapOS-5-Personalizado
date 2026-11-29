@@ -101,9 +101,9 @@ $textos = $campos([
     // decisão da sessão do cliente. O link individual e o nome do formulário
     // não entram nesta tela.
     $orcamentoVersao = $orcamentoPublicado ?? null;
-    $orcamentoRetratoAtual = $orcamentoRetrato ?? null;
-    $orcamentoDecisaoAtual = $orcamentoDecisao ?? null;
-    ?>
+$orcamentoRetratoAtual = $orcamentoRetrato ?? null;
+$orcamentoDecisaoAtual = $orcamentoDecisao ?? null;
+?>
     <section id="orcamento" class="<?= e($caixa) ?>" aria-labelledby="secao-orcamento">
         <h2 id="secao-orcamento" class="text-heading-sm text-text">Orçamento publicado</h2>
         <?php if ($orcamentoVersao === null || ! is_array($orcamentoRetratoAtual)) { ?>

@@ -100,9 +100,13 @@ if ($modo === 'create') {
     // OS já entregue: o cliente só consulta.
     $osEntregue = $novaOs('OS sintética já entregue', 'Orçamento');
     $versaoEntregue = $publicar($osEntregue, $apresentacao);
-    $ci->entrega_portal_lab->registrar($osEntregue, ['recebedor' => 'Pessoa sintética', 'itens' => 'Equipamento sintético',
+    $ci->entrega_portal_lab->registrar(
+        $osEntregue,
+        ['recebedor' => 'Pessoa sintética', 'itens' => 'Equipamento sintético',
         'observacoes' => '', 'terceiro' => '0', 'confirmou_condicoes' => '1', 'entregue_em' => date('Y-m-d')],
-        $idUsuario, bin2hex(random_bytes(16)));
+        $idUsuario,
+        bin2hex(random_bytes(16))
+    );
 
     // OS de outro cliente, para a recusa de dono (não precisa de publicação).
     $osOutroCliente = (int) ($ci->db->select('idOs')->where('clientes_id !=', $idCliente)->order_by('idOs')->get('os', 1)->row()->idOs ?? 0);

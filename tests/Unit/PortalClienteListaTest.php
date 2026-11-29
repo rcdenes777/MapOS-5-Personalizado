@@ -39,7 +39,10 @@ final class PortalClienteListaTest extends MaposTestCase
     {
         $view = new class() {
             public object $load;
-            public function __construct() { $this->load = $this; }
+            public function __construct()
+            {
+                $this->load = $this;
+            }
             public function view(string $nome, array $dados = []): void
             {
                 extract($dados);

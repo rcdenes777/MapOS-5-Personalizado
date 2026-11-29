@@ -4,10 +4,16 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 if (! function_exists('site_url')) {
-    function site_url($uri = '') { return 'http://mapos.test/index.php/' . ltrim((string) $uri, '/'); }
+    function site_url($uri = '')
+    {
+        return 'http://mapos.test/index.php/' . ltrim((string) $uri, '/');
+    }
 }
 if (! function_exists('base_url')) {
-    function base_url($uri = '') { return 'http://mapos.test/' . ltrim((string) $uri, '/'); }
+    function base_url($uri = '')
+    {
+        return 'http://mapos.test/' . ltrim((string) $uri, '/');
+    }
 }
 
 final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
@@ -25,25 +31,51 @@ final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
             public $load;
             public $os_model;
             public $anexos_cliente;
-            public function __construct() {}
+            public function __construct()
+            {
+            }
         };
         $mine->session = new class() {
             public bool $logged = true;
-            public function userdata($key) { return $key === 'conectado' ? $this->logged : 1; }
+            public function userdata($key)
+            {
+                return $key === 'conectado' ? $this->logged : 1;
+            }
         };
         $mine->db = new class() {
-            public function where($key, $value) { return $this; }
-            public function get($table, $limit) { return $this; }
-            public function row() { return (object) ['idAnexos' => 8, 'os_id' => 10]; }
+            public function where($key, $value)
+            {
+                return $this;
+            }
+            public function get($table, $limit)
+            {
+                return $this;
+            }
+            public function row()
+            {
+                return (object) ['idAnexos' => 8, 'os_id' => 10];
+            }
         };
-        $mine->load = new class() { public function model(...$args) {} public function helper(...$args) {} };
+        $mine->load = new class() {
+            public function model(...$args)
+            {
+            } public function helper(...$args)
+            {
+            }
+        };
         $mine->os_model = new class() {
             public int $customer = 2;
-            public function getById($id) { return (object) ['idClientes' => $this->customer]; }
+            public function getById($id)
+            {
+                return (object) ['idClientes' => $this->customer];
+            }
         };
         $mine->anexos_cliente = new class() {
             public bool $published = false;
-            public function anexoPublicado($os, $id) { return $this->published ? (object) ['idAnexos' => $id, 'os_id' => $os] : null; }
+            public function anexoPublicado($os, $id)
+            {
+                return $this->published ? (object) ['idAnexos' => $id, 'os_id' => $os] : null;
+            }
         };
         foreach (['wrong-customer', 'unpublished'] as $case) {
             $mine->os_model->customer = $case === 'wrong-customer' ? 2 : 1;
@@ -66,7 +98,10 @@ final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
         try {
             $view = new class() {
                 public object $load;
-                public function __construct() { $this->load = $this; }
+                public function __construct()
+                {
+                    $this->load = $this;
+                }
                 public function view(string $nome, array $dados = []): void
                 {
                     extract($dados);
@@ -98,7 +133,10 @@ final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
         try {
             $view = new class() {
                 public object $load;
-                public function __construct() { $this->load = $this; }
+                public function __construct()
+                {
+                    $this->load = $this;
+                }
                 public function view(string $nome, array $dados = []): void
                 {
                     extract($dados);
@@ -131,7 +169,10 @@ final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
         try {
             $view = new class() {
                 public object $load;
-                public function __construct() { $this->load = $this; }
+                public function __construct()
+                {
+                    $this->load = $this;
+                }
                 public function view(string $nome, array $dados = []): void
                 {
                     extract($dados);

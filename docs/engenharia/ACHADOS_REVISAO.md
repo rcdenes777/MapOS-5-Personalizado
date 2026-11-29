@@ -13,6 +13,8 @@ Cadeia de evidência:
 4. [resumoOs L165–175](../../application/models/Trifase_estoque_model.php#L156-L182) multiplica custo em centavos por (int) quantidade atual, e devolve quantidade truncada na linha.
 5. [TrifaseEstoqueTest](../../tests/Unit/TrifaseEstoqueTest.php#L16-L28) fixture serviço quantidade INTEGER=1; [teste de snapshot](../../tests/Unit/TrifaseEstoqueTest.php#L92-L100) usa essa quantidade, portanto não cobre frações.
 
+6. [CobrancaValorTest::testServicoComQuantidadeFracionadaCobraOTotalDaOs](../../tests/Unit/CobrancaValorTest.php#L104-L109) contém assert real de 1,5 × R$ 150 = R$ 225, com mensagem sobre erro de cobrança antigo. Confirma intenção funcional de aceitar frações; não comprova regra de custo nem execução atual.
+
 Com custo unitário de 8000 centavos:
 | Quantidade | Resultado matemático esperado se custo por unidade | Resultado derivado da expressão atual | Diferença |
 |---:|---:|---:|---:|
@@ -40,6 +42,53 @@ Reprodução pedida para futura missão: em lab MySQL isolado, criar serviço si
 ## ACH-005 — Desativação de grupo versus delegabilidade
 
 **Prioridade alta para revisão de autorização administrativa.** [Permissoes::editar L47–60](../../application/controllers/Permissoes.php#L47-L60) recusa grupo com permissões acima do operador. [formulario L83–98](../../application/controllers/Permissoes.php#L83-L98) protege grupo atual/Administrador e verifica delegação. Já [desativar L133–155](../../application/controllers/Permissoes.php#L133-L155) recusa grupo atual/ID 1, mas não chama podeDelegar; [permissions_map](../../application/config/permissions_map.php#L250-L256) exige cPermissao. Divergência estática verificada; ainda não testada de ponta a ponta. Em lab, operador limitado com cPermissao e grupo não administrador superior devem ser avaliados em edição e desativação, confirmando guardas globais e ausência de alteração no banco quando não autorizado. Não confundir desativar grupo com ganhar suas permissões; impacto provável é disponibilidade de acesso. Confirmar política desejada antes de corrigir.
+
+
+## ACH-006 — Estoque de venda condicionado à configuração atual, não à baixa histórica
+
+**Prioridade alta — inconsistência condicional derivada da lógica; exposição real e transição de configuração ainda não verificadas.**
+
+[Vendas::movimentarEstoque](../../application/controllers/Vendas.php#L267-L277) consulta control_estoque atual. [adicionarProduto](../../application/controllers/Vendas.php#L631-L645) baixa quando ligado, [excluirProduto](../../application/controllers/Vendas.php#L748-L757) devolve quando ligado; cancelamento/reabertura [L223–241](../../application/controllers/Vendas.php#L223-L241) segue regra semelhante. [Produtos_model::updateEstoque](../../application/models/Produtos_model.php#L156-L196) usa razão de baixa quando há linha_os, mas a venda passa apenas tipo, origem e motivo. Não há identidade da linha de venda na tabela trifase_estoque_eventos.
+
+Cenários sintéticos, saldo inicial 10:
+| Inclusão de 2 | Cancelamento/retirada | Saldo derivado após inclusão | Saldo derivado final | Saldo sem movimento líquido |
+|---|---|---:|---:|---:|
+| controle ligado | ligado | 8 | 10 | 10 |
+| desligado | ligado | 10 | 12 | 10 |
+| ligado | desligado | 8 | 8 | 10 |
+
+As duas últimas linhas mostram desequilíbrio se a mudança de configuração for permitida sem conciliação correspondente. Não demonstram que a configuração efetiva mudou ou que existe divergência real. [Teste de remoção](../../tests/Unit/VendasTelaTest.php#L474-L503) usa chamada simulada e configuração fixa, não a sequência com mudança.
+
+Oráculo: lab MySQL, verificar se alteração de configuração é bloqueada/conciliada, inclusão, remoção, cancelamento, reabertura e exclusão, por linha com controle inicialmente ligado/desligado. Verificar saldo, razão e rollback; nunca alterar flag em produção para testar. Para MapOS 7, preferir identidade de movimento por linha e reversão da baixa comprovada, não de intenção inferida pelo status.
+
+## ACH-007 — Venda, lançamento e cobrança podem divergir após alteração comercial
+
+**Prioridade alta — comportamento estático comprovado, alcance condicionado à configuração/estado e política comercial.** [Vendas_model::isEditable](../../application/models/Vendas_model.php#L129-L137) permite Faturado/Cancelado/faturado=1 quando control_edit_vendas='1'. [Vendas::faturar](../../application/controllers/Vendas.php#L859-L893) captura total e cliente em receita e vincula venda. [salvarVenda](../../application/controllers/Vendas.php#L223-L247), [descontoProduto](../../application/controllers/Vendas.php#L661-L711) e [adicionarDesconto](../../application/controllers/Vendas.php#L790-L820) alteram venda/itens/desconto sem atualização equivalente do lançamento ou da cobrança nesses métodos. Cobrança existente também não aparece como bloqueio em vendaParaAlterar. O financeiro nativo permite editar lançamento não gerido e, ao excluir fatura, força venda/OS a Finalizado.
+
+Exemplo: venda faturada em R$ 300,00, desconto posterior autorizado de R$ 30,00. O total vivo passa a R$ 270,00, enquanto a receita capturada pode continuar R$ 300,00. Se houver cobrança externa ela pode manter o valor original. Não inferir prejuízo real nem pressupor que documentos históricos devam ser reescritos: a política pode exigir bloqueio ou ajuste explícito com histórico. Verificar também troca de cliente e alteração de status, inclusive status Faturado selecionado manualmente com faturado=0. Testar fixtures em lab com flag ligada/desligada e cobrança fake. Garantir que identidade do credor, obrigação, recibos, saldo e estoque não divergem silenciosamente. Nenhuma correção automática.
+
+## ACH-008 — Fronteira não atômica de cobrança externa
+
+**Prioridade alta se gateways estiverem em uso.** [Cobrancas::adicionar](../../application/controllers/Cobrancas.php#L54-L84) consulta existência e depois chama gateway. [Asaas](../../application/libraries/Gateways/Asaas.php#L199-L239) e [MercadoPago](../../application/libraries/Gateways/MercadoPago.php#L209-L265) criam remotamente antes de INSERT local. O schema não possui UNIQUE de charge_id nem os_id/vendas_id em cobrancas. Não foi localizada uma reserva local/garantia de idempotência por operação nesses caminhos. Uma falha entre criação e persistência pode deixar cobrança remota sem registro; duas requisições podem observar ausência ao mesmo tempo. Provedor/SDK podem ter proteções adicionais não verificadas; não afirmar duplicação comprovada.
+
+Teste somente com stub de gateway, injetar falha local depois de sucesso remoto, timeout ambíguo, duas requisições simultâneas, recuperação/reconciliação por referência e retry. Verificar uma operação lógica, sem nova cobrança indevida. Não contatar gateways reais. MapOS 7: intenção persistida e chave idempotente estável, resultado remoto conciliável, histórico e recuperação explícitos.
+
+## ACH-009 — Conversão de unidade de moeda na captura MercadoPago
+
+**Prioridade alta para revisão se o ramo for alcançável; erro dimensional condicional identificado.** [MercadoPago::gerarCobrancaBoleto](../../application/libraries/Gateways/MercadoPago.php#L241-L251) armazena total em centavos; [CobrancaValorTest](../../tests/Unit/CobrancaValorTest.php#L181-L205) verifica getMoneyAsCents. [confirmarPagamento](../../application/libraries/Gateways/MercadoPago.php#L145-L175) divide por 100 apenas quando total>1000 no ramo authorized. Se captura espera reais, 500c vira 500 em vez de 5,00, 1000c vira 1000 em vez de 10,00, e 1001c vira 10,01. O salto de unidade é incompatível com um contrato fixo de centavos. O ramo de boleto bolbradesco/aprovado retorna antes de capture; geração atual cria boleto e link não suportado. Portanto alcance normal da captura e contrato exato do SDK ainda não comprovados. Não afirmar cobrança indevida em produção.
+
+Teste de contrato com SDK instalado e fake: confirmar unidade do argumento capture e valores de limite, estados/forma de pagamento, erros e ausência de efeito remoto; se ramo não alcançável no produto, decidir remover código morto ou implementar contrato explícito, não alterar unidade sem confirmar legado.
+
+## ACH-010 — Pagamento externo e baixa contábil são registros separados
+
+**Limitação confirmada nos métodos lidos; prioridade conforme uso e requisito.** [Asaas::atualizarDados](../../application/libraries/Gateways/Asaas.php#L115-L135) e [GerencianetSdk::atualizarDados](../../application/libraries/Gateways/GerencianetSdk.php#L108-L128) têm TODO explícito para baixar lançamento quando pago. [MercadoPago::atualizarDados](../../application/libraries/Gateways/MercadoPago.php#L93-L116) atualiza só status e não verifica retorno de edit. A interface pode mostrar Paga sem que a receita vinculada esteja baixada. Não concluir que não exista procedimento manual ou outro consumidor fora dos trechos. Verificar todos callbacks, conciliação e documentação de uso; reproduzir no lab com fake, inclusive erro de persistência. Para MapOS 7 exigir decisão explícita sobre automação e idempotência, não simplesmente converter status externo em pagamento.
+
+## ACH-011 — Validação desigual de entrada parcelada e parcelas de valor zero
+
+**Prioridade média — casos de borda derivados de funções puras, não executados nesta revisão.** [financeiroLancamentoDoFormulario](../../application/helpers/financeiro_helper.php#L256-L272) exige forma e data compatível com control_baixa quando baixado. [financeiroParcelamentoDoFormulario](../../application/helpers/financeiro_helper.php#L307-L350) exige parcela em aberto, entrada menor que líquido e data válida, mas não recebe contexto de controle de baixa nem exige forma na entrada. [financeiroLinhasDoParcelamento](../../application/helpers/financeiro_helper.php#L375-L411) gera entrada baixada=1 usando a forma opcional do lançamento original. Teste existente [L184–199](../../tests/Unit/FinanceiroLancamentoTest.php#L184-L199) verifica baixa comum; [L221–259](../../tests/Unit/FinanceiroLancamentoTest.php#L221-L259) cobre entrada/parcelas, mas não cruza as duas políticas.
+
+Também não há teste de líquido restante >= número de parcelas no helper: se restam 2 centavos e há 3 parcelas, divisão produz 1,1,0 centavos; cria parcela zero embora lançamento comum exija valor positivo. Validar via formulário real, controle de baixa ligado e desligado, entrada com data divergente e forma vazia, parcelas com resíduo pequeno; conferir persistência e relatórios. Definir política de entrada histórica e mínimo de parcela antes de corrigir.
+
 
 ## Critérios de encerramento
 

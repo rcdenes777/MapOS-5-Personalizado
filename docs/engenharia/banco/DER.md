@@ -511,4 +511,6 @@ erDiagram
 | trifase_garantia_reembolsos.origem_id | os.idOs | [Trifase_garantia_model::reembolsar](../../../application/models/Trifase_garantia_model.php#L136-L171) | Raiz da obrigação, sem FK |
 | api_refresh_tokens.usuario_id | usuarios.idUsuarios | [Refresh_token::emitir](../../../application/libraries/Refresh_token.php#L64-L85), [UsuariosController::refresh_post](../../../application/controllers/api/v1/UsuariosController.php#L369-L405) | Operador associado à sessão, revalidação no refresh; sem FK |
 
+| lancamentos.vendas_id | vendas.idVendas | [vendaFaturaDoFormulario](../../../application/helpers/vendas_helper.php#L188-L195), [Vendas_model::getById](../../../application/models/Vendas_model.php#L110-L120) | Vínculo lógico reverso; vendas.lancamentos_id possui FK física, mas lancamentos.vendas_id não |
+
 A lista lógica é parcial, deliberadamente limitada a fontes examinadas. A ausência de FK não comprova defeito nem autoriza uma migration. Auditar criação, exclusão e limpeza de dependências antes de propor restrições novas. [Dicionário completo](README.md).

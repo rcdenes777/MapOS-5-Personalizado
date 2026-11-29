@@ -38,7 +38,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | MOD-EST | [Estoque e custos](ESTOQUE_CUSTOS.md) | V-SRC: razão por linha, saldo, movimentos, snapshots e correções |
 | MOD-RET / GAR | [Retornos e garantia](RETORNOS_GARANTIA.md) | V-SRC: cadeia de retorno, avaliação, troca, devolução e custo |
 | API-V1 | [API v1 e autenticação](API_V1.md) | V-SRC/INV: 10 controllers, 47 handlers, 35 aliases e contratos de autenticação; payloads restantes não homologados |
-| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 498 de 574 campos, 49 tabelas completas e 5 parciais nos caminhos examinados |
+| DAT-SEM-01 | [Dicionário semântico](banco/SEMANTICA.md) | V-SRC: 503 de 574 campos, 49 tabelas completas e 10 parciais nos caminhos examinados |
 | MOD-CLI / USR / PER | [Clientes, usuários e permissões](CLIENTES_USUARIOS_PERMISSOES.md) | V-SRC: cadastros, delegação, exclusão protegida, sessões e persistência 2FA |
 | MOD-ITE | [Itens e catálogo](ITENS_CATALOGO.md) | V-SRC: preços, estoque, quantidades, descontos e custos |
 | MOD-VEN | [Vendas](VENDAS.md) | V-SRC: itens, desconto, estoque, faturamento e vínculos; cenários críticos registrados |
@@ -48,7 +48,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | SEC-AUTH | [Autenticação e sessões](AUTENTICACAO_SESSOES.md) | V-SRC: login, revogação, limite, 2FA e recuperação; concorrência pendente |
 | MOD-ADM | [Administração e operações](ADMINISTRACAO_OPERACOES.md) | V-SRC: configuração, emitente, backup, migrations, fila e auditoria |
 | MOD-REL | [Relatórios, exportações e critérios de cálculo](RELATORIOS.md) | V-SRC: oito famílias, permissões, fórmulas, exportação e asserts examinados; execução pendente |
-| DAT-LEG | [Entidades nativas/legadas](ENTIDADES_LEGADAS.md) | V-SCHEMA/INV: nove tabelas e 65 campos caracterizados estruturalmente, sem atribuição de semântica operacional não comprovada |
+| DAT-LEG | [Entidades nativas/legadas](ENTIDADES_LEGADAS.md) | V-SCHEMA/INV: nove tabelas/65 campos físicos, cinco campos com uso operacional confirmado na fonte |
 | MOD-PAI | [Painel operacional, agenda, busca e API](PAINEL_OPERACIONAL.md) | V-SRC: início comum, piloto, filas, agenda, busca global e dashboard API; execução pendente |
 | MOD-API-CLI | [API de clientes, cadastro e validade do principal](API_CLIENTES_CONTRATOS.md) | V-SRC: contratos por operação, posse, PIX, atribuição, cadastro e expiração; execução pendente |
 | MOD-API-OS | [API de OS por operadores](API_OS_CONTRATOS.md) | V-SRC: 16 handlers, guardas de estado/estoque e operações comerciais/técnicas; execução pendente |
@@ -58,9 +58,10 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | QA-TRACE-SEC | [Rastreabilidade de segurança, identidade e portal](TESTES_SEGURANCA_PORTAL.md) | V-SRC: 30 vínculos focais, cinco observações QA e quatro refinamentos P0; execução pendente |
 | QA-TRACE-OPS | [Testes de instalação, backup e recuperação](TESTES_OPERACAO_RECUPERACAO.md) | V-SRC: 18 vínculos focais, cinco lacunas QA, cinco ensaios propostos e ACH-039/040 |
 | QA-TRACE-UI | [Testes de relatórios, interface e desempenho](TESTES_RELATORIOS_INTERFACE.md) | V-SRC: 28 vínculos focais, seis lacunas QA, cinco jornadas refinadas e ACH-041 |
-| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 41 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
-| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 41 achados ABERTOS; 28 P0 e 13 P1, seis pacotes, nenhum patch autorizado |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e uma questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 42 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
+| UI-01 | [Manual operacional: navegação, cadastros e OS](MANUAL_OPERACIONAL_UI.md) | V-SRC/INV: 197 arquivos de views, perfis, sete telas e duas apresentações; capturas/execução pendentes |
+| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 42 achados ABERTOS; 29 P0 e 13 P1, seis pacotes, nenhum patch autorizado |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e duas questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -78,10 +79,10 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Arquivos, autenticação, email, configuração e administração | Contratos principais V-SRC; runtime e concorrência pendentes |
 | Relatórios, painel, equipamentos nativos e legado | Relatórios e painel V-SRC; entidades legadas V-SCHEMA/INV; leitores/escritores restantes e execução pendentes |
 | API | 47 handlers catalogados; dez controllers examinados por fonte; OpenAPI, dispatch e comportamento HTTP pendentes |
-| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 498/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
-| Manual operacional de cada tela e perfil | Pendente de views e laboratório |
+| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 503/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
+| Manual operacional de cada tela e perfil | [Recorte inicial](MANUAL_OPERACIONAL_UI.md) V-SRC; telas especializadas, mensagens e capturas em laboratório pendentes |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
-| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 53 famílias; trace integral e execução pendentes |
+| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 54 famílias; trace integral e execução pendentes |
 | Desempenho, acessibilidade, disponibilidade, ADR | Metas e validações pendentes |
 
 ## 4. Regras de manutenção

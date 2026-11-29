@@ -53,3 +53,7 @@ Fontes: [Permissoes controller](../../application/controllers/Permissoes.php), [
 ## Rastreabilidade e pendências
 
 Testes localizados: [ClientesFormularioTest](../../tests/Unit/ClientesFormularioTest.php), [ClientesCadastroRapidoTest](../../tests/Unit/ClientesCadastroRapidoTest.php), [ClientesExclusaoAtomicaTest](../../tests/Unit/ClientesExclusaoAtomicaTest.php), [ClientesExclusaoApiTest](../../tests/Unit/ClientesExclusaoApiTest.php), [UsuariosPermissoesTest](../../tests/Unit/UsuariosPermissoesTest.php), [PermissionTest](../../tests/Unit/PermissionTest.php), [PermissionsMapTest](../../tests/Unit/PermissionsMapTest.php). O teste de cliente documenta a política de senha existente, não prova que seja segura. Testar corrida de exclusão/alteração e autorização entre grupos, expiração/admin, recuperação 2FA e revogação das sessões em todos os canais. Nenhum teste executado nesta etapa.
+
+### Complemento: ficha do cliente e autorização de projeção
+
+[Manual UI-002](MANUAL_OPERACIONAL_UI.md) e ACH-042: visualizar exige vCliente; abas de OS e vendas consultam e exibem dados/contagens enquanto vOs/vVenda limitam ações. Confirmar política de resumo histórico e valores com teste HTTP de capacidades isoladas antes de corrigir. Nenhuma alteração funcional.

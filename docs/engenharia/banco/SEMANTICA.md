@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 7)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 8)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -926,9 +926,23 @@ Nova leitura focal de controllers, models, gateways, views e DDL no baseline. Se
 
 **Oráculos residuais:** (1) produto e serviço com textos distintos no catálogo e linha sintética, ler detalhe web/API e impressão, alterar catálogo, observar qual texto retorna; (2) lançamento/documento/cobrança com campos residuais preenchidos sinteticamente, observar consumidores, exportações e persistência após edição; (3) verificar FKs e tipos em instalação/upgrade, mapear escritores genéricos e histórico antes de aprovar descarte. Campos sem significado operacional confirmado continuam PENDENTE. Não alterar contagem de cobertura sem prova suficiente.
 
+### Recorte 8 — uso operacional de cinco campos legados nas exclusões
+
+[trifase_cadastro_helper L25–53](../../../application/helpers/trifase_cadastro_helper.php#L25-L53) lê tabelas com nomes dinâmicos e bloqueia exclusão quando existe vínculo; [Clientes_model L130–146 e L267–289](../../../application/models/Clientes_model.php#L267-L289) revalida proteção na transação e remove vínculo antigo quando exclusão permitida. Evidência de leitura/remoção real no código, não de cadastro ativo ou linhas atuais.
+
+| Campo | Semântica observada |
+|---|---|
+| equipamentos.clientes_id | Associação ao cliente: existência de linha bloqueia exclusão; tabela/coluna verificadas. |
+| equipamentos_os.os_id | Associação à OS: remover dependências antigas por ID da OS antes de excluir OS no fluxo de exclusão de cliente permitido. |
+| os_financeiro.os_id | Associação à OS: join com os para detectar histórico que impede exclusão do cliente. |
+| os_recebimentos.os_id | Mesmo guarda de histórico, sem interpretar valor, estorno ou idempotência. |
+| os_revisoes_orcamento.os_id | Mesmo guarda de histórico, sem interpretar JSON ou reconstruir versões. |
+
+Não afirmar que fluxos criam linhas nessas tabelas hoje. Os cinco campos entram na cobertura semântica somente para o comportamento observado; demais colunas dessas tabelas continuam pendentes. [Inventário legado](../ENTIDADES_LEGADAS.md) mantém critérios de busca integral e testes.
+
 ## Cobertura e pendências
 
-**498/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 5 tabelas parcialmente descritas e 9 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
+**503/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 10 tabelas parcialmente descritas e 4 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.
 
 | Tabela parcialmente descrita | Campos ainda pendentes |
 |---|---|
@@ -937,17 +951,17 @@ Nova leitura focal de controllers, models, gateways, views e DDL no baseline. Se
 | `lancamentos` | `anexo`, `categorias_id`, `contas_id`, `os_id` |
 | `cobrancas` | `conditional_discount_date`, `created_at`, `custom_id`, `request_delivery_address` |
 | `documentos` | `categoria` |
+| `equipamentos` | 11 campos exceto clientes_id |
+| `equipamentos_os` | 5 campos exceto os_id |
+| `os_financeiro` | 4 campos exceto os_id |
+| `os_recebimentos` | 11 campos exceto os_id |
+| `os_revisoes_orcamento` | 6 campos exceto os_id |
 
 | Tabela ainda não consolidada semanticamente | Campos |
 |---|---:|
 | `categorias` | 5 |
 | `contas` | 8 |
-| `equipamentos` | 12 |
-| `equipamentos_os` | 6 |
 | `marcas` | 4 |
-| `os_financeiro` | 5 |
-| `os_recebimentos` | 12 |
-| `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
 
-Os 65 campos das nove tabelas foram inventariados separadamente em [Entidades legadas](../ENTIDADES_LEGADAS.md), sem promover nomes/DDL a semântica de runtime. Restam 76 campos para resolver (11 em tabelas parcialmente descritas e 65 nessas nove tabelas). Próximo recorte: busca exaustiva de leitores/escritores, rastreio de instalação e classificação do legado com evidência. Ver [achados](../ACHADOS_REVISAO.md) e [relatórios](../RELATORIOS.md).
+Os 65 campos das nove tabelas legadas foram inventariados em [Entidades legadas](../ENTIDADES_LEGADAS.md); cinco agora têm uso operacional observado, 60 permanecem pendentes. Restam 71 campos (11 do recorte anterior e 60 legados). Próximo recorte: busca exaustiva de leitores/escritores, rastreio de instalação e classificação do legado com evidência. Ver [achados](../ACHADOS_REVISAO.md) e [relatórios](../RELATORIOS.md).

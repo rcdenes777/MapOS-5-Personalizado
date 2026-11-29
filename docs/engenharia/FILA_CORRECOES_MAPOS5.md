@@ -4,7 +4,7 @@ Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Inventário docum
 
 Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de oráculos e prioridade P0/P1: [TESTES_MELHORIAS](TESTES_MELHORIAS.md). P0 indica ordem de validação, não prova de gravidade/exploração. Os títulos e IDs abaixo espelham o registro, sem reclassificar achado condicional como bug confirmado.
 
-## 1. Fila completa (41 de 41)
+## 1. Fila completa (42 de 42)
 
 Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
@@ -45,6 +45,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
 | REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | ABERTO |
 | REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
+| REC-05 | ACH-042 | P0 | Ficha do cliente mostra dados de OS e vendas além das guardas das ações | ABERTO |
 | REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | ABERTO |
 | REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
@@ -63,7 +64,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-05 | Relatórios e projeções: métricas explicitadas, fixtures em centavos, parser independente, autorização por campo, SQL em MySQL; decisões de política fiscal/visibilidade separadas. |
 | REC-06 | Cadastro e integração: validar input, identidade da linha, resposta HTTP e efeito persistido; não alterar regra de atribuição/classificação sem decisão quando ambígua. |
 
-As 28 observações de qualidade (QA-001–006, QA-009–030) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 41 defeitos de produto. O plano contém 41 famílias ACH + 12 transversais, não 53 testes implementados.
+As 28 observações de qualidade (QA-001–006, QA-009–030) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 42 achados de produto. O plano contém 42 famílias ACH + 12 transversais, não 54 testes implementados.
 
 ## 3. Ciclo de cada correção futura
 

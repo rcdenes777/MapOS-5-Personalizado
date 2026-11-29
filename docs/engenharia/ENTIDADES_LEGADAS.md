@@ -1,6 +1,6 @@
 # DAT-LEG — Entidades nativas/legadas e lacunas semânticas
 
-**Baseline:** d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado V-SCHEMA/INV. Cobre estruturalmente os 65 campos das nove tabelas ainda sem semântica operacional consolidada. Não os promove a V-SRC. Fonte física: [DOC-DB-01](banco/README.md). Nenhuma leitura de linhas reais.
+**Baseline:** d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado V-SCHEMA/INV. Cobre estruturalmente 65 campos em nove tabelas legadas; cinco campos têm uso operacional V-SRC de proteção/exclusão, 60 permanecem pendentes. Fonte física: [DOC-DB-01](banco/README.md). Nenhuma leitura de linhas reais.
 
 ## 1. Equipamentos e marcas nativos (22 campos)
 
@@ -36,7 +36,13 @@ Tabelas abaixo existem no snapshot, mas não foram localizadas literalmente na m
 | [os_revisoes_orcamento](banco/ORCAMENTOS_PORTAIS.md#os_revisoes_orcamento) (7) | id PK, os_id e usuario_id FKs, motivo, antes_json TEXT, depois_json TEXT, criado_em | TEXT não garante JSON válido nem formato/versão; não confundir com retrato/evento Trifase |
 | [os_tokens_publicos](banco/ORCAMENTOS_PORTAIS.md#os_tokens_publicos) (6) | id PK, os_id indexado sem FK, token varchar(64) UNIQUE, data_criacao, data_expiracao, revogado default 0 | Não inferir token bruto/hash, algoritmo, validade efetiva ou rota ativa. Tratar como sensível, não consultar/publicar valores reais |
 
-## 4. Critérios de resolução
+## 4. Consumidores de exclusão confirmados
+
+[trifase_cadastro_helper L25–53](../../application/helpers/trifase_cadastro_helper.php#L25-L53) usa equipamentos.clientes_id e join por os_id em os_financeiro, os_recebimentos e os_revisoes_orcamento para proteger cliente com histórico, mesmo sem flag habilitada. [Clientes_model L267–289](../../application/models/Clientes_model.php#L267-L289) revalida e apaga equipamentos_os por os_id se exclusão permitida. O alias equipamentos_os em Os.php aponta para Trifase_equipamento_model, não para tabela legada; não contar como uso SQL. A busca anterior restrita aos models não identificava esse helper dinâmico. Não tratar nenhuma dessas cinco tabelas como inativa; nem concluir que os demais campos são escritos no fluxo atual.
+
+Teste LEG-T04: criar em MySQL descartável cliente/OS válidos, uma linha por tabela protetora por vez, comparar exclusão web/API com controle sem vínculo; conferir cliente, OS, dependências e nenhuma escrita na negativa. Para equipamentos_os, fixture sem outros vínculos bloqueadores e confirmar remoção somente da relação alvo na transação; caso de vínculo com outro cliente requer política de propriedade. Nenhuma exclusão real.
+
+## 5. Critérios de resolução
 
 | ID | Prova esperada |
 |---|---|
@@ -46,4 +52,4 @@ Tabelas abaixo existem no snapshot, mas não foram localizadas literalmente na m
 | LEG-T04 | Verificar FKs que podem impedir exclusão de cliente/OS/usuário e efeitos de desativação, com linha legada sintética. |
 | LEG-T05 | Consumidor ativo: regra por campo/caminho e oráculo. Sem consumidor localizado: classificar ausência somente no escopo demonstrado; preservar histórico e decidir disposição explicitamente. |
 
-O [recorte 7 semântico](banco/SEMANTICA.md) acrescenta evidência sobre campos parcialmente descritos, inclusive projeções genéricas; não prova uso operacional das nove tabelas. Os 65 campos permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.
+O [recorte 7 semântico](banco/SEMANTICA.md) acrescenta evidência sobre campos parcialmente descritos, inclusive projeções genéricas; não prova uso operacional das nove tabelas. Cinco campos agora têm semântica de proteção/exclusão documentada; 60 permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.

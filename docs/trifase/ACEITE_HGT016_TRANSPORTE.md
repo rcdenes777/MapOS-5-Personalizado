@@ -1,6 +1,6 @@
 # Aceite condicional HGT016 — transporte seguro do link agregado
 
-**Status: aceite técnico CONDICIONAL. NÃO implantado.** Este documento cobre a branch `fix/hgt016-aggregate-transport`, commit de código `16d67994` (base `0e501042`, runtime anterior `9783f4dd`), com testes de contrato em `tests/e2e/portal-transport.cjs`. Substitui, apenas para o link agregado do HGT016, o contrato de token no caminho descrito no aceite anterior; o link individual de OS (`publico/*`) permanece inalterado.
+**Status: aceite técnico CONDICIONAL. NÃO implantado.** Este documento cobre a branch `fix/hgt016-aggregate-transport`, commit de código `aac91828` (base `0e501042`, runtime anterior `9783f4dd`), com testes de contrato em `tests/e2e/portal-transport.cjs` e `tests/e2e/portal-transport-security.cjs`. Substitui, apenas para o link agregado do HGT016, o contrato de token no caminho descrito no aceite anterior; o link individual de OS (`publico/*`) permanece inalterado.
 
 ## 1. Contrato novo
 

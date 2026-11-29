@@ -113,3 +113,5 @@ Não transformar gate editorial em homologação do produto. A correção de Map
 [REV-P0](REVISAO_ADVERSARIAL_P0.md): 4/36 P0 revisados no REC-01, nenhum fechado, prioridade mantida sob condições; 32 pendentes. O recorte encontrou limite de restauração sobre temporários já existentes, omissão de DDL no backup e incompatibilidade de replay por downgrade do guia histórico com migrations posteriores. Não é revisão independente; DOC-G02–05 permanecem abertos.
 
 REV-P0 REC-02 A: seis revisados adicionais (003/004/005/012/013/014), 10/36 acumulados; contraprovas e oráculos refinados, sem reclassificação. Correção editorial de ordem das escritas de ACH-012. Sem execução ou revisão independente.
+
+REV-P0 REC-02 B: 16/36 acumulados; seis adicionais mantidos com contraprovas, fixture de FK legada para ACH-038. Não é revisão independente.

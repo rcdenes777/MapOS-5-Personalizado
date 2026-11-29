@@ -72,3 +72,7 @@ Todos os refinamentos pertencem às famílias do [plano consolidado](TESTES_MELH
 ### Revisão adversarial REC-02 A
 
 [ADV-003/004/005/012/013/014](REVISAO_ADVERSARIAL_P0.md): preservar UPDATE condicional de refresh, conferir INSERT e revogação; testes de cadastro caracterizam senha previsível, não ratificam política futura; comparar edição/desativação de grupos com autorização válida; reset grava senha antes do consumo, exigir estado/versão coerentes; hash de reset não prova ausência na fila; SQLite serial não prova incremento MySQL concorrente. Seis famílias refinadas, nenhuma executada ou adicionada à contagem.
+
+### Revisão adversarial REC-02 B
+
+[ADV-017/030/037/038/044/045](REVISAO_ADVERSARIAL_P0.md): proteção de posse não revoga sessão Mine; refresh pode alterar a família e mascarar teste de expiração; teste de senha curta do PUT não cobre POST; FK legada oferece caso de erro de delete; sanitização não define projeção; configuração carregada não equivale a arquivo estático. Seis famílias refinadas, sem execução.

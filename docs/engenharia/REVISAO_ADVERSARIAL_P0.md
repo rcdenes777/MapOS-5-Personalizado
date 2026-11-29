@@ -7,12 +7,12 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b; checkpoint documen
 | Lote | IDs P0 conforme COR-5 | Estado |
 |---|---|---|
 | REC-01 | ACH-039/051/052/040 (4) | 4/4 revisados nesta rodada, risco mantido |
-| REC-02 | ACH-003/004/005/012/013/014/017/030/037/038/044/045 (12) | 6/12 revisados (003/004/005/012/013/014); restantes pendentes |
+| REC-02 | ACH-003/004/005/012/013/014/017/030/037/038/044/045 (12) | 12/12 revisados, riscos mantidos com condições |
 | REC-03 | ACH-001/002/006/007/008/009/053/010/027/031/032/033/034/046/050 (15) | PENDENTE |
 | REC-04 | ACH-015/016 (2) | PENDENTE |
 | REC-05 | ACH-023/024/042 (3) | PENDENTE |
 
-Total 10/36; 26 pendentes. Nenhum achado fechado, nenhuma prioridade alterada. O resultado “mantido” confirma cadeia estática sob premissas, não ocorrência. Reabrir caso se prova contrária surgir. Não confundir IDs neste manifesto com casos adicionais implementados.
+Total 16/36; 20 pendentes. Nenhum achado fechado, nenhuma prioridade alterada. O resultado “mantido” confirma cadeia estática sob premissas, não ocorrência. Reabrir caso se prova contrária surgir. Não confundir IDs neste manifesto com casos adicionais implementados.
 
 ## 2. Lote REC-01 — recuperação e instalação
 
@@ -109,3 +109,45 @@ Checkpoint de entrada 8c2f8a09bf37a50754828772925f8cd242b93ee0; mesmo baseline d
 **Oráculo:** banco MySQL descartável com índice, dois workers limitados e barreira observável, chave já existente e primeira criação separadas; verificar incremento exato, bloqueio/tempo, erro de persistência e auditoria. Controle serial e sucesso que zera somente email; conferir isolamento de escopos e normalização. Sem tentativa contra serviço público ou contas reais.
 
 **Disposição do recorte A:** 10/36 acumulados, 26 pendentes, todos mantidos. ACH-012 teve correção de ordem no plano, ACH-003 refinou distinção de consumo protegido e emissão não confirmada. Nenhum novo achado nem mudança funcional. Próximo recorte REC-02 B: ACH-017/030/037/038/044/045.
+
+## 5. REC-02 — identidade e segurança, recorte B (12/12 acumulados)
+
+Checkpoint de entrada 98130b9df92158bb41261ff3f6087a5dc595399e; mesmo baseline. Seis achados confrontados com fonte e contraprovas; nenhum teste executado.
+
+### ADV-017 — revogação de sessão do cliente
+
+**Tentativa de refutação:** guarda de posse, confirmação de senha para alteração de credencial, regeneração no login e versão API poderiam invalidar sessões anteriores.
+**Fonte:** [Mine L16–33](../../application/controllers/Mine.php#L16-L33), [L336–366](../../application/controllers/Mine.php#L336-L366), [L862–911](../../application/controllers/Mine.php#L862-L911), [Conecte_model L174–190](../../application/models/Conecte_model.php#L174-L190), [PortalClienteSessaoTest](../../tests/Unit/PortalClienteSessaoTest.php).
+**Resultado:** manter P0 condicional. Mine estende CI_Controller, não MY_Controller; clienteLogado retorna ID da sessão sem consultar titular/versão. A proteção de posse e a exigência de senha atual para mudar email/senha são válidas e limitam impacto, mas não revogam outra sessão web. Token_versao invalida API, não cookie web nesse caminho. PortalClienteSessaoTest exercita assinador do portal público agregado, não sessão autenticada Mine. Exclusão da conta pode deixar consultas vazias ou erros e impedir acesso ao objeto; não alegar acesso a dados inexistentes ou de terceiro. Testar duas sessões autênticas independentes, mudança/reset administrativo e próprio, objeto próprio antes/depois, ação protegida por senha atual e política de sessão atual, TTL/logout/conta removida. Não reutilizar dados reais.
+
+### ADV-030 — expiração administrativa versus JWT
+
+**Tentativa de refutação:** exp JWT, revalidação do usuário, permissão atual, versão/família e guarda no refresh limitam janela.
+**Fonte:** [REST_Controller L2290–2352](../../application/libraries/REST_Controller.php#L2290-L2352), [UsuariosController L266–295](../../application/controllers/api/v1/UsuariosController.php#L266-L295), [L369–403](../../application/controllers/api/v1/UsuariosController.php#L369-L403), [L438–489](../../application/controllers/api/v1/UsuariosController.php#L438-L489), [Usuarios_model L134–190](../../application/models/Usuarios_model.php#L134-L190), [Authorization_Token](../../application/libraries/Authorization_Token.php).
+**Resultado:** manter P0 como diferença condicional de validade. JWT valida assinatura/exp e access token com família tem teto de 1h, não confundir com expiração administrativa. logged_user reconsulta situação/versão/família, não dataExpiracao; editar só a expiração não aciona revogação no ramo de senha/situação do model. Login/refresh rejeitam conta expirada; refresh pode revogar a família, portanto testar access anterior antes de tentar refresh (ordem importa). Grupo ativo/capacidade e ausência de alteração concorrente são condições. Não deduzir duração exata sem configuração e relógio. Testar expiração natural e edição isoladas, controle data nula, token já expirado e desativação, endpoint leitura antes/depois da fronteira, refresh em último lugar ou sessão independente; política explícita sem expirar último admin automaticamente.
+
+### ADV-037 — política de senha no POST API
+
+**Tentativa de refutação:** validação de formulário, hash, grupo ativo/delegável e testes de senha curta poderiam cobrir criação.
+**Fonte:** [UsuariosController L75–138](../../application/controllers/api/v1/UsuariosController.php#L75-L138), [form_validation L169–183](../../application/config/form_validation.php#L169-L183), [usuarios_helper L187–197](../../application/helpers/usuarios_helper.php#L187-L197), [api_helper L147–159](../../application/helpers/api_helper.php#L147-L159), [ApiSegurancaTest L144–150](../../tests/Unit/ApiSegurancaTest.php#L144-L150).
+**Resultado:** manter P0 de paridade. POST tem required/trim e proteções administrativas, não mínimo explícito no caminho; teste de senha curta exercita plano PUT, não POST. Hash não acrescenta entropia. Não afirmar criação sem autorização. Testar POST com cadastro novo completo e grupo delegável, senha 7/8 caracteres e vazio como casos isolados, política de comprimento/normalização consistente com web e PUT, persistência/ausência de linha, sem expor senha; não adicionar outros defeitos de validação à força.
+
+### ADV-038 — confirmação falsa de remoção
+
+**Tentativa de refutação:** guardas de alvo, super admin, delegação, referências e FKs poderiam impedir toda falha antes do delete.
+**Fonte:** [UsuariosController L192–242](../../application/controllers/api/v1/UsuariosController.php#L192-L242), [Usuarios_model L117–125 e L198–212](../../application/models/Usuarios_model.php#L198-L212), [Usuarios web L223–257](../../application/controllers/Usuarios.php#L223-L257), [schema os_revisoes_orcamento](banco/ORCAMENTOS_PORTAIS.md), [DER](banco/DER.md).
+**Resultado:** manter P0. Quatro tabelas verificadas não incluem os_revisoes_orcamento.usuario_id, cuja FK RESTRICT consta no snapshot. Fixture concreta: operador descartável com revisão legada válida de OS pertencente a outro usuário, nenhuma das quatro referências, código de recuperação sintético; FK ativa impede excluir usuário, após tentativa de apagar códigos. Se DELETE retorna false sem exceção e fluxo continua, API anuncia sucesso e audita remoção; web distingue retorno, mas também usa model sem transação comum. Exceção pode impedir resposta de sucesso e ainda deixar efeito parcial; não alegar que haja registros reais nessas condições. Comparar fake false e FK real, exceção, controle sem dependência e alvo com referência já protegida. Oráculo inclui códigos, usuário, auditoria, estado de transação e resposta; preservar história, não remover FK para fazer teste passar.
+
+### ADV-044 — observação interna na projeção ao cliente
+
+**Tentativa de refutação:** escape, controle de posse, regra técnica e possível contrato legado de texto compartilhável poderiam tornar afirmação de vazamento excessiva.
+**Fonte:** [formulário técnico](../../application/views/trifase/formulario-tecnico.php), [Trifase_financeiro_model L436–460](../../application/models/Trifase_financeiro_model.php#L436-L460), [Mine L426–466 e L901–911](../../application/controllers/Mine.php#L426-L466), [visualizar_os](../../application/views/conecte/visualizar_os.php), [imprimirOs L116–123](../../application/views/conecte/imprimirOs.php#L116-L123), [email OS L199–220](../../application/views/os/emails/os.php#L199-L220).
+**Resultado:** manter P0 de privacidade e política. A mesma coluna observacoes é rotulada interna na entrada e renderizada como observação na saída autenticada própria e impressão. Sanitização não é autorização por campo. Guarda de posse é proteção válida: não afirmar vazamento a cliente alheio. Template de email consome campo, entrega efetiva e destinatário requerem fake; link público, API e WhatsApp devem ser testados separadamente, não equiparar projeções. Se política compartilhável, rótulo é enganoso; se privada, saída indevida. Não migrar textos antigos para público por presunção. Teste com sentinela gravada pelo formulário e campo público distinto, estado técnico permitido, cliente próprio/alheio, visual/artefato/HTML/JSON, email fake; exigir política antes de corrigir.
+
+### ADV-045 — configuração efetiva do Nginx
+
+**Tentativa de refutação:** regras para dotfiles, anexos e instalador já existem, proxy externo e bind local podem restringir acesso; arquivo estático poderia ser o efetivo.
+**Fonte:** [compose L7–15](../../docker/docker-compose.yml#L7-L15), [default.conf](../../docker/etc/nginx/default.conf), [default.template.conf](../../docker/etc/nginx/default.template.conf), [InstaladorTest L148–161](../../tests/Unit/InstaladorTest.php#L148-L161).
+**Resultado:** manter P0 de instalação, não incidente. Compose escreve template sobre default.conf montado; bind de porta em loopback reduz acesso remoto direto mas não prova proteção via proxy. Dotfiles e instalação têm proteções presentes nas duas fontes. Ausência de bloqueios das demais classes e execução em outras pastas é diferença estática; escopo é configuração emitida, não servidor real. Teste existente verifica strings do instalador, não precedência de locations ou configuração carregada. Usar lab com cópia descartável do bind mount, confirmar config carregada, negativas GET/HEAD para classes privadas com sentinelas inofensivas, asset permitido e bootstrap, configuração estática e emitida; sem tocar segredos, executar código carregado pelo usuário ou consultar host real. Revisar camada proxy separadamente.
+
+**Disposição:** 16/36 acumulados, REC-02 12/12, 20 pendentes; seis famílias refinadas, nenhuma prioridade alterada, nenhuma execução. Próximo REC-03.

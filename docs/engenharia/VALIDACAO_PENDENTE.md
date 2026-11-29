@@ -57,3 +57,5 @@ A segunda autoauditoria [DOC-AUD §§5–6](AUDITORIA_DOCUMENTAL.md) lê 61/61 d
 [REV-P0](REVISAO_ADVERSARIAL_P0.md) inicia revisão adversarial (4/36, REC-01): preservar contraprovas, distinguir erro/exceção e estado efetivo, incluir destino de restore com credenciais sintéticas anteriores, falha de leitura DDL e limites de downgrade. 32 pendentes; não acionar laboratório ou Hermes automaticamente. Guia antigo de replay focal não deve ser executado no baseline latest sem plano aprovado.
 
 REV-P0 REC-02 A concluído: 10/36 acumulados e 26 pendentes. Revisar o restante de identidade/segurança antes de REC-03; não tratar comportamento intencional de senha inicial como regra segura a transportar. Oráculos de falha/concorrência em laboratório sintético, sem despacho automático.
+
+REV-P0 REC-02 completo: 16/36, 20 pendentes. Expiração administrativa, sessão Mine, autorização e projeções, configuração efetiva do Nginx exigem oráculos isolados; FK legada de revisão de orçamento é fixture candidata ACH-038, sem dados reais.

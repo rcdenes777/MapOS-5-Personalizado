@@ -28,7 +28,7 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 | ACH-014 | P0 M/H | MySQL com UNIQUE, barreira de dois workers em linha existente e primeira criação separadas; incremento exato, erro, bloqueio/Retry-After, controle serial e sucesso só zera email; isolamento de escopos. |
 | ACH-015 | P0 M/F | Dois workers disputam email pendente, falha após envio fake; reserva única, retry/reconciliação explícitos, não declarar entrega por fila. |
 | ACH-016 | P0 H/O | Upload/thumbnail/DB/unlink falham isoladamente; reconciliar arquivos e metadados, lote parcial explícito, retry seguro, evidência preservada. |
-| ACH-017 | P0 H/B | Sessão web de cliente e JWT antes de senha alterada/removida; revalidar conforme política, próprio/terceiro, logout e nova sessão positiva. |
+| ACH-017 | P0 H/B | Sessões Mine independentes: troca/reset de senha, conta removida, objeto próprio antes/depois, ação que exige senha atual, TTL e logout; política de revogação e sessão atual. Não confundir portal público assinado. |
 | ACH-018 | P1 M/H | Duas atualizações configurações com falha no meio; conjunto atômico ou erro parcial explícito, sem valores híbridos silenciosos. |
 | ACH-019 | P1 M | Receita 100 desconto20, rápido/custom mesma janela e fixture, incluir data/pagamento/tipo; total líquido equivalente quando mesma métrica, explicitar diferenças. |
 | ACH-020 | P1 M | Duas linhas SKU idênticas comercialmente com PKs distintas, 1×100 cada; relatório 200, controles com uma linha e produtos distintos. |
@@ -41,22 +41,22 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 | ACH-027 | P0 H/U | Venda140 e OS350 mesmo ID (própria/alheia), venda sem OS; decodificar QR sintético offline e comparar documento/valor, nenhum pagamento. |
 | ACH-028 | P1 M/H | Técnico ativo zero OS, inativo com menos histórico, ativo ocupado; atribuição elegível e desempate, erro controlado se nenhum elegível. |
 | ACH-029 | P1 M/H | CPF válido→CNPJ válido e inverso por web/API, manter demais campos; classificação consistente; rejeição inválida sem mutação. |
-| ACH-030 | P0 H | Access token válido, expiração administrativa natural/controlada de conta não admin, versão/família unchanged; web/API/login/refresh de acordo com política. |
+| ACH-030 | P0 H | Expiração natural/edição administrativa isoladas, web/access antes/depois e refresh em último lugar ou sessão independente; controles token expirado, conta desativada e data nula, sem alterar versão inadvertidamente. |
 | ACH-031 | P0 M/H | OS legada faturada com lançamento, flags que permitem API, control_editos off; PUT cabeçalho não desfatura sem conciliar, comparar itens/web. |
 | ACH-032 | P0 M/H | Item100 com desconto geral10%, editar para200 sem versão; remover ou renegociar conforme política, nunca líquido antigo90 silencioso; testes de produto e serviço. |
 | ACH-033 | P0 M/H | Duas OS e conexões, inserir serviço/anotação com barreira; resposta identifica a própria PK, cadastro e conteúdo; comparar produto já usa insert_id. |
 | ACH-034 | P0 H/O | OS cancelada/fechada/aberta, anexo sintético próprio/alheio, flags pertinentes; guarda técnica coerente, negativa preserva arquivo e DB. |
 | ACH-035 | P1 U/M/H | Preço/estoque zero, negativo, decimal, inválido, limites; validação POST/PUT/web, schema strict, histórico de estoque e campo ignorado explicitamente. |
 | ACH-036 | P1 H | POST serviço nome/descrição comum/vazia, duplicados e concorrência; 201 retorna a PK inserida, não busca literal nem null. |
-| ACH-037 | P0 H | POST operador com senha sintética curta/8+, grupo ativo e demais campos válidos, comparar PUT/web; inválida não persiste, validação específica. |
-| ACH-038 | P0 M/H | DELETE usuário autorizado e descartável, falha controlada no delete da conta; resposta/auditoria não dizem sucesso, códigos 2FA preservados; controle sucesso. |
+| ACH-037 | P0 H | POST operador autorizado com grupo delegável, senha 7/8 caracteres e vazia isoladas, comparar web/PUT; assert ausência de registro em rejeição e hash no controle; sem dados reais. |
+| ACH-038 | P0 M/H | Model false/exceção e MySQL com revisão legada de orçamento FK RESTRICT, sem quatro referências verificadas; códigos 2FA, usuário, auditoria/resposta e transação; controle sem dependência e referência protegida. |
 | ACH-039 | P0 M/H/O | ZIP real exclui DDL de temporários, importar DB vazio, preparado com temporários vazios e preparado com sentinelas antigas; schema/readiness/login/API, ausência ou invalidação efetiva conforme política, nenhum token real. |
 | ACH-040 | P0 M/O | Backup durante confirmação atômica em tabelas relacionadas, barreira observável, restauro e invariantes de obrigação/eventos/projeções/saldo; controle sem concorrência; provar sobreposição/isolamento e testar SHOW CREATE false isolado, manifesto completo. |
 | ACH-041 | P1 M | osRapid/osCustom/skuCustom na mesma conexão antes/depois de mutação sintética, totais e população atualizados; controle em conexão nova e filtros distintos. |
 | ACH-042 | P0 H | Ficha cliente e abas OS/vendas, perfil só vCliente, capacidades vOs/vVenda/vLancamento separadas; política aprovada para dados/contagens/total/ações e API, sem mutação. |
 | ACH-043 | P1 H/B | Navegar cancelamento→entrega com flags piloto/entrega e capacidade registrarEntrega isoladas; destino, mensagem, formulário, 404/403 aplicável, controle positivo e histórico/financeiro preservados. |
-| ACH-044 | P0 H/B/F | Observação interna sintética em OS própria; Mine detalhe/impressão, links/API/email fake, controle público distinto e cliente alheio; definir política e comprovar projeção sem segredo. |
-| ACH-045 | P0 H/O | Gerar Nginx via Compose em lab; verificar config carregada, negar sentinelas privadas/execução e permitir asset público; paridade template/estático, sem dados reais. |
+| ACH-044 | P0 H/B/F | Sentinelas interna/pública gravadas por técnico autorizado, cliente próprio/alheio; detalhe/impressão/JSON/link/WhatsApp/email fake separadamente, política explícita e artefato real; não confundir sanitização com autorização. |
+| ACH-045 | P0 H/O | Compose em bind descartável, comprovar configuração carregada e precedência, GET/HEAD sentinelas privadas e controle asset/bootstrap, estático versus emitido; camada proxy separada, sem segredos reais. |
 | ACH-046 | P0 M/H | Duas cobranças fake da mesma OS com estados distintos; exclusão web/API, seleção/ordem e guardas, preservar todas na negativa, controle só cancelada/ativa/sem cobrança, nenhum gateway real. |
 | ACH-047 | P1 H/M | PUT cliente/produto/serviço inexistente, existente alterado e no-op, payload válido, flags/permissões; status/result e persistência. |
 | ACH-048 | P1 H/U | POST operador válido, add=false controlado, envelope/status de falha, sem novo registro, controle positivo; separar exceção e validação. |

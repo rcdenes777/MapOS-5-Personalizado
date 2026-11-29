@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (primeiro recorte)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 e 2)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -300,14 +300,249 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC
 | `ip` | IP associado à emissão, limitado a 45 caracteres. |
 | `user_agent` | User-agent associado à emissão, limitado a 255 caracteres. |
 
+## Segundo recorte — orçamento, financeiro, canais públicos e núcleo OS
+
+## trifase_orcamento_versoes (7 campos)
+
+[Contrato do módulo](../ORCAMENTO_PUBLICACAO.md) · [Fonte de implementação](../../../application/models/Trifase_orcamento_model.php#L84-L125)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do registro, gerada pelo banco. |
+| `os_id` | Identificador da OS relacionada. |
+| `numero` | Número sequencial por OS, calculado como quantidade de versões +1. |
+| `conteudo` | JSON do retrato comercial da versão e apresentação opcional; não reconstruir do cadastro vivo. |
+| `conteudo_hash` | SHA256 do retrato comercial antes de acrescentar apresentação; não é hash integral do JSON persistido. |
+| `usuario_id` | Operador que publicou/criou a versão. |
+| `criado_em` | Instante de gravação pelo servidor. |
+
+## trifase_orcamento_eventos (20 campos)
+
+[Contrato do módulo](../ORCAMENTO_PUBLICACAO.md) · [Fonte de implementação](../../../application/models/Trifase_orcamento_model.php#L383-L603)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do registro, gerada pelo banco. |
+| `os_id` | Identificador da OS relacionada. |
+| `versao_id` | Versão a que pertence o evento. |
+| `tipo` | publicar, retirar, aprovar ou recusar, conforme evento. |
+| `nome` | Nome informado de quem decidiu; vazio na publicação/retirada. |
+| `usuario_id` | Operador da equipe; NULL nas respostas diretas do cliente. |
+| `criado_em` | Instante de gravação pelo servidor. |
+| `decisao_versao` | ID da versão para eventos decisórios; NULL para publicação/retirada, permitindo UNIQUE de decisão. |
+| `operacao` | Chave idempotente de operação, sujeita à validação do módulo. |
+| `payload_hash` | SHA256 dos dados da operação normalizada, usado na comparação de reenvio. |
+| `canal` | telefone, whatsapp ou presencial quando comunicação registrada pela equipe. |
+| `comunicado_em` | Data/hora informada da comunicação; NULL quando só data conhecida. |
+| `observacao` | Observação declarada da comunicação, nullable. |
+| `regularizacao_tardia` | Indicador de registro após entrega ou regularização explícita. |
+| `justificativa` | Motivo declarado na regularização explícita; não inferir preenchimento em todo evento tardio. |
+| `entrega_id` | ID da entrega ativa referenciada ao registrar comunicação tardia. |
+| `comunicado_data` | Data informada sem hora; alternativa a comunicado_em. |
+| `negociacao` | JSON de auditoria do desconto: motivo, versão anterior, tipo, valor solicitado e totais/descontos antes/depois. |
+| `ator_tipo` | Tipo de autor da decisão: equipe, link_publico ou cliente_autenticado; outros eventos/legado podem ser NULL. |
+| `ator_cliente_id` | Cliente da sessão autenticada que decidiu; NULL para equipe/link público/legado. |
+
+## trifase_orcamento_estado (3 campos)
+
+[Contrato do módulo](../ORCAMENTO_PUBLICACAO.md) · [Fonte de implementação](../../../application/models/Trifase_orcamento_model.php#L51-L54)
+
+| Campo | Semântica observada |
+|---|---|
+| `os_id` | OS com apontador da última publicação. |
+| `versao_id` | Versão corrente, join também exige mesma OS. |
+| `ativo` | 1 publicação ativa, 0 retirada; ativo não comprova que hash ainda é vigente. |
+
+## trifase_financeiro_obrigacoes (8 campos)
+
+[Contrato do módulo](../FINANCEIRO_CORRECOES.md) · [Fonte de implementação](../../../application/models/Trifase_financeiro_model.php#L29-L152)
+
+| Campo | Semântica observada |
+|---|---|
+| `os_id` | OS da obrigação, uma por OS. |
+| `bruto_c` | Total bruto em centavos; acerto pode preservar descontos já apropriados ao recompor bruto. |
+| `desconto_c` | Desconto total em centavos; inclui parcela já apropriada após acerto. |
+| `vencimento` | Data de vencimento da obrigação. |
+| `principal_id` | ID do lançamento nativo principal que projeta o saldo, não nova receita adicional. |
+| `usuario_id` | Operador da formalização/conciliação ou acerto que atualiza obrigação. |
+| `garantia_inicio` | Referência técnica legada da data de conclusão; registro de atendimento prevalece na leitura de metadados. |
+| `origem` | Marcador de origem da obrigação; conciliada usa legado; criação comum usa default físico. |
+
+## trifase_financeiro_eventos (14 campos)
+
+[Contrato do módulo](../FINANCEIRO_CORRECOES.md) · [Fonte de implementação](../../../application/models/Trifase_financeiro_model.php#L59-L240)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do registro, gerada pelo banco. |
+| `os_id` | Identificador da OS relacionada. |
+| `tipo` | receber, estornar, devolver ou regularizar; projeção interpreta por tipo. |
+| `referencia_id` | Evento de recebimento ou estorno corrigido; NULL em fato original. |
+| `valor_c` | Valor líquido em centavos; estorno armazena magnitude positiva, regularizar zero. |
+| `desconto_c` | Parcela do desconto apropriada/revertida em centavos; zero em devolução/regularização. |
+| `data_evento` | Data declarada do fato financeiro/correção. |
+| `forma` | Meio de pagamento informado ou do evento corrigido; vazio em regularizar. |
+| `lancamento_id` | Lançamento nativo de recebimento/despesa quando existe; NULL em correção. |
+| `usuario_id` | Operador associado ao registro; quando atualizado, ver regra do módulo. |
+| `motivo` | Justificativa de correção ou texto com comprovante e motivo na devolução. |
+| `operacao` | Chave idempotente de operação, sujeita à validação do módulo. |
+| `payload_hash` | SHA256 dos dados da operação normalizada, usado na comparação de reenvio. |
+| `retificacao_cancelamento` | Tipo autorizado de retificação de cancelada, nullable: lancamento_incorreto, nao_compensado, validar_saldo_anterior. |
+
+## trifase_financeiro_projecoes (3 campos)
+
+[Contrato do módulo](../FINANCEIRO_CORRECOES.md) · [Fonte de implementação](../../../application/models/Trifase_financeiro_model.php#L585-L660)
+
+| Campo | Semântica observada |
+|---|---|
+| `lancamento_id` | Lançamento nativo que projeta obrigação/evento; identidade da projeção. |
+| `os_id` | Obrigação financeira a que pertence a projeção. |
+| `ativo` | Indicador de projeção vigente; principal ativo se saldo>0; estorno desativa recebimento. |
+
+## trifase_cancelamentos (11 campos)
+
+[Contrato do módulo](../CANCELAMENTO_OS.md) · [Fonte de implementação](../../../application/models/Trifase_cancelamento_model.php#L484-L516)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do registro, gerada pelo banco. |
+| `os_id` | Identificador da OS relacionada. |
+| `tipo` | Discriminador de evento do cancelamento (solicitar, retirar, etapas técnicas/itens, confirmar); interpretar pelo fluxo. |
+| `pedido_id` | ID do pedido original, NULL na solicitação; referência lógica. |
+| `solicitante` | Texto de quem solicitou (cliente cadastrado ou iniciativa da assistência), preservado nos eventos. |
+| `motivo` | Justificativa do evento. |
+| `retrato` | JSON de conferência e dados específicos do evento (solicitação, itens, acerto, etc.), limite 60000 bytes. |
+| `usuario_id` | Operador associado ao registro; quando atualizado, ver regra do módulo. |
+| `criado_em` | Instante de gravação pelo servidor. |
+| `operacao` | Chave idempotente de operação, sujeita à validação do módulo. |
+| `payload_hash` | SHA256 dos dados da operação normalizada, usado na comparação de reenvio. |
+
+## trifase_cliente_publico_links (5 campos)
+
+[Contrato do módulo](../PORTAL_CLIENTE.md) · [Fonte de implementação](../../../application/models/Trifase_cliente_publico_model.php#L21-L112)
+
+| Campo | Semântica observada |
+|---|---|
+| `cliente_id` | Cliente titular do único slot agregado. |
+| `token_hash` | SHA256 do token atual; NULL revogado; comparado também na sessão. |
+| `token_cifrado` | Cópia cifrada recuperável pelo painel autorizado; NULL revogado. |
+| `expira_em` | Epoch em segundos; só válido se maior que agora. |
+| `usuario_id` | Operador emissor; revogação não altera este campo. |
+
+## trifase_publico_links (6 campos)
+
+[Contrato do módulo](../LINK_INDIVIDUAL.md) · [Fonte de implementação](../../../application/models/Trifase_publico_model.php#L23-L121)
+
+| Campo | Semântica observada |
+|---|---|
+| `os_id` | OS titular do slot individual. |
+| `token_hash` | SHA256 do token individual atual; NULL revogado; sem UNIQUE físico. |
+| `expira_em` | Epoch em segundos; NULL revogado. |
+| `usuario_id` | Operador de emissão ou renovação; revogação preserva. |
+| `token_cifrado` | Cópia cifrada vinculada à OS para recuperação autorizada. |
+| `validade_dias` | Prazo em dias usado na emissão/renovação; mantido na revogação. |
+
+## trifase_publico_anexos (2 campos)
+
+[Contrato do módulo](../LINK_INDIVIDUAL.md) · [Fonte de implementação](../../../application/models/Trifase_publico_model.php#L124-L197)
+
+| Campo | Semântica observada |
+|---|---|
+| `os_id` | OS a cuja seleção pública pertence o anexo. |
+| `anexo_id` | Anexo publicado daquela OS; par composto identifica a seleção, não o arquivo físico. |
+
+## os_historico (6 campos)
+
+[Contrato do módulo](../ORDENS_SERVICO.md) · [Fonte de implementação](../../../application/models/Os_model.php#L684-L717)
+
+| Campo | Semântica observada |
+|---|---|
+| `idHistorico` | Identificador do evento de andamento. |
+| `os_id` | Identificador da OS relacionada. |
+| `status_anterior` | Estado anterior; NULL na abertura. |
+| `status_novo` | Estado registrado na transição. |
+| `usuarios_id` | Operador que mudou status; NULL quando sem usuário interno. |
+| `data_hora` | Instante registrado da mudança; ordenação desempata por idHistorico. |
+
+## os (18 campos)
+
+[Contrato do módulo](../ORDENS_SERVICO.md) · [Fonte de implementação](../../../application/helpers/os_helper.php#L204-L259)
+
+| Campo | Semântica observada |
+|---|---|
+| `idOs` | Identidade do atendimento. |
+| `dataInicial` | Data de entrada/início informada. |
+| `dataFinal` | Data final informada/previsão; não equivale a conclusão técnica no módulo especializado. |
+| `garantia` | Prazo informado em dias (0..9999 ou vazio); conclusão pode congelar valor próprio. |
+| `descricaoProduto` | Descrição textual do equipamento na OS. |
+| `defeito` | Defeito informado na entrada. |
+| `status` | Andamento técnico/comercial da OS; Faturado/Cancelado legados possuem barreiras próprias. |
+| `observacoes` | Observações do atendimento, texto tratado no formulário. |
+| `laudoTecnico` | Laudo/diagnóstico registrado pela equipe. |
+| `valorTotal` | Bruto gravado pelo faturamento legado (Os::faturar L2001–2008); não é fonte única do total vivo. |
+| `desconto` | Desconto geral informado em reais ou percentual; faturamento legado grava magnitude efetiva, ver caminho. |
+| `valor_desconto` | Total líquido após desconto geral; zero representa ausência de desconto no formulário; não é quantia descontada. |
+| `tipo_desconto` | Tipo real/porcento ou NULL sem desconto. |
+| `clientes_id` | Cliente vinculado à OS. |
+| `usuarios_id` | Técnico responsável selecionado no formulário, não necessariamente autor de cada evento. |
+| `lancamento` | ID do lançamento de faturamento/principal; não inferir vínculo pela descrição. |
+| `faturado` | Indicador de faturamento, distinto de pagamento e conclusão. |
+| `garantias_id` | Termo de garantia cadastrado opcional. |
+
+## anexos (6 campos)
+
+[Contrato do módulo](../LINK_INDIVIDUAL.md) · [Fonte de implementação](../../../application/controllers/Os.php#L1670-L1781)
+
+| Campo | Semântica observada |
+|---|---|
+| `idAnexos` | Identidade do registro de anexo. |
+| `anexo` | Nome de arquivo armazenado, gerado no upload atual. |
+| `thumb` | Nome de miniatura quando redimensionamento funciona; vazio quando não gerada. |
+| `url` | Campo legado de URL; upload atual grava vazio. |
+| `path` | Pasta relativa a STORAGE_PATH no upload atual; legado pode diferir. |
+| `os_id` | OS dona do anexo; vinculação não significa publicação. |
+
+## anotacoes_os (4 campos)
+
+[Contrato do módulo](../ORDENS_SERVICO.md) · [Fonte de implementação](../../../application/controllers/Os.php#L2083-L2121)
+
+| Campo | Semântica observada |
+|---|---|
+| `idAnotacoes` | Identidade da anotação. |
+| `anotacao` | Texto com prefixo de autor no fluxo interno, limite total 255; eventos financeiros também registram prefixo de operador. |
+| `data_hora` | Instante de gravação da anotação. |
+| `os_id` | OS da anotação. |
+
+## servicos (4 campos)
+
+[Contrato do módulo](../ORDENS_SERVICO.md) · [Fonte de implementação](../../../application/controllers/Servicos.php#L89-L117)
+
+| Campo | Semântica observada |
+|---|---|
+| `idServicos` | Identidade do serviço de catálogo. |
+| `nome` | Nome do serviço informado. |
+| `descricao` | Descrição cadastrada do serviço. |
+| `preco` | Preço comercial de referência em reais, validado pelo formulário; não custo interno. |
+
+## garantias (5 campos)
+
+[Contrato do módulo](../ORCAMENTO_PUBLICACAO.md) · [Fonte de implementação](../../../application/controllers/Garantias.php#L92-L117)
+
+| Campo | Semântica observada |
+|---|---|
+| `idGarantias` | Identidade do termo de garantia. |
+| `dataGarantia` | Data de criação do termo, mantida na edição. |
+| `refGarantia` | Referência/nome do termo. |
+| `textoGarantia` | Texto cadastrado do termo; publicação incorpora uma cópia textual. |
+| `usuarios_id` | Operador que criou o termo, não reatribuído na edição observada. |
+
+
 ## Cobertura e pendências
 
-**17/63 tabelas; 179/574 campos descritos neste recorte.** As demais tabelas têm dicionário físico completo, mas não são declaradas semanticamente verificadas nesta matriz. Outros contratos de módulo podem conter descrições parciais; não somar como cobertura desta matriz.
+**33/63 tabelas; 301/574 campos descritos nos dois recortes.** Os significados são observações de caminhos de escrita/leitura, não certificação de todos os consumidores. As demais tabelas têm dicionário físico completo, mas não são declaradas semanticamente verificadas nesta matriz.
 
 | Tabela ainda não consolidada semanticamente | Campos |
 |---|---:|
-| `anexos` | 6 |
-| `anotacoes_os` | 4 |
 | `api_rate_limit` | 3 |
 | `categorias` | 5 |
 | `ci_sessions` | 4 |
@@ -320,16 +555,13 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC
 | `emitente` | 13 |
 | `equipamentos` | 12 |
 | `equipamentos_os` | 6 |
-| `garantias` | 5 |
 | `itens_de_vendas` | 8 |
 | `lancamentos` | 20 |
 | `login_attempts` | 7 |
 | `logs` | 6 |
 | `marcas` | 4 |
 | `migrations` | 1 |
-| `os` | 18 |
 | `os_financeiro` | 5 |
-| `os_historico` | 6 |
 | `os_recebimentos` | 12 |
 | `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
@@ -337,20 +569,9 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC
 | `produtos` | 10 |
 | `produtos_os` | 9 |
 | `resets_de_senha` | 5 |
-| `servicos` | 4 |
 | `servicos_os` | 9 |
-| `trifase_cancelamentos` | 11 |
-| `trifase_cliente_publico_links` | 5 |
-| `trifase_financeiro_eventos` | 14 |
-| `trifase_financeiro_obrigacoes` | 8 |
-| `trifase_financeiro_projecoes` | 3 |
-| `trifase_orcamento_estado` | 3 |
-| `trifase_orcamento_eventos` | 20 |
-| `trifase_orcamento_versoes` | 7 |
-| `trifase_publico_anexos` | 2 |
-| `trifase_publico_links` | 6 |
 | `usuarios` | 26 |
 | `usuarios_codigos_recuperacao` | 5 |
 | `vendas` | 14 |
 
-Próximo recorte: orçamento, financeiro, cancelamento, portais, OS e entidades nativas. Registrar leitores/escritores alternativos e classificação de visibilidade dos campos após verificar os consumidores. Revisão de cada significado por evidência, não por nome de coluna.
+Próximo recorte: itens e produtos, clientes, usuários e permissões, lançamentos, vendas/cobranças, infraestrutura e legado. Verificar uso efetivo de tabelas/colunas antigas; não inferir significado de campo só pelo nome. Registrar leitores/escritores alternativos e classificação de visibilidade depois de verificar consumidores.

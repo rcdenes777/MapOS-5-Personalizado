@@ -79,7 +79,11 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 - **QA-007 proposto:** testes de mutação focais, sem introduzir framework obrigatório: em checkout descartável, retirar guardas ou trocar operação aritmética para provar que os testes relevantes falham; descartar mutante e confirmar baseline. Uma mutação por vez, nunca publicar código mutante em produção.
 - **QA-008 proposto:** recibos de execução com SHA código, lockfiles, engine/versão, schema, flags sanitizadas, comando, exit code, casos/asserts, PASS/FAIL/SKIP/BLOCKED, tempo, hashes e cleanup. Falta de caso esperado, placeholder, skip crítico ou runner abortado não é PASS. Usar runner orçamento L64 como exemplo de verificação conjunta de código e resumo.
 
-## 5. Sequência de trabalho recomendada
+## 5. Refinamento dos oráculos críticos
+
+[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 50 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
+
+## 6. Sequência de trabalho recomendada
 
 1. Sem alterar aplicação: auditar inventário por requisito; rodar suítes existentes em lab autorizado e pinado; capturar baseline real e motivos de falha.
 2. Melhorar gates QA-001–006 e segurança dos harnesses antes de novos testes destrutivos; revisão independente de oráculos P0.

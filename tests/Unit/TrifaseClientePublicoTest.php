@@ -18,6 +18,38 @@ final class TrifaseClientePublicoTest extends MaposTestCase
         $this->db->insert('clientes', ['idClientes' => 2, 'nomeCliente' => 'Cliente B']);
     }
 
+    public function testSessaoSegueHashAtualEValidadeDoCliente(): void
+    {
+        $modelo = new Trifase_cliente_publico_model(new Trifase_token(['chave' => str_repeat('segredo-ficticio-', 4)]));
+        $modelo->db = $this->db;
+        $token = $modelo->gerar(1, 7);
+        $hash = hash('sha256', $token);
+        $this->assertTrue(method_exists($modelo, 'resolverSessao'));
+        $this->assertSame(1, (int) $modelo->resolverSessao(1, $hash)->idClientes);
+        $this->assertNull($modelo->resolverSessao(2, $hash));
+        $modelo->gerar(1, 7);
+        $this->assertNull($modelo->resolverSessao(1, $hash));
+        $novo = $modelo->tokenAtivo(1);
+        $novoHash = hash('sha256', $novo);
+        $this->assertNotNull($modelo->resolverSessao(1, $novoHash));
+        $this->db->where('cliente_id', 1)->update('trifase_cliente_publico_links', ['expira_em' => time()]);
+        $this->assertNull($modelo->resolverSessao(1, $novoHash));
+        $novoHash = hash('sha256', $modelo->gerar(1, 7));
+        $this->assertNotNull($modelo->resolverSessao(1, $novoHash));
+        $modelo->revogar(1);
+        $this->assertNull($modelo->resolverSessao(1, $novoHash));
+    }
+
+    public function testResolverTokenEntregaValidadeParaLimitarSessao(): void
+    {
+        $modelo = new Trifase_cliente_publico_model(new Trifase_token(['chave' => str_repeat('segredo-ficticio-', 4)]));
+        $modelo->db = $this->db;
+        $token = $modelo->gerar(1, 7);
+        $expira = time() + 600;
+        $this->db->where('cliente_id', 1)->update('trifase_cliente_publico_links', ['expira_em' => $expira]);
+        $this->assertSame($expira, (int) $modelo->resolver($token)->expira_em);
+    }
+
     public function testMigrationCriaERemoveSomenteTabelaDeLinksDeCliente(): void
     {
         $this->db->query('DROP TABLE trifase_cliente_publico_links');

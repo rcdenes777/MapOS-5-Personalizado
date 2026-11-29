@@ -96,9 +96,19 @@ class Trifase_cliente_publico_model extends CI_Model
         if (! trifasePublicoTokenValido($token)) {
             return null;
         }
-        return $this->db->select('clientes.idClientes, clientes.nomeCliente')->from('trifase_cliente_publico_links AS link')
+        return $this->db->select('clientes.idClientes, clientes.nomeCliente, link.expira_em')->from('trifase_cliente_publico_links AS link')
             ->join('clientes', 'clientes.idClientes = link.cliente_id')->where('link.token_hash', hash('sha256', $token))
             ->where('link.expira_em >', time())->get()->row() ?: null;
+    }
+
+    public function resolverSessao(int $clienteId, string $tokenHash): ?object
+    {
+        if ($clienteId <= 0 || ! preg_match('/\A[a-f0-9]{64}\z/D', $tokenHash)) {
+            return null;
+        }
+        return $this->db->select('clientes.idClientes, clientes.nomeCliente')->from('trifase_cliente_publico_links AS link')
+            ->join('clientes', 'clientes.idClientes = link.cliente_id')->where('link.cliente_id', $clienteId)
+            ->where('link.token_hash', $tokenHash)->where('link.expira_em >', time())->get()->row() ?: null;
     }
 
     private function transacao(int $id, callable $acao): mixed

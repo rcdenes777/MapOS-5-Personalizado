@@ -32,7 +32,7 @@ class Trifase_cliente extends MY_Controller
         $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
         $this->data['clientePublico'] = $cliente;
         $this->data['estadoPublico'] = $this->portal_cliente->estado($id);
-        $this->data['linkPublicoAtivo'] = $token === null ? null : $prefixo . 'publico_cliente/index/' . $token;
+        $this->data['linkPublicoAtivo'] = $token === null ? null : $prefixo . 'publico_cliente/#' . $token;
         $this->data['prazoPublicoDias'] = trifasePublicoValidadeDias();
         $this->data['view'] = 'trifase/cliente-gerenciar';
         return $this->layout();

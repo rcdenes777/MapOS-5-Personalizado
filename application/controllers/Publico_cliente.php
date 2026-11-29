@@ -7,10 +7,19 @@ require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
 require_once APPPATH . 'helpers/trifase_video_helper.php';
 require_once APPPATH . 'helpers/trifase_portal_cliente_helper.php';
 require_once APPPATH . 'helpers/trifase_entrega_helper.php';
+require_once APPPATH . 'libraries/Portal_cliente_sessao.php';
 
-/** Portal de leitura autorizado apenas por capacidade do cliente. */
+/**
+ * Portal de leitura autorizado por capacidade do cliente.
+ *
+ * O token do link agregado nunca viaja em caminho, query ou Referer: ele vai no
+ * fragmento da URL, é lido pelo bootstrap e trocado por um cookie assinado,
+ * HttpOnly e escopado antes de qualquer navegação autenticada.
+ */
 class Publico_cliente extends CI_Controller
 {
+    private const COOKIE = 'portal_cliente_sessao';
+
     public function __construct()
     {
         parent::__construct();
@@ -20,8 +29,7 @@ class Publico_cliente extends CI_Controller
                 header($nome . ': ' . $valor);
             }
         }
-        if (! trifasePublicoHabilitado() || ! in_array($this->input->method(true), ['GET', 'HEAD'], true)
-            || ! $this->db->table_exists('trifase_cliente_publico_links')) {
+        if (! trifasePublicoHabilitado() || ! $this->db->table_exists('trifase_cliente_publico_links')) {
             show_404('', false);
         }
         $this->load->model('Trifase_cliente_publico_model', 'portal_cliente');
@@ -30,7 +38,57 @@ class Publico_cliente extends CI_Controller
 
     public function index($token = null)
     {
-        $cliente = $this->cliente($token);
+        if ($token !== null) {
+            $this->expirado();
+            return;
+        }
+        if ($this->clienteSessao() !== null) {
+            redirect('publico_cliente/painel');
+        }
+        $this->bootstrap();
+    }
+
+    /** Troca única: token no corpo do POST por cookie assinado; nunca redireciona com token. */
+    public function sessao()
+    {
+        if ($this->input->method(true) !== 'POST') {
+            show_404('', false);
+        }
+        if (! $this->origemPermitida()) {
+            show_error('Não foi possível abrir este link.', 403);
+        }
+        $token = (string) $this->input->post('token', true);
+        $cliente = trifasePublicoTokenValido($token) ? $this->portal_cliente->resolver($token) : null;
+        if (! $cliente || empty($cliente->expira_em)) {
+            $this->expirado();
+            return;
+        }
+        $assinador = new Portal_cliente_sessao();
+        $valor = $assinador->emitir((int) $cliente->idClientes, hash('sha256', $token), (int) $cliente->expira_em, time());
+        $dados = $assinador->verificar($valor, time());
+        if ($dados === null) {
+            $this->expirado();
+            return;
+        }
+        $seguro = (bool) config_item('cookie_secure');
+        setcookie(self::COOKIE, $valor, [
+            'expires' => (int) $dados['exp'],
+            'path' => $this->caminhoCookie(),
+            'secure' => $seguro,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE[self::COOKIE] = $valor;
+        redirect('publico_cliente/painel', 'auto', 303);
+    }
+
+    public function painel()
+    {
+        $cliente = $this->clienteSessao();
+        if ($cliente === null) {
+            $this->expirado();
+            return;
+        }
         $os = $this->portal_cliente->ordens((int) $cliente->idClientes);
         $financeiro = $this->financeiro($os);
         $filtro = (string) $this->input->get('filtro');
@@ -40,12 +98,16 @@ class Publico_cliente extends CI_Controller
             $filtro = '';
         }
         $filtradas = trifasePortalFiltrar($os, $filtro);
-        $this->renderizar($token, $cliente, $filtradas, $financeiro, count($os), $filtro);
+        $this->renderizar($cliente, $filtradas, $financeiro, count($os), $filtro);
     }
 
-    public function os($token = null, $id = null)
+    public function os($id = null, $extra = null)
     {
-        $cliente = $this->cliente($token);
+        $cliente = $this->clienteSessao();
+        if ($cliente === null || $extra !== null) {
+            $this->expirado();
+            return;
+        }
         $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $ordem = $id !== false ? $this->portal_cliente->ordem((int) $cliente->idClientes, $id) : null;
         if (! $ordem) {
@@ -57,7 +119,7 @@ class Publico_cliente extends CI_Controller
         $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
         $anexos = [];
         foreach ($this->anexos_cliente_publico->anexos((int) $ordem->idOs, true) as $anexo) {
-            $sufixo = $token . '/' . (int) $ordem->idOs . '/' . (int) $anexo->idAnexos;
+            $sufixo = (int) $ordem->idOs . '/' . (int) $anexo->idAnexos;
             // Cada sonda resolve o mesmo anexo no disco; calcular uma vez evita repetir a leitura.
             $miniatura = trifasePublicoMiniatura($anexo);
             $imagem = trifasePublicoMiniatura($anexo, false);
@@ -72,32 +134,36 @@ class Publico_cliente extends CI_Controller
             ];
         }
         $orcamento = $this->orcamentoCliente((int) $ordem->idOs, (int) $cliente->idClientes);
-        $this->renderizar($token, $cliente, [$ordem], null, 1, '', true, $anexos, $orcamento);
+        $this->renderizar($cliente, [$ordem], null, 1, '', true, $anexos, $orcamento);
     }
 
-    public function anexo($token = null, $id = null, $anexoId = null)
+    public function anexo($id = null, $anexoId = null)
     {
-        $this->entregar($token, $id, $anexoId, 'arquivo');
+        $this->entregar($id, $anexoId, 'arquivo');
     }
 
-    public function miniatura($token = null, $id = null, $anexoId = null)
+    public function miniatura($id = null, $anexoId = null)
     {
-        $this->entregar($token, $id, $anexoId, 'miniatura');
+        $this->entregar($id, $anexoId, 'miniatura');
     }
 
-    public function imagem($token = null, $id = null, $anexoId = null)
+    public function imagem($id = null, $anexoId = null)
     {
-        $this->entregar($token, $id, $anexoId, 'imagem');
+        $this->entregar($id, $anexoId, 'imagem');
     }
 
-    public function video($token = null, $id = null, $anexoId = null)
+    public function video($id = null, $anexoId = null)
     {
-        $this->entregar($token, $id, $anexoId, 'video');
+        $this->entregar($id, $anexoId, 'video');
     }
 
-    private function entregar($token, $id, $anexoId, string $modo): void
+    private function entregar($id, $anexoId, string $modo): void
     {
-        $cliente = $this->cliente($token);
+        $cliente = $this->clienteSessao();
+        if ($cliente === null) {
+            $this->expirado();
+            return;
+        }
         $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $anexoId = filter_var($anexoId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $ordem = $id !== false ? $this->portal_cliente->ordem((int) $cliente->idClientes, $id) : null;
@@ -120,13 +186,75 @@ class Publico_cliente extends CI_Controller
         }
     }
 
-    private function cliente(mixed $token): object
+    private function bootstrap(): void
     {
-        $cliente = $this->portal_cliente->resolver($token);
-        if (! $cliente) {
-            show_404('', false);
+        $base = trifasePublicoBase(base_url());
+        $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
+        $this->output->set_header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+        if (! headers_sent()) {
+            header_remove('Content-Security-Policy');
+            header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", true);
         }
-        return $cliente;
+        $this->output->set_header('Cache-Control: private, no-store, max-age=0');
+        $this->load->view('trifase/cliente-publico-bootstrap', [
+            'basePublica' => $base,
+            'urlSessao' => $prefixo . 'publico_cliente/sessao',
+            'urlScript' => $base . 'assets/js/modules/trifase/portal-cliente-bootstrap.js',
+            'csrfNome' => $this->security->get_csrf_token_name(),
+            'csrfValor' => $this->security->get_csrf_hash(),
+        ]);
+    }
+
+    private function expirado(): void
+    {
+        $this->output->set_status_header(410);
+        $this->output->set_header('Cache-Control: private, no-store, max-age=0');
+        $this->load->view('trifase/cliente-publico-expirado', ['basePublica' => trifasePublicoBase(base_url())]);
+    }
+
+    private function clienteSessao(): ?object
+    {
+        $cookie = $_COOKIE[self::COOKIE] ?? null;
+        $assinador = new Portal_cliente_sessao();
+        $dados = $assinador->verificar($cookie, time());
+        if ($dados === null) {
+            return null;
+        }
+        return $this->portal_cliente->resolverSessao((int) $dados['cliente_id'], (string) $dados['token_hash']);
+    }
+
+    private function caminhoCookie(): string
+    {
+        $indice = trim((string) config_item('index_page'), '/');
+        return '/' . ($indice !== '' ? $indice . '/' : '') . 'publico_cliente';
+    }
+
+    private function origemPermitida(): bool
+    {
+        $hosts = [];
+        foreach ([$_SERVER['HTTP_HOST'] ?? '', trifasePublicoBase(base_url())] as $candidato) {
+            $candidato = (string) $candidato;
+            $host = parse_url(str_contains($candidato, '://') ? $candidato : 'http://' . $candidato, PHP_URL_HOST);
+            if (is_string($host) && $host !== '') {
+                $hosts[] = $host;
+            }
+        }
+        $hosts = array_values(array_unique($hosts));
+        if ($hosts === []) {
+            return false;
+        }
+        $origem = (string) $this->input->get_request_header('Origin');
+        $referer = (string) $this->input->get_request_header('Referer');
+        foreach ([$origem, $referer] as $cabecalho) {
+            if ($cabecalho === '' || strtolower($cabecalho) === 'null') {
+                continue;
+            }
+            $host = parse_url($cabecalho, PHP_URL_HOST);
+            return is_string($host) && in_array($host, $hosts, true);
+        }
+        // CSRF já é exigido; origem opaca ou removida por privacidade não permite
+        // comparar host, mas um POST cross-site traz um Origin concreto e é barrado.
+        return true;
     }
 
     private function financeiro(array $ordens): ?array
@@ -195,7 +323,7 @@ class Publico_cliente extends CI_Controller
             'total_c' => $valoresValidos ? $retrato['total_c'] : null];
     }
 
-    private function renderizar(string $token, object $cliente, array $ordens, ?array $financeiro, int $total, string $filtro, bool $detalhe = false, array $anexos = [], ?array $orcamento = null): void
+    private function renderizar(object $cliente, array $ordens, ?array $financeiro, int $total, string $filtro, bool $detalhe = false, array $anexos = [], ?array $orcamento = null): void
     {
         $base = trifasePublicoBase(base_url());
         $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
@@ -213,7 +341,7 @@ class Publico_cliente extends CI_Controller
             'total' => $total, 'filtro' => $filtro, 'detalhe' => $detalhe, 'basePublica' => $base,
             'financeiroDisponivel' => trifaseFinanceiroClienteDisponivel($this->db),
             'entregasDisponiveis' => $this->entregasDisponiveis(),
-            'urlPortal' => $prefixo . 'publico_cliente/index/' . $token, 'urlOs' => $prefixo . 'publico_cliente/os/' . $token . '/',
+            'urlPortal' => $prefixo . 'publico_cliente/painel', 'urlOs' => $prefixo . 'publico_cliente/os/',
             'anexos' => $anexos, 'orcamentoCliente' => $orcamento]);
     }
 }

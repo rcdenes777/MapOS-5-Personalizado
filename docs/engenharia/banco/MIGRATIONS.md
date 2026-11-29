@@ -78,3 +78,7 @@ Versão registrada no banco: `20261128020000`. Última disponível: `20261128020
 | 20261128020000 | [20261128020000_trifase_orcamento_ator.php](../../../application/database/migrations/20261128020000_trifase_orcamento_ator.php) | `Migration_trifase_orcamento_ator` | `a80c437708e59753a312ade9887f44fd7ce1a24ef9f823f40bd5063b1d27623b` |
 
 [Esquema efetivo](README.md) · [DDL inicial, não equivalente ao esquema final](../DDL_BASE.md).
+
+## Complemento — contrato de execução e recuperação
+
+[Integridade de instalação, upgrade e storage](../MIGRACAO_INTEGRIDADE.md) distingue criação de tabela, conversão de dados, guardas estruturais e reversão. A versão corrente não prova equivalência de estrutura, completude de movimento de arquivos nem preservação de evidência. ACH-051: ensaiar falhas isoladas e retry sem produção.

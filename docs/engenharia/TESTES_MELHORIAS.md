@@ -1,6 +1,6 @@
 # QA-PLAN — Melhorias e testes adicionais priorizados
 
-Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [50 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
+Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [51 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
 
 ## 1. Prioridades e níveis
 
@@ -8,7 +8,7 @@ P0 = primeira rodada de validação: dinheiro, perda de evidência, autorizaçã
 
 U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e constraints; H = HTTP real com autenticação; B = navegador real; F = fake externo/contrato; O = operação isolada. Combinar níveis somente onde o risco exige. Cada teste negativo precisa de fixture válida exceto uma condição, razão/código específico e controle positivo; verificar estado completo, não só exceção/status.
 
-## 2. Regressão dos 50 achados — uma família por achado
+## 2. Regressão dos 51 achados — uma família por achado
 
 | ID | Prioridade / nível | Fixture, operação e oráculo |
 |---|---|---|
@@ -72,6 +72,8 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 | ACH-049 | P1 H/O | Upload múltiplo válido/inválido em ambas ordens, dois válidos, falha resize/DB e reenvio; conferir IDs, arquivos/miniaturas/metadados, contrato de lote e controle único. |
 
 | ACH-050 | P0 M/H | OS faturada legada e lançamento baixado=1 com descrição exata, sem históricos impeditivos, comparar web/API; negativa preserva estados e auditoria. Controle aberto; variar separadamente descrição antiga, vínculo ID, colisão com outra origem/cliente e falha FK final. |
+
+| ACH-051 | P0 M/O | Upgrade e rollback com anexo/documento sintéticos: conflito só da miniatura, UPDATE false/exceção após mover, origem ausente e destino não comprovado, falha isolada down; verificar versão, PK, caminhos, hashes, ausência de substituição, reexecução e relato. Reusar MigracaoUploadsTest; ver [contrato](MIGRACAO_INTEGRIDADE.md). |
 
 ## 3. Testes transversais adicionais (não depender de haver ACH)
 

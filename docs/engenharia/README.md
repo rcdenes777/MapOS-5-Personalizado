@@ -46,6 +46,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | MOD-COB | [Cobranças e gateways](COBRANCAS_GATEWAYS.md) | V-SRC: criação, atualização, unidades monetárias e fronteira externa; teste com fake pendente |
 | MOD-ARQ | [Arquivos e armazenamento](ARQUIVOS_ARMAZENAMENTO.md) | V-SRC: upload, contenção, MIME, autorização e consistência banco/disco |
 | SEC-AUTH | [Autenticação e sessões](AUTENTICACAO_SESSOES.md) | V-SRC: login, revogação, limite, 2FA e recuperação; concorrência pendente |
+| MIG-001 | [Integridade de instalação, upgrade e storage](MIGRACAO_INTEGRIDADE.md) | V-SRC parcial: proveniência, guardas, ACH-051 e oráculos; sem instalação executada |
 | MOD-ADM | [Administração e operações](ADMINISTRACAO_OPERACOES.md) | V-SRC: configuração, emitente, backup, migrations, fila e auditoria |
 | MOD-REL | [Relatórios, exportações e critérios de cálculo](RELATORIOS.md) | V-SRC: oito famílias, permissões, fórmulas, exportação e asserts examinados; execução pendente |
 | DAT-LEG | [Entidades nativas/legadas](ENTIDADES_LEGADAS.md) | V-SCHEMA/INV: nove tabelas/65 campos físicos, cinco campos com uso operacional confirmado na fonte |
@@ -61,13 +62,13 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | API-OUT-01 | [Saídas, projeções e mensagens da API](API_SAIDAS_MENSAGENS.md) | V-SRC: 17 condições de resposta cliente, oito projeções, cinco oráculos; complementado por API-OUT-02/03; OpenAPI pendente |
 | API-OUT-02 | [Respostas de operadores, autenticação e catálogo](API_SAIDAS_OPERADORES.md) | V-SRC: 25 handlers; ACH-047/048; 25 handlers de operadores e autenticação; complemento OS em API-OUT-03 |
 | API-OUT-03 | [Respostas de OS, itens e anexos](API_SAIDAS_OS.md) | V-SRC: 16 handlers; ACH-049; 47/47 handlers com recortes de saída, HTTP/OpenAPI pendentes |
-| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 50 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
+| QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 51 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
 | UI-01 | [Manual operacional: navegação, cadastros e OS](MANUAL_OPERACIONAL_UI.md) | V-SRC/INV: 197 arquivos de views, perfis, sete telas e duas apresentações; capturas/execução pendentes |
 | UI-02 | [Manual de operações especializadas](MANUAL_OPERACOES_ESPECIALIZADAS.md) | V-SRC/INV: UI-008–040, seis cenários, ACH-043; execução pendente |
 | UI-03 | [Manual de estoque, administração e cliente](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) | V-SRC/INV: UI-041–073, sete cenários, ACH-044; execução pendente |
 | RNF-01 | [Requisitos não funcionais e dependências](REQUISITOS_NAO_FUNCIONAIS.md) | V-SRC: limites/locks/config; nove critérios propostos, metas e medições pendentes |
 | ADR-CAND | [Candidatos arquiteturais MapOS 7](DECISOES_ARQUITETURA_MAPOS7.md) | 14 propostas derivadas da fonte, não ADRs aprovados |
-| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 50 achados ABERTOS; 33 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
+| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 51 achados ABERTOS; 34 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
 | QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e nove questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: auditoria dos 55 arquivos do checkpoint anterior, IDs/contagens e referências relativas; revisão independente e execução pendentes |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
@@ -90,7 +91,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 503/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | [Navegação/cadastros/OS](MANUAL_OPERACIONAL_UI.md) e [operações especializadas](MANUAL_OPERACOES_ESPECIALIZADAS.md) e [estoque/administração/cliente](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) V-SRC; mensagens, capturas e validação pendentes |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
-| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 62 famílias; trace integral e execução pendentes |
+| Testes e aceite | Inventário, 22 vínculos gerais, 41 focais nos módulos críticos e 30 de segurança/portal e 18 de operação e 28 de relatórios/interface (podem sobrepor), plano de 63 famílias; trace integral e execução pendentes |
 | Desempenho, acessibilidade, disponibilidade, ADR | [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) V-SRC/propostas; [ADR-CAND](DECISOES_ARQUITETURA_MAPOS7.md) candidatos, metas e validações pendentes |
 
 ## 4. Regras de manutenção

@@ -68,3 +68,7 @@ Evidência de aceite: manifesto com hashes do backup e artefatos sanitizados, di
 ## Complemento QA-031 — teste de proteção de servidor parcial
 
 [InstaladorTest L148–161](../../tests/Unit/InstaladorTest.php#L148-L161) confere strings de install nos dois configs Nginx, mas não compara proteções gerais nem realiza HTTP. ACH-045 identifica template usado pelo Compose com regras faltantes. Preservar sentinela estrutural, acrescentar config gerada/carregada e testes HTTP de arquivos inofensivos privados e assets públicos, sem usar segredos reais. [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md).
+
+### Complemento — transferência de storage
+
+ACH-051: [MigracaoUploadsTest](../../tests/Unit/MigracaoUploadsTest.php) é teste comportamental SQLite/filesystem, inclui conflito do principal e retry, mas não cobre falha isolada da miniatura, retorno de UPDATE, rollback parcial, nem runner/versionamento real. Reutilizar casos positivos e complementar MIG-S01–05 em [MIG-001](MIGRACAO_INTEGRIDADE.md). Sem nova execução; não contar como nova lacuna QA independente, pois é cobertura específica do ACH-051.

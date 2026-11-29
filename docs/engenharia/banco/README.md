@@ -17,7 +17,7 @@
 | [Autenticação, administração e infraestrutura](INFRAESTRUTURA.md) | 14 | 107 | 23 | 1 | 16 |
 | **Total** | **63** | **574** | **167** | **75** | **97** |
 
-[Diagramas entidade-relacionamento e catálogo das 75 FKs](DER.md) · [70 migrations e seus hashes](MIGRATIONS.md).
+[Diagramas entidade-relacionamento e catálogo das 75 FKs](DER.md) · [70 migrations e seus hashes](MIGRATIONS.md) · [Dicionário semântico: 179 campos em 17 tabelas](SEMANTICA.md).
 
 Os volumes contêm todas as colunas, tipos, nulabilidade, defaults, atributos de chave, charset/collation, dimensões, índices (ordem, prefixo, visibilidade e unicidade), constraints e FKs com ações de exclusão/atualização. Classificação dos volumes é editorial. O agrupamento não significa que uma tabela legada esteja ativa nem que seja seguro removê-la.
 

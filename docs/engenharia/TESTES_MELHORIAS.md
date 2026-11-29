@@ -83,6 +83,8 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 [QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 50 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
 
+[QA-TRACE-SEC](TESTES_SEGURANCA_PORTAL.md) detalha QA-015–019 e quatro refinamentos SEC-J01–04. Atualizar contrato de teste de mídia agregado e preflight descartável antes de rodar E2E; não atribuir PASS ao portal atual com roteiro antigo.
+
 ## 6. Sequência de trabalho recomendada
 
 1. Sem alterar aplicação: auditar inventário por requisito; rodar suítes existentes em lab autorizado e pinado; capturar baseline real e motivos de falha.

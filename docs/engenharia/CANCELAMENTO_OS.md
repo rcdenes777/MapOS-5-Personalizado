@@ -7,7 +7,7 @@
 | ID | Regra observada | Critério de aceite | Método |
 | --- | --- | --- | --- |
 | CAN-001 | Solicitação sem cancelar imediatamente | origem cliente/assistencia, motivo até 2000, cliente real da OS quando origem cliente, sem pendência duplicada, sem bloqueios; gravar solicitar | solicitar |
-| CAN-002 | Retirar pedido sem apagar história | Pedido vigente, motivo, evento próprio | retirar (corpo ainda a detalhar) |
+| CAN-002 | Retirar pedido sem apagar história | Pedido vigente e motivo; evento retirar conserva histórico, não repõe itens nem reverte movimentos já realizados | retirar L177–183, pedido L465–472 |
 | CAN-003 | Destino de itens sob conferência | Item pertence à OS e pedido; produto/servico; consumo somente de produto e motivo; quantidade inteira positiva opcional somente de produto | retirarItem |
 | CAN-004 | Retirada parcial | Quantidade não excede disponível; atualizar restante ou excluir linha se zero, preservar rateio/desconto | retirarItem |
 | CAN-005 | Não devolver estoque sem baixa comprovada | Para peça sem perda, devolvida=processada apenas quando saldoBaixaDaLinha >= quantidade disponível da linha; senão conciliação sem entrada; consumo/perda não devolve saldo | retirarItem, Trifase_estoque_model::saldoBaixaDaLinha |
@@ -64,7 +64,7 @@ Conferência técnica não exige acesso financeiro. Preço alterado sozinho não
 
 ### Algoritmo de retirada parcial
 
-disponivel = quantidade atual; processada = quantidade solicitada ou toda disponível; restante = disponivel−processada. Para produto, exigir 0 < processada <= disponivel. Se baixa comprovada para toda a linha e não perda, devolver processada; se não, conciliar sem entrada. Se saldoBaixa > 0, chamar movimentar com tipo os_consumo/os_devolucao/os_conciliacao, referência OS e item. Perda pode capturar último custo_unitario_c conhecido. Para restante positivo, recalcular subtotal/desconto e atualizar a linha; restante zero exclui. Rateio de subtotal usa divisão inteira e resíduo; desconto percentual é recalculado, desconto real ajustado. Se sem financeiro, limpar desconto global da OS. Gravar retrato e evento. A transação deve reverter estoque e linha em falha. Revisar helper de estoque para garantir semântica física completa de saldoBaixa.
+disponivel = quantidade atual; processada = quantidade solicitada ou toda disponível; restante = disponivel−processada. Para produto, exigir 0 < processada <= disponivel. Se baixa comprovada para toda a linha e não perda, devolver processada; se não, conciliar sem entrada. Se saldoBaixa > 0, chamar movimentar com tipo os_consumo/os_devolucao/os_conciliacao, referência OS e item. Perda pode capturar último custo_unitario_c conhecido. Para restante positivo, recalcular subtotal/desconto e atualizar a linha; restante zero exclui. Rateio de subtotal usa divisão inteira e resíduo; desconto percentual é recalculado, desconto real ajustado. Serviço é retirado integralmente (quantidade parcial não aceita); o retrato conserva quantidade original inclusive fracionária, conforme teste focal abaixo. Se sem financeiro, limpar desconto global da OS. Gravar retrato e evento. A transação deve reverter estoque e linha em falha. Revisar helper de estoque para garantir semântica física completa de saldoBaixa.
 
 ### Acerto financeiro
 
@@ -116,3 +116,7 @@ Fonte [TrifaseCancelamentoTest.php](../../tests/Unit/TrifaseCancelamentoTest.php
 | CAN-011 | testFalhaNaDevolucaoParcialReverteMovimentoEQuantidade; testFalhaNoHistoricoPreservaConferenciaTecnicaSemCancelarParcialmente |
 
 Complementar: acesso HTTP por perfil, concorrência, estados intermediários e tela real; auditar implementação de retirar, pedido, evento, saldoBaixaDaLinha e acertarCancelamento antes de concluir cobertura integral.
+
+### Revisão semântica S01
+
+[retirar L177–183](../../application/models/Trifase_cancelamento_model.php#L177-L183) apenas encerra pedido por evento, mesmo se o retrato passou a ter bloqueios; não restaura peças/serviços removidos. [Teste fracionário L550–561](../../tests/Unit/TrifaseCancelamentoTest.php#L550-L561) verifica 0,5 no motivo/retrato e exclusão da linha, não custo fracionário (ACH-001). [Teste taxa L374–400](../../tests/Unit/TrifaseCancelamentoTest.php#L374-L400) verifica saldo de 5000c e quitação com schema íntegro; [ACH-054](ACHADOS_REVISAO.md) registra a condição de ausência de obrigação em schema drift. Entrega registrada após pedido torna confirmação bloqueada, mas retirar pedido não exige bloqueios vazios; política para fato físico real precisa ser definida sem falsificar entrega. Ver [SEM-REV](REVISAO_SEMANTICA_INTEGRAL.md). Sem execução.

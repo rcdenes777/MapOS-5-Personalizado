@@ -67,3 +67,7 @@ Fonte [saldoNativo e descontoRecebido L576–603](../../application/models/Trifa
 - Data de vencimento futura e data de fato futuro: testar regras por ação em vez de pressupor uma regra comum.
 
 São oráculos a vincular aos asserts existentes; não resultados PASS. Ver [catálogo de testes](INVENTARIO.md) e [fila](VALIDACAO_PENDENTE.md).
+
+### Dependência transversal — cancelamento com acerto positivo
+
+FIN-CAN-005 descreve comportamento observado, não resultado seguro em qualquer schema. ACH-054: em schema com versão latest e tabela de cancelamentos, mas sem tabela de obrigação, acerto positivo pode retornar Encerrado/zero e confirmação não confere equivalência ao devido. Guardas globais de migrations pendentes não verificam presença física. Exigir readiness e testar pós-condição do recebível antes de homologar; sem prova de incidência real. [SEM-REV](REVISAO_SEMANTICA_INTEGRAL.md).

@@ -1,6 +1,6 @@
 # MOD-FIN — Obrigação financeira e recebimento da OS
 
-**Baseline:** d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. **Escopo:** formalização, recebimento, resumo e contrato de ações do controller; estorno/retificação/legado/cancelamento financeiro ainda precisam de especificação interna completa. Fonte: [controller](../../application/controllers/Trifase_financeiro.php), [model](../../application/models/Trifase_financeiro_model.php), [helper garantia](../../application/helpers/trifase_garantia_helper.php).
+**Baseline:** d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. **Escopo:** formalização, recebimento, resumo e contrato de ações do controller; estorno/retificação/legado/cancelamento financeiro são complementados em [FIN-COR](FINANCEIRO_CORRECOES.md), com validação residual. Fonte: [controller](../../application/controllers/Trifase_financeiro.php), [model](../../application/models/Trifase_financeiro_model.php), [helper garantia](../../application/helpers/trifase_garantia_helper.php).
 
 ## Atores e fronteiras
 
@@ -32,7 +32,7 @@ Prefixo `trifase_financeiro/{acao}/{id}`. Mutações abaixo exigem POST e sessã
 | estornar | vOs, vLancamento, estornarRecebimento | evento_id inteiro positivo, motivo, data, operacao |
 | retificar | vOs, vLancamento, retificarFinanceiroCancelado | evento_id inteiro positivo, tipo_retificacao, motivo, data, operacao |
 
-Recebimento: valor passa por valorDecimal e regex decimal com até duas casas e comprimento até 12; convertido por financeiroCentavos. Formas aceitas pelo model: Pix, Dinheiro, Cartão de Crédito, Cartão de Débito, Transferência. A data é validada por dataValida (contrato detalhado pendente). Sucesso usa flash e redirect ao visualizar, ou resposta piloto. DomainException: página/resposta piloto com 422 e erro; RuntimeException: 500 e mensagem genérica para conferir histórico antes de repetir.
+Recebimento: valor passa por valorDecimal e regex decimal com até duas casas e comprimento até 12; convertido por financeiroCentavos. Formas aceitas pelo model: Pix, Dinheiro, Cartão de Crédito, Cartão de Débito, Transferência. A data é validada por dataValida (calendário/formato; restrições adicionais por ação, ver FIN-COR). Sucesso usa flash e redirect ao visualizar, ou resposta piloto. DomainException: página/resposta piloto com 422 e erro; RuntimeException: 500 e mensagem genérica para conferir histórico antes de repetir.
 
 As demais ações estão no [catálogo](CATALOGO_ROTAS.md). Não tratar as permissões estáticas como descrição integral de suas condições.
 
@@ -87,3 +87,5 @@ A migration inicial não declara FKs explicitamente; verificar as migrations de 
 | FIN-T09 | Retorno sem orçamento vigente aprovado | Formalização recusada |
 
 Localizados [TrifaseFinanceiroMysql.php](../../tests/Integration/TrifaseFinanceiroMysql.php), [FinanceiroOrdensTest.php](../../tests/Unit/FinanceiroOrdensTest.php), [PortalFinanceiroDisponibilidadeTest.php](../../tests/Unit/PortalFinanceiroDisponibilidadeTest.php). Mapear métodos/asserts e executar em laboratório antes de indicar PASS. Completar estorno, retificação, acerto de cancelamento, legado, projeções de saldo e controles de edição em outro recorte de auditoria.
+
+Revisão S01: resumo L263–279 agrega devolução de cancelamento em reembolsado_c junto aos créditos de garantia; total da obrigação pode ter sido retificado no acerto. total_original_c, quando presente, é o total anterior ao abatimento de garantia do cálculo atual, não prova do valor histórico originalmente faturado. Não usar recebido_original_c como soma bruta de todas as entradas: o argumento recebido já desconta estornos. Ver [SEM-REV](REVISAO_SEMANTICA_INTEGRAL.md).

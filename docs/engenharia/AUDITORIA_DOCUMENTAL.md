@@ -117,3 +117,5 @@ REV-P0 REC-02 A: seis revisados adicionais (003/004/005/012/013/014), 10/36 acum
 REV-P0 REC-02 B: 16/36 acumulados; seis adicionais mantidos com contraprovas, fixture de FK legada para ACH-038. Não é revisão independente.
 
 REV-P0 concluído no escopo estático: 36/36 IDs, 36 mantidos abertos, contraprovas de autorização/replay e limites de configuração/concorrência preservados; ADV-023 corrige perfil rOs+rVenda, ADV-009 lê SDK pinado. Revisão pelo autor, não independente; DOC-G02–05 não encerrados.
+
+SEM-REV S01: leitura integral de 16/62 documentos no checkpoint de7b617; nova dependência de cancelamento/financeiro ACH-054 com revisão adversarial focal, 54 achados/37 P0/17 P1 e 66 famílias no plano atualizado. Métricas históricas anteriores não foram reescritas. Não há execução nem revisão independente.

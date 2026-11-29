@@ -6,6 +6,16 @@
 ![issues](https://img.shields.io/github/issues/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
 ![contributors](https://img.shields.io/github/contributors/RamonSilva20/mapos.svg?longCache=true&style=flat-square)
 
+## MapOS 5 Personalizado — documentação do fork
+
+Este repositório contém a variante personalizada do MapOS 5 na branch `v5-trifase`, com módulos Trifase e regras próprias de atendimento, orçamento, financeiro, garantia, estoque e portal do cliente.
+
+**[Acesse o índice da documentação personalizada](docs/personalizado/README.md)**: manual operacional, regras de negócio, arquitetura e dados, manutenção, homologação e histórico de releases.
+
+As informações do projeto oficial abaixo são preservadas como referência e crédito ao upstream. **Não execute os scripts de instalação automatizada do upstream nem instale suas releases sobre o MapOS Personalizado.** Para esta variante, consulte o [guia de operação](docs/personalizado/OPERACAO.md) e a [revisão homologada](docs/personalizado/RELEASES.md). A consulta de versão oficial no painel é informativa; a atualização do banco aplica somente as migrations do código instalado.
+
+---
+
 ### Contato: contato@mapos.com.br
 ### [Feedback](https://github.com/RamonSilva20/mapos/discussions) - Vote ou sugira melhorias
 

@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 e 2)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 3)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -537,16 +537,161 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC
 | `usuarios_id` | Operador que criou o termo, não reatribuído na edição observada. |
 
 
+## Terceiro recorte — cadastros, itens e autorização
+
+Os campos sem significado operacional comprovado estão marcados PENDENTE, excluídos da contagem semântica. Referências complementares nos contratos vinculados.
+
+## produtos (10 campos)
+
+[Contrato do módulo](../ITENS_CATALOGO.md) · [Fonte de implementação](../../../application/helpers/produtos_helper.php#L42-L69)
+
+| Campo | Semântica observada |
+|---|---|
+| `idProdutos` | Identificador do produto de catálogo. |
+| `codDeBarra` | Código de barras informado. |
+| `descricao` | Descrição do produto. |
+| `unidade` | Sigla da unidade de medida. |
+| `precoCompra` | Preço unitário de compra de referência em reais, nullable quando desconhecido; acesso a custo interno. |
+| `precoVenda` | Preço unitário comercial de referência em reais. |
+| `estoque` | Saldo físico inteiro; edição direta bloqueada quando auditável. |
+| `estoqueMinimo` | Limite de aviso de estoque baixo, nullable; zero não ativa alerta. |
+| `saida` | Indicador de saída de estoque conforme seleção de cadastro. |
+| `entrada` | Indicador de entrada de estoque conforme seleção de cadastro. |
+
+## produtos_os (9 campos)
+
+[Contrato do módulo](../ITENS_CATALOGO.md) · [Fonte de implementação](../../../application/helpers/os_helper.php#L363-L453)
+
+| Campo | Semântica observada |
+|---|---|
+| `idProdutos_os` | Identificador da linha de peça da OS. |
+| `quantidade` | Quantidade da linha (produto inteiro, serviço decimal). |
+| `descricao` | PENDENTE: campo legado não escrito pelo helper atual; origem e consumidores não confirmados. |
+| `preco` | Preço comercial unitário em reais capturado na linha; serviço legado sem preço usa referência do cadastro. |
+| `os_id` | OS dona da linha. |
+| `produtos_id` | Produto de catálogo vinculado. |
+| `subTotal` | Total líquido da linha após desconto individual, em reais. |
+| `desconto` | Desconto individual informado em reais ou percentual; zero sem desconto. |
+| `tipo_desconto` | real/porcento ou NULL. |
+
+## servicos_os (9 campos)
+
+[Contrato do módulo](../ITENS_CATALOGO.md) · [Fonte de implementação](../../../application/helpers/os_helper.php#L363-L453)
+
+| Campo | Semântica observada |
+|---|---|
+| `idServicos_os` | Identificador da linha de serviço da OS. |
+| `servico` | PENDENTE: campo legado não escrito pelo helper atual; origem e consumidores não confirmados. |
+| `quantidade` | Quantidade da linha (produto inteiro, serviço decimal). |
+| `preco` | Preço comercial unitário em reais capturado na linha; serviço legado sem preço usa referência do cadastro. |
+| `os_id` | OS dona da linha. |
+| `servicos_id` | Serviço de catálogo vinculado. |
+| `subTotal` | Total líquido da linha após desconto individual, em reais. |
+| `desconto` | Desconto individual informado em reais ou percentual; zero sem desconto. |
+| `tipo_desconto` | real/porcento ou NULL. |
+
+## clientes (21 campos)
+
+[Contrato do módulo](../CLIENTES_USUARIOS_PERMISSOES.md) · [Fonte de implementação](../../../application/helpers/clientes_helper.php#L26-L49)
+
+| Campo | Semântica observada |
+|---|---|
+| `idClientes` | Identidade do cadastro de cliente/fornecedor. |
+| `asaas_id` | Identificador do cliente no gateway Asaas, consultado/reutilizado e persistido pela integração (Gateways/Asaas.php L326–358). |
+| `nomeCliente` | Nome cadastrado. |
+| `sexo` | PENDENTE: campo não escrito pelo formulário atual examinado; uso por outros canais não confirmado. |
+| `pessoa_fisica` | Classificação 1 se documento alfanumérico normalizado tem 11 caracteres, senão 0 no helper. |
+| `documento` | Documento informado; normalização auxiliar usada para classificação. |
+| `telefone` | Telefone informado. |
+| `celular` | Celular informado. |
+| `email` | Email cadastrado; também identificador de login do cliente. |
+| `senha` | Hash de senha; edição vazia preserva; política de inicialização em CLI-004. |
+| `dataCadastro` | Data da criação no controller. |
+| `rua` | Logradouro informado. |
+| `numero` | Número do endereço informado. |
+| `bairro` | Bairro informado. |
+| `cidade` | Município informado. |
+| `estado` | UF normalizada/validada no formulário. |
+| `cep` | CEP informado. |
+| `contato` | Contato informado no cadastro. |
+| `complemento` | Complemento do endereço. |
+| `fornecedor` | Indicador booleano de fornecedor. |
+| `token_versao` | Versão dos access tokens API do cliente; alteração de senha via model incrementa. |
+
+## usuarios (26 campos)
+
+[Contrato do módulo](../CLIENTES_USUARIOS_PERMISSOES.md) · [Fonte de implementação](../../../application/helpers/usuarios_helper.php#L187-L239)
+
+| Campo | Semântica observada |
+|---|---|
+| `idUsuarios` | Identificador do operador; ID 1 possui proteção especial. |
+| `nome` | Nome cadastrado do operador. |
+| `rg` | RG informado. |
+| `cpf` | CPF cadastrado, normalizado para máscara se 11 dígitos. |
+| `cep` | CEP informado. |
+| `rua` | Logradouro informado. |
+| `numero` | Número do endereço informado. |
+| `bairro` | Bairro informado. |
+| `cidade` | Município informado. |
+| `estado` | UF normalizada/validada no formulário. |
+| `email` | Email cadastrado em minúsculas pelo helper. |
+| `senha` | Hash da senha do operador; nunca retornar ao formulário. |
+| `telefone` | Telefone informado. |
+| `celular` | Celular informado. |
+| `situacao` | Indicador ativo=1/inativo=0. |
+| `dataCadastro` | Data de criação da conta. |
+| `permissoes_id` | Grupo de permissões associado. |
+| `dataExpiracao` | Data de expiração opcional da conta; consultada para estado de sessão. |
+| `url_image_user` | Referência de imagem do usuário, persistida pelo Mapos_model (L401). |
+| `totp_secreto` | Segredo TOTP cifrado; NULL ao desativar. |
+| `totp_ativado_em` | Instante de ativação do 2FA; NULL ao desativar. |
+| `totp_ultimo_passo` | Último passo temporal aceito; atualização condicional impede repetição. |
+| `tema_modo` | Preferência de modo do tema, persistida por salvarTemaModo. |
+| `token_versao` | Versão de access tokens de API; incrementada em troca de senha/desativação no model. |
+| `sessao_versao` | Versão de sessão do painel; incrementada na troca de senha. |
+| `tema_cor` | Preferência de cor do tema, persistida por salvarTemaCor. |
+
+## permissoes (6 campos)
+
+[Contrato do módulo](../CLIENTES_USUARIOS_PERMISSOES.md) · [Fonte de implementação](../../../application/controllers/Permissoes.php#L68-L108)
+
+| Campo | Semântica observada |
+|---|---|
+| `idPermissao` | Identidade do grupo; ID 1 é grupo Administrador. |
+| `nome` | Nome do grupo, máximo 80 no formulário. |
+| `permissoes` | Mapa de códigos conhecidos 0/1 em JSON; leitor aceita legado serializado. |
+| `situacao` | Grupo ativo=1; inativo não concede permissões. |
+| `data` | Data da criação do grupo. |
+| `exigir_2fa` | Indicador de obrigatoriedade de ativação de 2FA para grupo. |
+
+## usuarios_codigos_recuperacao (5 campos)
+
+[Contrato do módulo](../CLIENTES_USUARIOS_PERMISSOES.md) · [Fonte de implementação](../../../application/models/Mapos_model.php#L459-L505)
+
+| Campo | Semântica observada |
+|---|---|
+| `id` | Identidade do registro de código. |
+| `usuario_id` | Operador titular. |
+| `codigo_hash` | Hash do código de recuperação; não armazenar/exibir código original na documentação. |
+| `criado_em` | Instante da emissão/substituição. |
+| `usado_em` | Instante de consumo; NULL enquanto não usado, UPDATE condicional de uso único. |
+
+
 ## Cobertura e pendências
 
-**33/63 tabelas; 301/574 campos descritos nos dois recortes.** Os significados são observações de caminhos de escrita/leitura, não certificação de todos os consumidores. As demais tabelas têm dicionário físico completo, mas não são declaradas semanticamente verificadas nesta matriz.
+**384/574 campos com semântica observada; 37/63 tabelas com todos os campos descritos, 3 tabelas parcialmente descritas e 23 ainda não consolidadas.** A contagem exclui os três campos marcados PENDENTE. Os significados são observações de caminhos de escrita/leitura, não certificação de todos os consumidores.
+
+| Tabela parcialmente descrita | Campos ainda pendentes |
+|---|---|
+| `produtos_os` | `descricao` |
+| `servicos_os` | `servico` |
+| `clientes` | `sexo` |
 
 | Tabela ainda não consolidada semanticamente | Campos |
 |---|---:|
 | `api_rate_limit` | 3 |
 | `categorias` | 5 |
 | `ci_sessions` | 4 |
-| `clientes` | 21 |
 | `cobrancas` | 20 |
 | `configuracoes` | 3 |
 | `contas` | 8 |
@@ -565,13 +710,7 @@ Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC
 | `os_recebimentos` | 12 |
 | `os_revisoes_orcamento` | 7 |
 | `os_tokens_publicos` | 6 |
-| `permissoes` | 6 |
-| `produtos` | 10 |
-| `produtos_os` | 9 |
 | `resets_de_senha` | 5 |
-| `servicos_os` | 9 |
-| `usuarios` | 26 |
-| `usuarios_codigos_recuperacao` | 5 |
 | `vendas` | 14 |
 
-Próximo recorte: itens e produtos, clientes, usuários e permissões, lançamentos, vendas/cobranças, infraestrutura e legado. Verificar uso efetivo de tabelas/colunas antigas; não inferir significado de campo só pelo nome. Registrar leitores/escritores alternativos e classificação de visibilidade depois de verificar consumidores.
+Próximo recorte: lançamentos, vendas, cobranças, infraestrutura, equipamentos nativos e tabelas legadas. Verificar leitores/escritores e uso efetivo; não inferir significado só pelo nome. As questões de revisão estão em [ACHADOS_REVISAO](../ACHADOS_REVISAO.md).

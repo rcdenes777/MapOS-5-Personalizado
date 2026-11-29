@@ -36,3 +36,7 @@ A exclusão nativa de um lançamento vinculado pode alterar estado técnico da O
 ### Exclusão de fatura por canal
 
 [Os_model L213–238](../../application/models/Os_model.php#L213-L238) reconhece baixa por ID ou descrição e exclui somente lançamentos não baixados; [API DELETE L571–575](../../application/controllers/api/v1/OsController.php#L571-L575) não chama esses métodos. ACH-050 em [achados](ACHADOS_REVISAO.md): risco condicional de apagar recebimento/lançamento coincidente ou deixar lançamento legado. Preservar identidade e histórico de baixa; reproduzir antes de patch.
+
+### Complemento SEM-REV S02A — limites de FNA-009/010/011
+
+A guarda de projeção não equivale a uma guarda de baixa do lançamento nativo. FNA-010 atualiza todas as vendas/OS pelo vínculo, independentemente do status anterior, e não chama a transição comercial de estoque da venda; FNA-011 trava uma OS apenas nas condições descritas, não vendas nem todos os vínculos. A transação preserva rollback em falha SQL, mas não torna o status Finalizado um efeito de negócio válido em toda história. Ver sequência alcançável de venda cancelada em ACH-007, preservação de baixa nos canais VEN/FNA em ACH-050. Distinguir receita aberta legítima, receita baixada, avulsa e projeção gerida; não inventar política de retenção nem assumir estado de OS que o fluxo especializado impede.

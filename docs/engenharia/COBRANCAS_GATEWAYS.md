@@ -45,3 +45,7 @@ Criar: POST id,tipo,forma_pagamento,gateway_de_pagamento; resposta JSON 200 com 
 ### Complemento — destino externo e campos residuais
 
 [GerencianetSdk L207–218 e L283–300](../../application/libraries/Gateways/GerencianetSdk.php#L283-L300) envia notification_url fixo nos caminhos boleto/link; MercadoPago L211–215 também. ACH-053 exige validar destino por ambiente ou ausência explícita conforme política de consulta; nenhum callback operacional comprovado. request_delivery_address=false é configuração do payload de link Efí (L287–298); array persistido L306–325 não inclui esse campo. Quatro colunas residuais são selecionadas por cobrancas.* na API cliente, mas isso não comprova semântica, origem ou uso operacional. Não transportar URLs de notificação/credenciais como valores de negócio. Ver [TRANS-01](TRANSFERENCIA_MAPOS7.md).
+
+### Complemento SEM-REV S02A — cardinalidade na exclusão indireta
+
+COB-005 também é premissa de ACH-046 para vendas: getByIdCobrancas seleciona uma linha, mas Vendas::excluir pode apagar todas por vendas_id. O risco é desaparecimento de referência local, não evidência de cancelamento remoto. Usar fake, validar todos os estados e identidades, preservar histórico/estoque/receita na negativa; não resolver com exclusão cega de registros ou chamadas reais.

@@ -94,3 +94,7 @@ Cada mudança de estado deve registrar ID, SHA antes/depois, fixture e oráculo,
 Extrair invariantes e contratos do MapOS 5, incluindo falhas evitadas; toda mudança deliberada de regra deve ter decisão explícita. Não aguardar correção de cada bug legado para projetar um contrato já compreendido; não tratar comportamento defeituoso como requisito. Priorizar comandos de negócio compartilhados, autorização por recurso, integridade de dinheiro/estoque, versões e evidência auditável, backup testado.
 
 Nenhum comando de correção executado nesta publicação. [Fila documental](VALIDACAO_PENDENTE.md) permanece aberta.
+
+### Refinamento REC-03 — SEM-REV S02A
+
+ACH-007 inclui reabertura indireta de venda cancelada pelo financeiro nativo, sem débito de estoque; ACH-046 inclui venda, além de OS web/API; ACH-050 inclui exclusão de fatura de venda e exclusão nativa por dLancamento, além de OS API. Os três ficam ABERTOS P0; preservar famílias e critérios originais, adicionar variantes específicas em QA-PLAN. Não há novos IDs, autorização de patch nem política de retenção aprovada.

@@ -26,3 +26,17 @@ Fontes primárias reabertas: [atendimento](../../application/models/Trifase_aten
 ## 3. Oráculos e limites
 
 ACH-054 entra em COR-5 e QA-PLAN; não contar SEM-02–10 como nove defeitos adicionais nem alterar o manifesto histórico de 36 P0. Candidatos de domínio entram nos ensaios existentes CAN-G01/FIN-G01/ORC-G01/RET-G01/EST-G01, sem duplicação artificial. Nenhuma execução, teste implementado, deploy, produção ou MapOS 7 alterados. 16/62 documentos lidos; 46 pendentes, sem alegar fechamento integral. Próximo lote: cadastros/nativo/segurança/portais e API, depois operação/relatórios/UI/QA/banco, respeitando limites de leitura e auditoria.
+
+## 4. S02A — retomada e fechamento parcial publicado
+
+Leitura integral nesta retomada: VENDAS.md, FINANCEIRO_NATIVO.md, COBRANCAS_GATEWAYS.md (três originais novos, total acumulado 19/62). Reabertura focal das fontes citadas abaixo. O lote S02 completo ainda não está fechado; os sete restantes do manifesto pré-interrupção não são contados por memória.
+
+| ID | Contratos | Disposição |
+|---|---|---|
+| SEM-11 | VEN-003/004/009/010, FNA-010/011, EST | Venda faturada pode ser cancelada com flag e devolver estoque; exclusão de receita vinculada por dLancamento força Finalizado sem executar débito de reabertura. Estender ACH-007. Contraprova/controle: a reabertura comercial debita quando estoque ligado; SQL rollback é proteção real, mas não impede sucesso lógico indevido. |
+| SEM-12 | VEN-011, COB-005/006 | Seleção única LIMIT 1 sem ORDER e DELETE por vendas_id pode apagar cobrança ativa junto de cancelada; estender ACH-046, mesma causa da OS; driver, cardinalidade e alcance pendentes. |
+| SEM-13 | VEN-003/011, FNA-009/010, ACH-050 | Venda faturada já recebida é admitida por teste de faturamento; exclusão de fatura de venda e financeiro nativo não filtram baixado. Guardas de projeção e rollback são reais; política de retenção/retificação e execução pendentes. Estender ACH-050, não generalizar para toda exclusão nativa. |
+
+Fontes primárias: [Vendas L223–277](../../application/controllers/Vendas.php#L223-L277), [L528–580](../../application/controllers/Vendas.php#L528-L580), [L830–893](../../application/controllers/Vendas.php#L830-L893), [Vendas_model L101–154](../../application/models/Vendas_model.php#L101-L154), [L199–205](../../application/models/Vendas_model.php#L199-L205), [Financeiro L392–420](../../application/controllers/Financeiro.php#L392-L420), [Financeiro_model L321–390](../../application/models/Financeiro_model.php#L321-L390), [helper L12–15](../../application/helpers/trifase_financeiro_helper.php#L12-L15), [VendasTelaTest L780–875](../../tests/Unit/VendasTelaTest.php#L780-L875). Reutilizada evidência física COB-005; revalidar no ensaio MySQL. Nenhuma execução, patch ou revisão independente. 54 ACH (37 P0/17 P1), 66 famílias propostas, 36/36 P0 originais históricos inalterados.
+
+Próximo S02B: CLIENTES_USUARIOS_PERMISSOES.md, ITENS_CATALOGO.md, AUTENTICACAO_SESSOES.md, ARQUIVOS_ARMAZENAMENTO.md, ARQUITETURA_SEGURANCA.md, LINK_INDIVIDUAL.md, PORTAL_CLIENTE.md. Ler integralmente e cruzar fontes focais; somente então promover até 26/62. 43 originais ainda pendentes.

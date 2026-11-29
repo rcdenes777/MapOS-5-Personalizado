@@ -68,4 +68,4 @@ SEC-J03 (POR-G01): dois clientes sintéticos com OS/anexos distintos, geração 
 
 SEC-J04 (MIG-G01/OPS-G01): instalação nova e upgrade de fixture, verificar gate e segurança em schema parcial; backup com sentinelas sintéticas de segredo em cada local esperado, restaurar em lab novo, login e jornada curta; oráculos e política de retenção explícitos. Detalhamento de recuperação no próximo recorte.
 
-Todos os refinamentos pertencem às 50 famílias já propostas. A próxima etapa é rastreabilidade de migrations, backup/restore, operação e relatórios.
+Todos os refinamentos pertencem às famílias do [plano consolidado](TESTES_MELHORIAS.md); não somar como famílias independentes. Complementos: [migrations/backup/recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md) e [auditoria documental](AUDITORIA_DOCUMENTAL.md).

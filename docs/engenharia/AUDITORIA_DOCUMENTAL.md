@@ -1,0 +1,66 @@
+# DOC-AUD — Auditoria interna de consistência e preparação da revisão independente
+
+**Checkpoint auditado:** 7478639bf708426933216b625ade617fb9d48587; baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Branch docs/engenharia-map-os-v5. Autor da documentação realiza autoauditoria, não revisão independente. Nenhuma execução funcional, despacho ao Hermes, alteração de código, produção ou MapOS 7. Documento registra evidência do checkpoint anterior; métricas pós-commit devem ser recalculadas, não substituir retrospectivamente esta referência.
+
+## 1. Resultado reproduzível da conferência estrutural
+
+Método: árvore Git recursiva não truncada; ler conteúdo dos 55 blobs em cinco lotes de 11; contabilizar linhas separadas por LF, incluindo vazias internas e excluindo elemento vazio após LF terminal; extrair destinos relativos de links Markdown simples, resolver a partir da pasta de cada documento, retirar fragmento e verificar presença na árvore. Contagem de ocorrências, não destinos únicos. Não resolve URLs externas, âncoras, diagramas, links em sintaxes não contempladas nem veracidade semântica de cada referência. A primeira tentativa de lote excedeu limite de chamadas do conector; a conferência foi refeita em cinco lotes completos.
+
+| Lote (ordem da árvore filtrada) | Arquivos | Linhas | Ocorrências de caminhos relativos | Inexistentes |
+|---|---:|---:|---:|---:|
+| 01–11 | 11 | 1176 | 436 | 0 |
+| 12–22 | 11 | 1456 | 147 | 0 |
+| 23–33 | 11 | 1171 | 640 | 0 |
+| 34–44 | 11 | 961 | 416 | 0 |
+| 45–55 | 11 | 4385 | 293 | 0 |
+| Total | 55 | 9149 | 1932 | 0 |
+
+A estimativa anterior de 9157 linhas era contagem acumulada; a leitura direta encontra 9149 (-8), sem evidência de perda documental. Adotar contagem direta neste checkpoint e delta Git para a revisão imediata. Não usar linhas como medida de qualidade ou de completude.
+
+| Controle cruzado | Resultado |
+|---|---|
+| [Registro de achados](ACHADOS_REVISAO.md) / [fila](FILA_CORRECOES_MAPOS5.md) / [plano](TESTES_MELHORIAS.md) | 45 IDs ACH presentes nas três fontes, títulos iguais entre registro e fila, prioridades P0/P1 iguais entre fila e plano: 31 P0, 14 P1. Todos ABERTOS. |
+| Famílias transversais | 12 IDs distintos: 9 P0, 2 P1, 1 P2; total 57 famílias propostas com ACH, não testes implementados. |
+| Lacunas QA | 29 IDs distintos: QA-001–006 e QA-009–031. QA-007/008 são propostas de infraestrutura, não observações adicionais. |
+| [Manual UI-01](MANUAL_OPERACIONAL_UI.md), [UI-02](MANUAL_OPERACOES_ESPECIALIZADAS.md), [UI-03](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) | UI-001–073, 73 IDs distintos sem lacunas, entradas/ações e não número de telas ou cobertura de execução. |
+| Semântica | [Dicionário](banco/SEMANTICA.md) declara 503/574; residual aritmético de 71 campos (11 anteriores + 60 legados) e 49 completas + 10 parciais + 4 não consolidadas =63 tabelas; não revalidada individualmente a interpretação dos 503 campos. |
+| Rastreabilidade | 22 vínculos gerais declarados, 41 core, 30 segurança/portal, 18 operação, 28 relatórios/UI. Sobreposição possível; não somar como requisitos distintos nem calcular cobertura percentual de testes. QA-031 é observação adicional de infraestrutura. |
+
+## 2. Correções documentais e verificações focais
+
+| ID | Divergência / confirmação | Tratamento |
+|---|---|---|
+| AUD-01 | Introdução de API_CLIENTES_CONTRATOS dizia cinco handlers protegidos; [inventário API](API_V1.md) lista quatro em ClientOs, um em ClientCompras, um em ClientCobrancas. | Ajustar para seis; não alterar total 47. |
+| AUD-02 | [Api_model::searchUsuario L31–45](../../application/models/Api_model.php#L31-L45) filtra situação e nome, limita 5, label nome+telefone; não filtra expiração/grupo nem ordena explicitamente. [UsuariosController L28–73](../../application/controllers/api/v1/UsuariosController.php#L28-L73) chama busca e responde 200. | Precisar USR-API-01; não inferir violação de política pela busca isolada. |
+| AUD-03 | [Mapos_model L88–112](../../application/models/Mapos_model.php#L88-L112) realmente calcula expiração na sessão web; [Os_model L523–557](../../application/models/Os_model.php#L523-L557) diferencia editabilidade técnica/legada. | Referências ACH-030/034 conferidas, não alterar conclusões condicionais. |
+| AUD-04 | [ApiOsSegurancaTest L232–261](../../tests/Unit/ApiOsSegurancaTest.php#L232-L261) confirma negativas de item/anotação alheia e controle positivo próprio. | Linha focal mantida; não elevar a HTTP real. |
+| AUD-05 | [Os_model L253–265](../../application/models/Os_model.php#L253-L265) seleciona colunas status duplicadas, LIMIT 1 sem ordenação; [OsController L539–565](../../application/controllers/api/v1/OsController.php#L539-L565) consulta OS novamente para estoque. | Precisar AOS-05 e registrar residual da cardinalidade/precedência; não promover a novo ACH sem verificar schema e driver. |
+| AUD-06 | Contagens antigas em TESTES_RASTREABILIDADE e TESTES_SEGURANCA_PORTAL; typo privilégios no ACH-037. | Atualizar total atual/referenciar plano, corrigir grafia. |
+| AUD-07 | Ausência de manifesto de auditoria e limites explícitos das contagens. | Este documento e índice/fila de validação atualizados. |
+
+## 3. Pacotes de revisão independente (proposta, não despacho)
+
+A revisão precisa comparar os documentos com a fonte pinada sem aceitar a redação do autor como oráculo. Separar revisão de documentação, reprodução de achados e implementação de correções. Revisão proporcional ao risco, sem reescrever material correto para produzir volume. Não requisitar acesso a dados reais.
+
+| Pacote | Entrega / critério |
+|---|---|
+| REV-01 — banco | Verificar 71 campos residuais com checkout integral e busca dinâmica, relações lógicas, readers/writers, inventário físico e DER; distinguir desconhecido, legado preservado, dependência ativa. Nenhuma remoção. |
+| REV-02 — domínio | Conferir invariantes de OS, orçamento, cancelamento, financeiro, estoque e garantia, estados, transações, rollback, concorrência, replay; amostra adversarial priorizada P0 e controles positivos. |
+| REV-03 — segurança | Mapear todas as fronteiras e projeções web/API/cliente, sessões, mídia e servidor; ACH-042/044/045 prioritários; sem dados/segredos reais. |
+| REV-04 — contratos e UI | Revisar 47 handlers e 35 aliases, rotas e permissão/verbos, payloads/respostas e consumidores, 73 entradas UI; capturas sintéticas desktop/mobile e mensagens reais quando lab autorizado. |
+| REV-05 — operação | Configuração carregada, lockfiles, fresh/upgrade, backup e restore, cron nativo, anexos e storage, isolamento/limpeza; reproduzir somente em ambiente descartável previamente aprovado. |
+| REV-06 — QA | Revisar oráculos, mapear lacunas a testes, distinguir sentinelas estáticas de casos executados, atestar fixtures e níveis, não multiplicar casos por quantidade; validar 45 ACH e 29 QA por evidência. |
+| REV-07 — consolidação | Confrontar divergências, registrar decisões necessárias, ADRs históricos comprovados ou desconhecidos, transferir candidatos para MapOS 7 só por decisão própria. Atualizar índice e status sem esconder resíduos. |
+
+Recibo mínimo por pacote: SHA de base/revisado, escopo lido e não lido, requisitos/IDs examinados, lista de divergências com evidência de fonte e severidade, alterações documentais propostas, oráculo e resultado se execução autorizada, pendências, decisão recomendada. Revisão independente não equivale a aprovação operacional. O protocolo de [validação](VALIDACAO_PENDENTE.md) prevalece.
+
+## 4. Gate de encerramento
+
+- Estrutura e consistência editorial: conferência executada no checkpoint acima; validar novamente após mudanças.
+- Semântica e requisitos: não encerrados; revisar todos os resíduos e contradições materiais, registrar política não definida.
+- Contratos HTTP/OpenAPI, UI e mensagens: não homologados; inventário e recortes estáticos não substituem execução.
+- Testes e operação: nenhum novo PASS funcional nesta auditoria; laboratório com preflight e dados sintéticos, evidências separadas.
+- Decisões do MapOS 7: [14 candidatos](DECISOES_ARQUITETURA_MAPOS7.md) e [metas RNF](REQUISITOS_NAO_FUNCIONAIS.md) não são arquitetura aprovada; revisão histórica residual.
+- Correções MapOS 5: 45 achados ABERTOS; fila preservada, sem patch/deploy.
+
+Não declarar 100% de documentação por tamanho ou ausência de caminhos quebrados. Encerramento exige critérios da fila satisfeitos ou resíduos explicitamente aceitos com impacto e responsável. Próximo recorte recomendado: fechar lacunas semânticas possíveis por fonte e aprofundar contratos de saída e mensagens, antes de solicitar revisão independente/execução autorizada.

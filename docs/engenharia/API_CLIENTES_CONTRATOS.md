@@ -1,6 +1,6 @@
 # MOD-API-CLI — API de clientes, cadastro e validade do principal
 
-**Estado:** V-SRC, baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Complementa [API_V1](API_V1.md), que inventaria 47 handlers. Este recorte aprofunda os cinco handlers protegidos da área do cliente, os quatro de cadastro de clientes por operador e a revalidação do principal. Não é homologação HTTP, OpenAPI nem execução de testes. [Achados](ACHADOS_REVISAO.md).
+**Estado:** V-SRC, baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Complementa [API_V1](API_V1.md), que inventaria 47 handlers. Este recorte aprofunda os seis handlers protegidos da área do cliente (quatro em ClientOsController, um em ClientComprasController e um em ClientCobrancasController), os quatro de cadastro de clientes por operador e a revalidação do principal. Não é homologação HTTP, OpenAPI nem execução de testes. [Achados](ACHADOS_REVISAO.md).
 
 ## 1. Fronteira de identidade
 

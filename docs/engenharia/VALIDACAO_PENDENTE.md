@@ -33,6 +33,10 @@ O [registro de achados](ACHADOS_REVISAO.md) contém prioridades e critérios de 
 | DOC-RNF-01 | [RNF-01](REQUISITOS_NAO_FUNCIONAIS.md) descreve limites, dependências e nove critérios propostos; nenhuma meta aprovada. | Medidas reproduzíveis em lab e critérios propostos separados de requisitos aprovados; sem alegar SLA/SLO. |
 | DOC-ADR-01 | [ADR-CAND](DECISOES_ARQUITETURA_MAPOS7.md): 14 candidatos de destino, não decisões aprovadas; razão histórica não inferível só pela implementação. | Registros ADR verificáveis em commits/recibos originais; distinguir motivo documentado de inferência; não tratar doc antiga como prova sem corroborar. |
 
+## Consolidação documental
+
+[AUDITORIA_DOCUMENTAL](AUDITORIA_DOCUMENTAL.md) registra o checkpoint auditado, a correção de métricas e referências e os pacotes de revisão independente. Não constitui revisão independente, autorização de execução ou aceite. As lacunas da tabela acima permanecem abertas até prova ou aceitação explícita.
+
 ## Protocolo para o Supervisor Hermes (após encerramento do benchmark)
 
 1. Confirmar branch documental, SHA de código e estado de produção por leitura; não mudar software, migrations, dados reais, flags, rotas de agentes ou configuração de produção.

@@ -36,7 +36,7 @@
 
 | ID | Método | Contrato |
 |---|---|---|
-| USR-API-01 | GET usuarios ou usuarios/{id} | cUsuario; pesquisa de ativos por nome (até 5, objeto id→label/idUsuarios) ou lista perPage/page; registro por ID; campos públicos do model, sem senha; 200, ausência pode ser status false ou result null. |
+| USR-API-01 | GET usuarios ou usuarios/{id} | cUsuario; pesquisa de ativos por nome (até 5, objeto id→label/idUsuarios, label composto por nome e telefone; sem ordem explícita e sem filtro de expiração/grupo nessa busca; [Api_model L31–45](../../application/models/Api_model.php#L31-L45)) ou lista perPage/page; registro por ID; campos públicos do model, sem senha; 200, ausência pode ser status false ou result null. |
 | USR-API-02 | POST usuarios | cUsuario; grupo usuarios de validação, CPF/email únicos por consulta; grupo existente ativo e delegável; hash senha; 200 result por insert_id; ausência de resposta de falha explícita; ACH-037. |
 | USR-API-03 | PUT usuarios/{id} | próprio perfil ou cUsuario para outro; helper plano de edição, grava e audita; 200 registro/400/401/403/404/500 conforme plano. |
 | USR-API-04 | DELETE usuarios/{id} | cUsuario, não próprio/super admin, existência, grupo delegável, referências em quatro tabelas; chama delete e ignora retorno, 200 sucesso; ACH-038. |

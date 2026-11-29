@@ -128,3 +128,14 @@ Manifesto integral (oito originais): banco/README.md, banco/CADASTROS_OS.md, ban
 | SEM-45 | DAT-MIG | 70 linhas versão/arquivo/classe/hash conferidas com migrations.json, versão latest e zero pendentes no snapshot. Não recalculados hashes de cada migration nesta etapa, nem execução de runner; manter ACH-051/052/054. |
 
 Fonte imutável DOC-DB-01 (7bd521943fc0483d158ab7d29c270899d9ac1710), sem banco ao vivo, dados reais ou nova restauração. Próximo S06C banco/SEMANTICA, depois S07 ACH/ADV. 55 ACH, 67 famílias e 71 campos semânticos residuais preservados.
+
+## 11. S06C — dicionário semântico
+
+Manifesto integral (um original): banco/SEMANTICA.md, 1000 linhas antes da revisão, lidas em cinco partes de 200. Total 60/62, dois pendentes.
+
+| ID | Contratos | Disposição |
+|---|---|---|
+| SEM-46 | DAT-SEM-01/DAT-001 | 514 pares tabela/campo distintos, todos existentes no snapshot; 503 observados, 11 marcados pendentes + 60 legados não descritos = 71 residuais. 49 completas, 10 parciais, 4 não consolidadas. Não confundir cobertura documental com semântica integral. |
+| SEM-47 | DAT-SEM/EST/FIN/ADM/LEG | Corrigido título recortes 1–11, quantidade inteira da peça versus decimal do serviço, preço de peça sem regra de fallback de serviço, date reserva/resultado versus retry, status do rastreio nominal. Preservar ACH-001/015/050 e vínculo textual não unívoco, sem promover campo residual. |
+
+Fontes: dicionário semântico integral, JSON columns do snapshot, evidências anteriores MIG-001, SEM-27 e contratos de itens. Próximo S07: ACHADOS_REVISAO.md e REVISAO_ADVERSARIAL_P0.md; conferir deltas e fechamento. Sem execução, 55 ACH/67 famílias mantidos.

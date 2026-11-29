@@ -1,4 +1,4 @@
-# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 8)
+# DAT-SEM-01 — Dicionário semântico verificado (recortes 1 a 11)
 
 Baseline de código d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Fonte física [DOC-DB-01](https://github.com/rcdenes777/MapOS-5-Personalizado/tree/7bd521943fc0483d158ab7d29c270899d9ac1710/docs/referencias/banco-atual). Estado V-SRC: significado observado em leitura direta dos caminhos de escrita/consulta dos models; não prova de todos os consumidores. Tipos, nullabilidade, índices e defaults: [dicionário físico](README.md). Não reproduz dados reais. O significado de campos não documentados aqui permanece pendente no inventário semântico, mesmo quando o nome parece autoexplicativo.
 
@@ -565,9 +565,9 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 | Campo | Semântica observada |
 |---|---|
 | `idProdutos_os` | Identificador da linha de peça da OS. |
-| `quantidade` | Quantidade da linha (produto inteiro, serviço decimal). |
+| `quantidade` | Quantidade inteira da linha de produto; distinta da quantidade decimal admitida para serviço. |
 | `descricao` | PENDENTE: campo legado não escrito pelo helper atual; origem e consumidores não confirmados. |
-| `preco` | Preço comercial unitário em reais capturado na linha; serviço legado sem preço usa referência do cadastro. |
+| `preco` | Preço comercial unitário em reais capturado na linha de produto. |
 | `os_id` | OS dona da linha. |
 | `produtos_id` | Produto de catálogo vinculado. |
 | `subTotal` | Total líquido da linha após desconto individual, em reais. |
@@ -582,7 +582,7 @@ Os campos sem significado operacional comprovado estão marcados PENDENTE, exclu
 |---|---|
 | `idServicos_os` | Identificador da linha de serviço da OS. |
 | `servico` | PENDENTE: campo legado não escrito pelo helper atual; origem e consumidores não confirmados. |
-| `quantidade` | Quantidade da linha (produto inteiro, serviço decimal). |
+| `quantidade` | Quantidade da linha de serviço, admite decimal; custo especializado ainda converte para int (ACH-001). |
 | `preco` | Preço comercial unitário em reais capturado na linha; serviço legado sem preço usa referência do cadastro. |
 | `os_id` | OS dona da linha. |
 | `servicos_id` | Serviço de catálogo vinculado. |
@@ -836,7 +836,7 @@ Referências complementares nos contratos dos módulos; campos de framework e le
 | `bcc` | Destinatários em cópia oculta, separados por vírgula e espaço. |
 | `message` | Corpo da mensagem persistido; pode incluir credencial temporária de recuperação de senha. |
 | `status` | Estado pending/sending/sent/failed; retry devolve falhas/expirados para pending. |
-| `date` | Instante de gravação ou última atualização de estado pelo worker; não é criação imutável. |
+| `date` | Instante de gravação ou atualização pelo worker na reserva e resultado; retry altera status sem alterar date. Não é criação imutável (ACH-015). |
 | `headers` | Headers de email codificados em JSON no escritor atual; leitor aceita formato legado. |
 
 ## emitente (13 campos)
@@ -996,4 +996,8 @@ Sem promoção dos 11 campos. Testar projeção com sentinelas não sensíveis e
 | `marcas` | 4 |
 | `os_tokens_publicos` | 6 |
 
-Os 65 campos das nove tabelas legadas foram inventariados em [Entidades legadas](../ENTIDADES_LEGADAS.md); cinco agora têm uso operacional observado, 60 permanecem pendentes. Restam 71 campos (11 do recorte anterior e 60 legados). Próximo recorte: busca exaustiva de leitores/escritores, rastreio de instalação e classificação do legado com evidência. Ver [achados](../ACHADOS_REVISAO.md) e [relatórios](../RELATORIOS.md).
+Os 65 campos das nove tabelas legadas foram inventariados em [Entidades legadas](../ENTIDADES_LEGADAS.md); cinco agora têm uso operacional observado, 60 permanecem pendentes. Restam 71 campos (11 do recorte anterior e 60 legados). Rastreio nominal das 70 migrations e banco.sql já concluído em MIG-001; pendem busca integral de consumidores além dos recortes, ensaio de instalação/upgrade e classificação de legado com evidência. Não declarar origem ou inatividade por inferência. Ver [achados](../ACHADOS_REVISAO.md) e [relatórios](../RELATORIOS.md).
+
+### SEM-REV S06C — reconciliação de cobertura
+
+Leitura integral dos recortes 1–11, com comparação de pares tabela/campo ao columns.json de DOC-DB-01: 514 linhas de campos distintas (509 nas tabelas principais e cinco legados de proteção/exclusão), nenhuma duplicada ou inexistente no snapshot; 503 observadas e 11 marcadas PENDENTE, mais 60 legadas sem descrição operacional. 49 tabelas completas no recorte, 10 parciais, 4 sem consolidação; 71 campos residuais. Corrigido título de recortes, distinção quantidade/preço de peça versus serviço, date da fila e indicação de rastreio nominal já feito. Reusar fontes qualificadas; nenhuma promoção de campo por nome, DDL, projeção genérica ou mera existência de relacionamento. Sem acesso a linhas reais ou execução. Completo quanto à revisão do documento, não quanto à semântica de todos os campos.

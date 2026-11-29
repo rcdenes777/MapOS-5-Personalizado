@@ -133,3 +133,5 @@ SEM-REV S05: seis originais integrais, 47/62; releitura integral de CI, phpunit.
 SEM-REV S06A: quatro originais integrais, 51/62. Verificação mecânica independente de contagem textual: 368/368 pares caminho/SHA do inventário conferem com 986 blobs da árvore; DAT-BASE agora 28/28 CREATE por texto exato (emitente omitida antes). Autorrevisão, não revisão independente; contagens anteriores históricas preservadas.
 
 SEM-REV S06B: oito originais integrais (volumes gerados: comparação mecânica de todas as linhas, convenções revisadas), 59/62. 63/574/167/97/75 conferidos, 75 arestas e 70 linhas do catálogo migration verificadas. Autorrevisão; sem restauração, renderização ou execução nova.
+
+SEM-REV S06C: um original integral (1000 linhas anteriores), 60/62. Comparação de 514 pares tabela/campo com snapshot, 503 observados e 71 residuais (11+60), sem duplicidade/inexistência. Autorrevisão, não evidência nova de runtime.

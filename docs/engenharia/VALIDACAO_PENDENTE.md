@@ -77,3 +77,5 @@ SEM-REV S05: seis originais adicionais, 47/62, 15 pendentes. Corrigidos CI/RNF (
 SEM-REV S06A: quatro originais adicionais, 51/62, 11 pendentes. DDL inicial corrigido de 27 para 28 definições; 368/368 caminhos/SHA do inventário conferidos. 59 nomes esperados/63 físicos, residual semântico 71 mantido. Próximo S06B/C banco; S07 ACH/ADV. Sem novo ACH ou execução.
 
 SEM-REV S06B: oito originais adicionais, 59/62, três pendentes. Confronto integral estruturado dos cinco volumes com snapshot: 63/574/167/97/75 sem divergência de conteúdo, 75 arestas e catálogo DER, 70 migrations conferidas com JSON. Renderização e runtime não executados. Próximo banco/SEMANTICA e ACH/ADV.
+
+SEM-REV S06C: dicionário semântico integral, 60/62, dois pendentes. 514 pares tabela/campo únicos e existentes; 503 observados, residual 71 confirmado, 49 completas/10 parciais/4 não consolidadas. Corrigidos título, distinções e status de investigação. Nenhuma promoção por inferência.

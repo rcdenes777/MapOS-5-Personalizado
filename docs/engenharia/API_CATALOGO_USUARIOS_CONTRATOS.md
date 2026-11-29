@@ -70,3 +70,7 @@
 | CAT-T06 | GET/PUT ID inexistente, paginação vazia/zero/limites, busca textual, emitente/audit por perfil, dispatch e API desabilitada; distinguir status HTTP de status de negócio. |
 
 MapOS 7: comando único de catálogo/identidade, moeda explícita, validação de domínio anterior ao banco, resposta atrelada à PK inserida, invariantes do estoque e privilégio independentes de canal e confirmação somente após persistência. Nenhuma correção autorizada.
+
+### Complemento de respostas
+
+[API-OUT-02](API_SAIDAS_OPERADORES.md) registra envelopes e mensagens; ACH-047 formaliza edição de alvo inexistente e ACH-048 o ramo de falha de criação de operador sem resposta explícita. Testes HTTP e política de erros pendentes; não confundir no-op legítimo com ID ausente.

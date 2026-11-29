@@ -84,3 +84,6 @@ Rápido: mês corrente, baixado=1, tipo receita, data_vencimento; classifica des
 | REL-T10 | Geração com texto formula-like inofensivo e falha de renderer | Células corretas; temporários removidos; nenhum dado público |
 
 Fixar SHA, MySQL, PHP, bibliotecas, papéis e rotas no laboratório. Nenhuma alteração de código ou produção autorizada por este documento.
+
+### SEM-REV S04 — medidas comparáveis e residual de legado
+Reabertos MEI L484–594, PDF financeiro e financeiroLiquido L90–112. MEI rápido vs custom difere desconto para a mesma população e usa vencimento, não necessariamente pagamento; política fiscal não definida (ACH-019). PDF financeiro usa valor_desconto !=0 ou valor, helper usa positivo ou valor−desconto. Testar dados históricos admitidos e paridade antes de promover novo ACH; não fabricar lançamento impossível apenas para demonstrar divergência. Distinguir bruto/líquido, total comercial, movimentação e saldo; não somar projeções e eventos. ACH-020/021/022/023/041 mantidos, artefatos reais pendentes.

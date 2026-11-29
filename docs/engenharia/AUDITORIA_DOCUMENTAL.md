@@ -125,3 +125,5 @@ SEM-REV S02A: três originais adicionais (VENDAS, FINANCEIRO_NATIVO, COBRANCAS_G
 SEM-REV S02B: sete originais adicionais integralmente lidos; 26/62 acumulados, 36 pendentes. ACH-055 novo após confronto de versão de senha, estado parcial e sessão final; 55 ACH/38 P0/17 P1, 67 famílias propostas. Não altera números históricos do manifesto ADV-P0 de 36. Evidência de leitura e autoauditoria, não homologação HTTP nem revisão independente.
 
 SEM-REV S03: oito originais integrais, 34/62 acumulados. Recontagem 223 entradas de mapa +35 aliases no catálogo, 35 atribuições de rota na fonte pinada. ACH-030 refinado sem novo ID. Nenhuma execução, nem revisão independente; métricas históricas mantidas.
+
+SEM-REV S04: sete originais integrais, 41/62, ACH-015 refinado sem novo ID. Autorrevisão documental; não execução nem qualificação de RPO/RTO, desempenho, acessibilidade ou interface. Histórico preservado.

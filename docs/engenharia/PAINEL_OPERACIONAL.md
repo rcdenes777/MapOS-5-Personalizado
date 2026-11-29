@@ -88,3 +88,6 @@ GET api/v1/calendario requer vOs, nega com 401; usa status livre ou null, defaul
 | PAI-T09 | Mobile 390px e desktop, navegação teclado, foco modal, filtros/erros, transição lista/agenda; capturas de ambas gerações separadas. |
 
 Para MapOS 7: uma fonte de verdade por métrica, filtros autorizados antes de consultar, contrato explícito de campos, filas sobrepostas identificadas e distinção técnica/financeira/entrega. Não copiar função morta nem alegar bug de autorização sem política e reprodução.
+
+### SEM-REV S04 — filtros e significado de métricas
+Fila retirada exige flag + tabela de estado; filtro/consulta entrega também exige eventos. Em esquema incompleto, não inferir disponibilidade plena de ação pelo contador (ACH-052/054 e PAI-T03). Agenda JS usa periodo.start/end e o model inclui dataFinal <= end; validar semântica do limite do FullCalendar lockado e não alterar consumidor API que usa o mesmo model sem contrato. KPIs de status e filas podem sobrepor; não confundir saldo de obrigação, valor comercial, retirada e previsão. Ver ACH-024/025/026 e REL-T03/PAI-T05.

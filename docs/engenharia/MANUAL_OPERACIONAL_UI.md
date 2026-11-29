@@ -75,3 +75,6 @@ Não confundir disponibilidade de aba com permissão de alteração. [Trifase.ph
 | UI-T05 | Cliente autenticado, link individual e agregado, duas identidades sintéticas, mídia autorizada, revogação e expiração; sem dados reais nos prints. |
 
 Cada screenshot deve registrar SHA, flag, perfil (capacidades), viewport, URL sanitizada, fixture, ação, resultado e assert de DOM/persistência. Capturas não substituem oráculos de estado, segurança ou aritmética. Manual em elaboração: [UI-02: formulários e operações especializadas](MANUAL_OPERACOES_ESPECIALIZADAS.md) complementa este recorte; [UI-03](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) cobre estoque/catálogo, administração e cliente; faltam mensagens completas e imagens em execução. [Testes de interface](TESTES_RELATORIOS_INTERFACE.md).
+
+### SEM-REV S04 — leitura de interface
+Inventário de views inclui partials/documentos, não 197 telas; IDs UI representam ações. Permissão de menu/aba não autoriza comando, perfil ilustrativo não é ACL real. Ficha cliente e texto interno exigem testes de projeção (ACH-042/044), incluindo clássico/piloto e acesso direto; não afirmar que todos links exibem ou ocultam as mesmas informações. Capturas e mensagens completas pendentes.

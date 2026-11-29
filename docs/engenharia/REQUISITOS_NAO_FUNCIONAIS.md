@@ -52,3 +52,6 @@ Protocolo de benchmark: registrar máquina, CPU/RAM/disco, PHP/MySQL, imagem/dig
 ## 4. Resíduo
 
 Inventário de dependências não é SBOM atestado de artefato. Configuração no repositório não prova imagem carregada, limites efetivos ou segurança do servidor. Nenhum SLA, SLO, RPO ou RTO foi aprovado nesta rodada. [Decisões arquiteturais propostas](DECISOES_ARQUITETURA_MAPOS7.md), [fila de validação](VALIDACAO_PENDENTE.md).
+
+### SEM-REV S04 — qualidade mensurável
+Os candidatos p95/RTO/RPO/WCAG não são aceites aprovados; nenhuma medição. Gate de release: distinguir lockfile, imagem buildada, configuração carregada e execução; backup SQL não cobre storage/env nem snapshot consistente. Testes de fila precisam distinguir reserva, envio e confirmação, e exclusão local não prova cancelamento (ACH-015). Requisito de desempenho nunca substitui correção da população/centavos/privacidade. Não prometer exactly-once sem contrato externo.

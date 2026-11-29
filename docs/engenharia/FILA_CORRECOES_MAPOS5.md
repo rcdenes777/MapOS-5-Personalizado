@@ -102,3 +102,6 @@ ACH-007 inclui reabertura indireta de venda cancelada pelo financeiro nativo, se
 
 ### Refinamento REC-02 — SEM-REV S03
 ACH-030 incorpora variantes de mudança de exigir_2fa e grupo inativo em principal API existente, login/refresh e endpoints sem guarda de capacidade. Mesmo eixo de revalidação administrativa por canal, não novo ID; separar oráculos e preservar Permission. ACH-055 continua distinto (desafio web antes de emissão).
+
+### Refinamento da fila — SEM-REV S04
+ACH-015 inclui remoção administrativa concorrente com worker já carregado, retorno de delete ignorado e rótulo de data mutável. Manter prioridade/família original, validar transporte fake e política de cancelamento, sem alegar envio real. ACH-018/019/024/025/026/041 e readiness permanecem abertos; nenhum novo ID.

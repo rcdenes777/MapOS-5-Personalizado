@@ -41,7 +41,7 @@ Fontes [backup L450–478](../../application/controllers/Mapos.php#L450-L478), [
 
 ## Fila de e-mail
 
-[Email controller](../../application/controllers/Email.php) process/retry somente CLI; painel cEmail lista e exclui registros. [Mapos L653–698](../../application/controllers/Mapos.php#L653-L698). MY_Email::send(false) grava destinatários/cópias, corpo, headers JSON, pending e data; send(true) chama transporte real diretamente. start_process usa nohup php e não é chamado automaticamente por send(false) no trecho lido. Não presumir agendamento do host.
+[Email controller](../../application/controllers/Email.php) process/retry somente CLI; painel cEmail lista e exclui registros. [Mapos L653–698](../../application/controllers/Mapos.php#L653-L698). MY_Email::send(false) grava destinatários/cópias, corpo, headers JSON, pending e data; send(true) chama transporte real diretamente. start_process usa shell_exec de php/index.php em segundo plano (redireciona stdout para /dev/null; não contém nohup nesse método) e não é chamado automaticamente por send(false) no trecho lido. Não presumir agendamento do host.
 
 ```mermaid
 flowchart LR
@@ -61,3 +61,6 @@ cAuditoria; [Audit_model](../../application/models/Audit_model.php) grava logs, 
 ## Validação
 
 [ConfiguracoesTest](../../tests/Unit/ConfiguracoesTest.php), [BackupTest](../../tests/Unit/BackupTest.php), testes de arquivo e autenticação citados nos contratos. Confirmar falha parcial de configuração, escrita concorrente e proteção de segredos, mudanças de flags, backup/restore completo, filas simultâneas com transporte fake, logs e autorização. Não executar migrations, envio, atualização ou mudança de configuração em produção nesta auditoria.
+
+### SEM-REV S04 — fila e configuração
+Exclusão por cEmail não tem guarda de estado e ignora retorno do model; UI promete que mensagem não será enviada, sem cancelar item já carregado pelo worker. date muda em reserva/resultado, não em retry. ACH-015 ampliado, sem alegar envio real. A listagem seleciona metadados, não corpo; isso não elimina segredo temporário persistido (ACH-013). Configuração: env é gravado antes de DB; falha de DB ou retorno false ignorado no model pode deixar estado parcial/sucesso incorreto. ACH-018 mantido; não tratar todo formulário como mistura de destinos.

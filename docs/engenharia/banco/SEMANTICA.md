@@ -959,6 +959,19 @@ Leitura focal do baseline, sem promover campo residual por inferência.
 
 LEG-T06: uma dependência legada por fixture, mesmo motor/constraints, OS válida e guardas satisfeitas; comparar exclusão direta web/API e exclusão do cliente, conferir relações, arquivo sintético, baixa, estoque, HTTP e auditoria. Se DELETE final falhar por FK, DB transacional pode reverter, mas unlink do painel não participa da transação; complementar ACH-016, não novo ID. [Trifase_os_lock L11–55](../../../application/libraries/Trifase_os_lock.php#L11-L55), [Os::excluir L1257–1283](../../../application/controllers/Os.php#L1257-L1283), [Clientes_model L250–297](../../../application/models/Clientes_model.php#L250-L297). Sem busca integral ou laboratório. Cobertura permanece 503/574: nenhuma nova finalidade operacional demonstrada para os 71 campos residuais.
 
+### Recorte 11 — projeção e fronteiras dos 11 campos residuais não legados
+
+Leitura focal de 18 fontes (gateways Asaas/Gerencianet/MercadoPago, Cobrancas_model/Cobrancas, Arquivos_model/Arquivos e duas views, Os_model/Os/OsController/os_helper, Financeiro_model/Financeiro/Relatorios_model/Trifase_financeiro_model/Mine), complementada por BasePaymentGateway e Conecte_model/ClientCobrancasController. Sem checkout integral. Não confundir a exposição de propriedade no JSON com significado de negócio ou persistência por escritor.
+
+| Grupo | Evidência adicional e limite |
+|---|---|
+| produtos_os.descricao e servicos_os.servico | [Os_model L267–284](../../../application/models/Os_model.php#L267-L284) confirma JOIN catálogo/linha. [BasePaymentGateway](../../../application/libraries/Gateways/BasePaymentGateway.php) deriva total dos models, não prova uso dos textos residuais. Manter oráculo de catálogo alterado versus retrato aprovado. |
+| lancamentos.anexo/categorias_id/contas_id/os_id | Busca por nomes qualificados e categorias_id/contas_id nas fontes focais não localizou novo consumidor. Sem prova sobre SQL dinâmico/integrações. Manter FKs e vínculo lógico separados, não substituir os.lancamento ou projeção financeira. |
+| cobrancas.conditional_discount_date/created_at/custom_id/request_delivery_address | [Conecte_model L80–103](../../../application/models/Conecte_model.php#L80-L103) seleciona cobrancas.* com filtro cliente; [ClientCobrancasController](../../../application/controllers/api/v1/client/ClientCobrancasController.php) remove senha e devolve linhas. [GerencianetSdk L287–325](../../../application/libraries/Gateways/GerencianetSdk.php#L287-L325) envia request_delivery_address=false no payload e não grava a coluna no array local desse caminho. Sem novo leitor nomeado. ACH-053 é destino de notificação, não finalidade dessas colunas. |
+| documentos.categoria | [Arquivos_model](../../../application/models/Arquivos_model.php) lista/consulta linha inteira, filtros por nome/descrição/data, nenhum uso nominal no controller/model/views lidos. Não impor classificação ao MapOS 7 por existência da coluna. |
+
+Sem promoção dos 11 campos. Testar projeção com sentinelas não sensíveis e inspeção HTTP, regras de persistência/edição e identidade de vínculos. [TRANS-01](../TRANSFERENCIA_MAPOS7.md) distingue o que preservar de decisões ainda abertas; não executar extração de valores reais. Não declarar busca de consumidores completa.
+
 ## Cobertura e pendências
 
 **503/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 10 tabelas parcialmente descritas e 4 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.

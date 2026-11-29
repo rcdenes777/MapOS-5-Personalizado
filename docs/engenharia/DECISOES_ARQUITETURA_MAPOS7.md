@@ -28,3 +28,7 @@ Documento de transferência de conhecimento, NÃO ADR aprovado do MapOS 7 nem re
 5. Migração e cutover somente após plano específico, ensaio restaurável, autorização e aceite operacional.
 
 A lista contém 14 candidatos, não decisão de framework, topologia, SLA ou schema definitivo. Nenhum prazo ou estimativa de economia foi medido. [RNF](REQUISITOS_NAO_FUNCIONAIS.md) contém metas candidatas; [COR-5](FILA_CORRECOES_MAPOS5.md) mantém investigação do sistema existente separada do projeto novo.
+
+## Complemento de transferência
+
+[TRANS-01](TRANSFERENCIA_MAPOS7.md) desdobra A7-01–14 em critérios de preservação/reconciliação e evidência de aceite, sem alterar o status de candidato. ACH-050 reforça A7-04/06 (identidade do lançamento e comando comum); ACH-051/052 reforçam A7-09/10/13 (bytes, metadados e schema comprovados, não somente versão); ACH-053 reforça A7-04/08 (configuração de destinos externos por ambiente, autenticação, replay e conciliação). A instalação estática espera 59 tabelas versus snapshot 63; A7-14 deve distinguir legado sem origem e dados atuais. Não autorizar descarte automático.

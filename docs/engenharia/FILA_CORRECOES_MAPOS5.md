@@ -4,7 +4,7 @@ Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Inventário docum
 
 Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de oráculos e prioridade P0/P1: [TESTES_MELHORIAS](TESTES_MELHORIAS.md). P0 indica ordem de validação, não prova de gravidade/exploração. Os títulos e IDs abaixo espelham o registro, sem reclassificar achado condicional como bug confirmado.
 
-## 1. Fila completa (52 de 52)
+## 1. Fila completa (53 de 53)
 
 Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
@@ -32,6 +32,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-03 | ACH-007 | P0 | Venda, lançamento e cobrança podem divergir após alteração comercial | ABERTO |
 | REC-03 | ACH-008 | P0 | Fronteira não atômica de cobrança externa | ABERTO |
 | REC-03 | ACH-009 | P0 | Conversão de unidade de moeda na captura MercadoPago | ABERTO |
+| REC-03 | ACH-053 | P0 | Destinos de notificação de pagamento fixos e não vinculados à instalação | ABERTO |
 | REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
 | REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | ABERTO |
 | REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | ABERTO |
@@ -74,7 +75,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-05 | Relatórios e projeções: métricas explicitadas, fixtures em centavos, parser independente, autorização por campo, SQL em MySQL; decisões de política fiscal/visibilidade separadas. |
 | REC-06 | Cadastro e integração: validar input, identidade da linha, resposta HTTP e efeito persistido; não alterar regra de atribuição/classificação sem decisão quando ambígua. |
 
-As 29 observações de qualidade (QA-001–006, QA-009–031) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 52 achados de produto. O plano contém 52 famílias ACH + 12 transversais, não 64 testes implementados.
+As 29 observações de qualidade (QA-001–006, QA-009–031) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 53 achados de produto. O plano contém 53 famílias ACH + 12 transversais, não 65 testes implementados.
 
 ## 3. Ciclo de cada correção futura
 

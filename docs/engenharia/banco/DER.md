@@ -513,4 +513,6 @@ erDiagram
 
 | lancamentos.vendas_id | vendas.idVendas | [vendaFaturaDoFormulario](../../../application/helpers/vendas_helper.php#L188-L195), [Vendas_model::getById](../../../application/models/Vendas_model.php#L110-L120) | Vínculo lógico reverso; vendas.lancamentos_id possui FK física, mas lancamentos.vendas_id não |
 
+| resets_de_senha.email | clientes.email | [Mine::senhaSalvar](../../../application/controllers/Mine.php#L63-L79), [gerarTokenResetarSenha](../../../application/controllers/Mine.php#L183-L205) | Recuperação vinculada a email, não ID imutável; sem FK; validade e consumo verificados no código |
+
 A lista lógica é parcial, deliberadamente limitada a fontes examinadas. A ausência de FK não comprova defeito nem autoriza uma migration. Auditar criação, exclusão e limpeza de dependências antes de propor restrições novas. [Dicionário completo](README.md).

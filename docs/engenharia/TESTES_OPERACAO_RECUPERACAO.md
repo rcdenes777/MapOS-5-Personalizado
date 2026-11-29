@@ -72,3 +72,7 @@ Evidência de aceite: manifesto com hashes do backup e artefatos sanitizados, di
 ### Complemento — transferência de storage
 
 ACH-051: [MigracaoUploadsTest](../../tests/Unit/MigracaoUploadsTest.php) é teste comportamental SQLite/filesystem, inclui conflito do principal e retry, mas não cobre falha isolada da miniatura, retorno de UPDATE, rollback parcial, nem runner/versionamento real. Reutilizar casos positivos e complementar MIG-S01–05 em [MIG-001](MIGRACAO_INTEGRIDADE.md). Sem nova execução; não contar como nova lacuna QA independente, pois é cobertura específica do ACH-051.
+
+### Complemento — DDL e confirmação de versão
+
+ACH-052 amplia MIG-G01 e QA-022: falha isolada de DDL com retorno false em runner real, índice homônimo divergente, índice correto existente e ausente, precisão/escala monetária e warnings; oráculos MIG-D01–03 em [MIG-001](MIGRACAO_INTEGRIDADE.md). O snapshot contém os três índices de segurança, portanto não inferir falha produtiva. Não contar nova lacuna QA independente.

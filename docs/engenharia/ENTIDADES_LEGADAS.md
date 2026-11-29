@@ -57,3 +57,7 @@ O [recorte 7 semântico](banco/SEMANTICA.md) acrescenta evidência sobre campos 
 ## 6. Exclusão direta versus exclusão por cliente
 
 [Recorte 10 semântico](banco/SEMANTICA.md) contrasta FKs legadas com caminhos de exclusão direta; os_tokens_publicos.os_id não tem FK e não aparece nos DELETE focais. LEG-T06 caracteriza dependências isoladas, rollback de banco versus storage e possíveis órfãos sintéticos. ACH-050: lançamento baixado tem guarda web não equivalente na API. Nenhum dado real lido; 60 campos legados continuam pendentes.
+
+## 7. Origem — rastreio nominal concluído
+
+[Recorte 2 MIG-001](MIGRACAO_INTEGRIDADE.md) examinou 70/70 arquivos de migration e banco.sql: 28 tabelas iniciais + 31 adições = 59 nomes esperados estaticamente; quatro adicionais no snapshot (os_financeiro, os_recebimentos, os_revisoes_orcamento, os_tokens_publicos) sem ocorrência nominal no conjunto de migrations ou SQL inicial. O índice idx_lancamento_os também não foi localizado nominalmente. A origem histórica permanece desconhecida. contas.saldo é alvo de [migration de escala](../../application/database/migrations/20261009020000_fix_decimal_scale_of_prices.php#L17-L40); prova manutenção estrutural, não regra de saldo/uso operacional. Sem novos campos promovidos, sem inferência de inatividade. LEG-T01 permanece aberto para consumidores fora das migrations e LEG-T02 para execução.

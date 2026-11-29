@@ -6,6 +6,7 @@
 
 - **V-SRC**: conteúdo observado em fonte primária do SHA; não prova execução.
 - **INV**: caminho/nome/assinatura localizada; sem validação semântica.
+- **V-SCHEMA**: referência física efetiva DOC-DB-01; checksums e metadados conferidos pelo GPT.
 - **V-LAB**: evidência reproduzível em laboratório do mesmo SHA (ainda não produzida nesta auditoria).
 - **V-PROD**: evidência operacional autorizada do ambiente real; não inferir pela branch.
 - **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
@@ -15,7 +16,7 @@
 
 | ID | Escopo e motivo | Entrega verificável |
 | --- | --- | --- |
-| DOC-DB-01 | Schema final: Git contém SQL inicial e migrations, não a introspecção final. | MySQL 8.4 isolado, aplicar sequência normal e registrar versão; exportar apenas metadata de TABLES, COLUMNS, STATISTICS, KEY_COLUMN_USAGE, REFERENTIAL_CONSTRAINTS, CHECK_CONSTRAINTS e SHOW CREATE TABLE; dicionário de todas tabelas, PK/FK/índices/default/null, DER com relações físicas vs lógicas, comparar fresh install e upgrade sintético; sem linhas reais. |
+| DOC-DB-01 | **Extração e dicionário físico concluídos (V-SCHEMA).** [Referência e volumes](banco/README.md). | Residual: renderização dos DERs, descrição semântica por campo/caminho de escrita e leitura, relações lógicas restantes, comparar fresh install e upgrade sintético. Não repetir extração de produção nem restauração do dump sem motivo. |
 | DOC-OS-01 | CRUD nativo, alterações conjuntas de cliente/status, itens, faturamento, exclusão, API. | Rastrear Os.php, Os_model, helpers e API; catálogo de requisitos, métodos/validação/estado, tabelas e testes por método; distinção de regras condicionais e legado. |
 | DOC-ORC-01 | Publicação/retirada/desconto, comunicação, regularização e replay legado. | Ler controllers/model integralmente; separar contrato por canal, validação de versão, hashes e exceções, índices físicos, testes MySQL de concorrência. Revisar a diferença de ordem do replay, sem alterar código automaticamente. |
 | DOC-FIN-01 | Estorno, retificação, acerto, conciliação e projeções. | Especificar algoritmos, limites e lançamentos, casos positivos/negativos, reconciliar eventos com projeções; mapear testes e asserts. |
@@ -34,7 +35,7 @@
 
 1. Confirmar branch documental, SHA de código e estado de produção por leitura; não mudar software, migrations, dados reais, flags, rotas de agentes ou configuração de produção.
 2. Revisar documentos V-SRC contra fonte pinada e corrigir somente documentação na branch dedicada. Evidência por arquivo/método/linha ou trecho, ID de requisito e teste. Não reescrever material correto para gerar volume.
-3. Priorizar DOC-DB-01 e DOC-UI-01, que exigem ambiente local. Usar laboratório sintético isolado, mesmo motor, sem acesso a dados/credenciais reais. Reportar ambiente e bloqueios.
+3. Priorizar o residual de DOC-DB-01 e DOC-UI-01, que exigem ambiente local. Não repetir a extração estrutural já concluída. Usar laboratório sintético isolado, mesmo motor, sem acesso a dados/credenciais reais. Reportar ambiente e bloqueios.
 4. Completar módulos restantes por fatia vertical, com revisão técnica proporcional. Para cada requisito, diferenciar fato observado, requisito pretendido, caso ainda não comprovado e sugestão de alteração. Proibir criação de regras novas por dedução.
 5. Documentar contradições (por exemplo, ordem de replay de canais distintos e índices unique declarados versus instalados), não corrigir código nesta missão. Escalar achados de segurança ou integridade separadamente ao GPT.
 6. Entregar revisão exata, inventário de cobertura, documentos novos, evidência da validação e limitações. Nenhum merge/deploy automático. GPT decide aprovação documental após revisão.

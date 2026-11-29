@@ -1,6 +1,6 @@
 # Fila controlada de complementação e validação
 
-**Estado:** documento de trabalho; não é uma ordem de execução já enviada ao Hermes. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. A auditoria atual é estática por GitHub. O histórico anterior não é tratado como autoridade. O benchmark HGT017 tem prioridade; não usar os agentes simultaneamente por causa desta documentação.
+**Estado:** documento de trabalho; não é uma ordem de execução já enviada ao Hermes. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. A auditoria atual é estática por GitHub. O histórico anterior não é tratado como autoridade. O benchmark HGT017 foi aceito e recebeu STOP; nenhuma revisão documental pelo Hermes foi iniciada nesta etapa.
 
 ## Convenções de evidência
 
@@ -12,19 +12,19 @@
 - **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
 - **DIVERGÊNCIA**: contradição entre fontes ou comportamento; registrar ambos e pedir decisão antes de alterar software.
 
-## Pacotes pendentes (para revisão/execução futura, não em paralelo com benchmark)
+## Pacotes de complementação (não são autorização de execução)
 
 | ID | Escopo e motivo | Entrega verificável |
 | --- | --- | --- |
-| DOC-DB-01 | **Extração e dicionário físico concluídos (V-SCHEMA).** [Referência e volumes](banco/README.md). | Residual: renderização dos DERs, descrição semântica por campo/caminho de escrita e leitura, relações lógicas restantes, comparar fresh install e upgrade sintético. Não repetir extração de produção nem restauração do dump sem motivo. |
+| DOC-DB-01 | **Extração e dicionário físico concluídos (V-SCHEMA).** [Referência e volumes](banco/README.md). | Residual: renderização dos DERs, consolidar os 395 campos restantes do [dicionário semântico](banco/SEMANTICA.md), rastrear leitores/escritores alternativos, relações lógicas restantes, comparar fresh install e upgrade sintético. Não repetir extração de produção nem restauração do dump sem motivo. |
 | DOC-OS-01 | CRUD nativo, alterações conjuntas de cliente/status, itens, faturamento, exclusão, API. | Rastrear Os.php, Os_model, helpers e API; catálogo de requisitos, métodos/validação/estado, tabelas e testes por método; distinção de regras condicionais e legado. |
 | DOC-ORC-01 | Publicação/retirada/desconto, comunicação, regularização e replay legado. | Ler controllers/model integralmente; separar contrato por canal, validação de versão, hashes e exceções, índices físicos, testes MySQL de concorrência. Revisar a diferença de ordem do replay, sem alterar código automaticamente. |
 | DOC-FIN-01 | Estorno, retificação, acerto, conciliação e projeções. | Especificar algoritmos, limites e lançamentos, casos positivos/negativos, reconciliar eventos com projeções; mapear testes e asserts. |
 | DOC-CAN-01 | Dependências de estoque/financeiro na retirada parcial e acerto. | Validar regra de baixa da linha, quantidade fracionária de serviço, movimento estoque, replay, rollback e estados intermediários; complementar contrato. |
-| DOC-MOD-01 | Equipamentos, cadastros, atendimento, entrega, retorno, garantia, estoque/custos. | Uma especificação por módulo a partir de controllers/models/helpers/migrations/views, IDs de requisitos e critérios de aceite, permissões/inputs/saídas, transações/relacionamentos e testes reais. |
+| DOC-MOD-01 | Contratos principais dos módulos especializados publicados (V-SRC); ver [índice](README.md). | Residual: views, helpers, consumidores alternativos, permissões por campo, contratos HTTP completos, asserts, concorrência e evidência operacional. |
 | DOC-MOD-02 | Vendas, cobranças, produtos, serviços, clientes, relatórios, arquivos, email, painel, configuração. | Catálogo integral de funcionalidades nativas, estados, permissões, integrações, efeitos e exceções. |
 | DOC-SEC-01 | Login interno/cliente, recuperação, 2FA, administração de usuários/permissões, API, CSRF, storage e uploads. | Contratos verificados por método; controles de último admin, rate limit, revogação, token/sessão, scopes e segurança de anexos; associar testes positivos/negativos, sem divulgar credenciais. |
-| DOC-API-01 | Os 35 aliases não bastam para documentação de integração. | OpenAPI/contratos de verbo, auth, tipos/formatos, payloads e respostas/status a partir de controllers, testes e HTTP local; não inventar endpoints. |
+| DOC-API-01 | [47 handlers, 35 aliases e autenticação catalogados](API_V1.md). | Residual: contratos exatos de payload/response e OpenAPI validado; testar fallback _remap, autorização de objeto, parâmetros indiretos e respostas reais. |
 | DOC-UI-01 | Não foi possível ver cada tela real com o conector. | Manual de usuário por perfil/tela, passos, campos obrigatórios, mensagens, exemplos fictícios e capturas desktop/mobile do laboratório. Inventário de telas e ações; não usar screenshots de produção. |
 | DOC-OPS-01 | Config efetiva externa, backups, deploy e recuperação não são inferíveis apenas pelo repo. | Reproduzir instalação descartável, lockfiles, compose/Nginx/flags, gates, backup/restore, rollback; configuração sanitizada e lista de variáveis sem valores privados. Não executar mutações reais. |
 | DOC-TEST-01 | Nomes de testes não comprovam asserts. | Matriz requisito → método de teste → oráculo → resultado e evidência do SHA; conferir suíte completa, integração MySQL, JS e e2e. Registrar ignorados/erros/ambiente. |
@@ -37,7 +37,7 @@
 2. Revisar documentos V-SRC contra fonte pinada e corrigir somente documentação na branch dedicada. Evidência por arquivo/método/linha ou trecho, ID de requisito e teste. Não reescrever material correto para gerar volume.
 3. Priorizar o residual de DOC-DB-01 e DOC-UI-01, que exigem ambiente local. Não repetir a extração estrutural já concluída. Usar laboratório sintético isolado, mesmo motor, sem acesso a dados/credenciais reais. Reportar ambiente e bloqueios.
 4. Completar módulos restantes por fatia vertical, com revisão técnica proporcional. Para cada requisito, diferenciar fato observado, requisito pretendido, caso ainda não comprovado e sugestão de alteração. Proibir criação de regras novas por dedução.
-5. Documentar contradições (por exemplo, ordem de replay de canais distintos e índices unique declarados versus instalados), não corrigir código nesta missão. Escalar achados de segurança ou integridade separadamente ao GPT.
+5. Documentar contradições e questões a verificar (por exemplo, ordem de replay de canais distintos, quantidade fracionária de serviço convertida para int no resumo de custo, rotação de refresh em chamadas distintas e índices unique declarados versus instalados), não corrigir código nesta missão. Escalar achados de segurança ou integridade separadamente ao GPT.
 6. Entregar revisão exata, inventário de cobertura, documentos novos, evidência da validação e limitações. Nenhum merge/deploy automático. GPT decide aprovação documental após revisão.
 
 ## Critérios para considerar completa

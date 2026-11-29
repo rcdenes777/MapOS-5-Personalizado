@@ -39,7 +39,7 @@ Requisitos: [CANCELAMENTO_OS](CANCELAMENTO_OS.md), [ESTOQUE_CUSTOS](ESTOQUE_CUST
 | EST-009/010/012 | [TrifaseEstoqueTest L80–99](../../tests/Unit/TrifaseEstoqueTest.php#L80-L99): custo capturado 2050c, desconhecido contado, cancelado soma zero, serviço mantém custo 3000c e preço 200 | T3 parcial: serviço fracionário ACH-001, custo nulo versus zero, arredondamento e preço posterior. |
 | EST-011/012 | [L101–117](../../tests/Unit/TrifaseEstoqueTest.php#L101-L117): replay/correção preserva versões, valor 1900c, outra linha negada, reativação recupera 2050c | T3: conflito de versão e dois operadores, assert preço/registro original e outras OS. |
 | EST-003/008 | [L119–127](../../tests/Unit/TrifaseEstoqueTest.php#L119-L127): rollback externo conserva saldo 5, razão e snapshot vazios | T3: transação real com FKs ligadas e falha em cada escrita. |
-| EST-001/002 | [L129–141](../../tests/Unit/TrifaseEstoqueTest.php#L129-L141): 25.50→2550c, rejeita NaN/negativo/escala/expoente, uma tentativa com data futura e origem vazia | T3 parcial: separar as duas condições negativas e motivo (QA-012); testar limites de quantidade/custo/chave/operador. |
+| EST-001/002 | [L129–141](../../tests/Unit/TrifaseEstoqueTest.php#L129-L141): 25.50→2550c, rejeita NaN/negativo/escala/expoente, uma tentativa com data futura e origem vazia | T3 parcial: data futura é a única negativa nessa tentativa; origem vazia é válida. Separar motivo vazio com data válida e origem >100 (QA-012); testar limites de quantidade/custo/chave/operador. |
 | CAN-013/EST-013 | Simulação sem escrita e histórico paginado ainda sem assert focal lido | Verificar controller HTTP, snapshot antes/depois, paginação estável e filtro com registros de múltiplas OS. |
 
 ## 3. Financeiro e garantia
@@ -92,3 +92,6 @@ Reutilizar barreiras de [TrifaseOrcamentoMysql](../../tests/Integration/TrifaseO
 ### Revisão adversarial REC-03
 
 [REV-P0 §6](REVISAO_ADVERSARIAL_P0.md) confronta 15 riscos com locks, guardas e contratos: replay exato não é nova decisão, configuração de estoque não comprova baixa, status externo não é recebimento, SDK pinado transmite amount diretamente, identidade/vínculo importam em PIX, desconto e exclusões. Oráculos de ACH refinados em QA-PLAN; nenhum teste executado/adicionado à contagem.
+
+### SEM-REV S05 — oráculos
+QA-012: corrigida a linha EST-001/002 para não tratar origem vazia como inválida. QA-009/010: replay legítimo não deve recriar efeito; para testar conflito entre OS, construir versão válida da segunda OS antes de reutilizar chave; expiração/revogação precisam de tentativa de escrita direta, não só listagem. QA-011: alteração de quantidade não prova hash independente de preço. Reutilizar evidência focal anterior sem reexecutar; separar guardas, estados, mensagens, valores e controle positivo em cada caso.

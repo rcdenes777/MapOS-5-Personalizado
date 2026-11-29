@@ -72,3 +72,6 @@ Critérios de aceite: nenhum acesso indevido ou divergência aritmética em fixt
 ### Revisão adversarial REC-05
 
 [REV-P0 §8](REVISAO_ADVERSARIAL_P0.md) confirma diferenças de projeção mas não política de violação: SKU usa rOs+rVenda, OS usa rOs+vLancamento, corrigido oráculo de ACH-023; busca rápida e completa, ficha e ações precisam política por campo e ensaio HTTP real. Preservar provas de ocultação de grupos e controles positivos. Sem execução.
+
+### SEM-REV S05 — oráculos de saída
+Preservar população, identidade, bruto/líquido, desconto, precisão e temporalidade; comparar dados fonte com PDF/XLSX/DOCX efetivos, não apenas presença de texto ou classe. Navegador real para ações/visibilidade/teclado e bloqueio no endpoint; UI não é autorização. Medir desempenho apenas com fixture, configuração, ambiente e resultado reproduzíveis; não aprovar RNF quantitativo por estimativa.

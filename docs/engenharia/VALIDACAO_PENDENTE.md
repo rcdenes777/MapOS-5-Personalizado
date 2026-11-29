@@ -71,3 +71,5 @@ SEM-REV S02B: S02 completo, 26/62 originais, 36 pendentes; ACH-055 P0 novo (55 a
 SEM-REV S03: oito originais API/rotas, 34/62 acumulados, 28 pendentes. ACH-030 estendido para política 2FA/grupo; 55 ACH/38 P0/17 P1 e 67 famílias propostas mantidos. Dispatch, tipos, consumidor e OpenAPI dependem de laboratório. Próximo S04 administração/painel/relatórios/manuais/RNF.
 
 SEM-REV S04: sete originais adicionais, 41/62, 21 pendentes. ACH-015 refinado (fila, remoção concorrente, confirmação indevida); corrigidos limites documentais de data/renovação/start_process. Metas RNF ainda candidatas, artefatos e navegador pendentes. Próximo S05 matrizes QA; 55 ACH e 67 famílias mantidos.
+
+SEM-REV S05: seis originais adicionais, 47/62, 15 pendentes. Corrigidos CI/RNF (npm audit previsto, test:js/MySQL/e2e não previstos no CI padrão), QA-012 (origem vazia válida) e precisão de política/timestamps. 55 ACH, 67 famílias propostas e 29 observações QA mantidos. Próximo S06A inventário/DDL/legado/migração, S06B/C banco e S07 ACH/ADV. Sem execução.

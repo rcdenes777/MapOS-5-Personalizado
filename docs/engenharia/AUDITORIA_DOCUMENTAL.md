@@ -127,3 +127,5 @@ SEM-REV S02B: sete originais adicionais integralmente lidos; 26/62 acumulados, 3
 SEM-REV S03: oito originais integrais, 34/62 acumulados. Recontagem 223 entradas de mapa +35 aliases no catálogo, 35 atribuições de rota na fonte pinada. ACH-030 refinado sem novo ID. Nenhuma execução, nem revisão independente; métricas históricas mantidas.
 
 SEM-REV S04: sete originais integrais, 41/62, ACH-015 refinado sem novo ID. Autorrevisão documental; não execução nem qualificação de RPO/RTO, desempenho, acessibilidade ou interface. Histórico preservado.
+
+SEM-REV S05: seis originais integrais, 47/62; releitura integral de CI, phpunit.xml e package.json; contradição npm audit corrigida, oráculos e limites reforçados. Nenhuma execução, novo ACH/QA ou revisão independente; histórico preservado.

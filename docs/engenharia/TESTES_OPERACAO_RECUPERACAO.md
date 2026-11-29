@@ -84,3 +84,6 @@ ACH-052 amplia MIG-G01 e QA-022: falha isolada de DDL com retorno false em runne
 ### Revisão adversarial REC-04
 
 [REV-P0 §7](REVISAO_ADVERSARIAL_P0.md) distingue agendamento/CLI de reserva exclusiva da fila, resultado remoto ambíguo e retry; compara ordens inversas de efeitos no CRUD de documento/anexo. Fake, barreiras, manifesto/hash e compensação antes de qualquer limpeza. Sem execução.
+
+### SEM-REV S05 — oráculos operacionais
+QA-020–024/031 e ACH-039/040/051/052/054 mantidos: instalador pode retornar sucesso com falha de migration; backup precisa de ZIP real e restauração em ambiente descartável, sentinelas sintéticas, verificação de integridade e separação storage/env. Não usar downgrade latest como estratégia. ACH-015 inclui worker fake que já carregou a fila, exclusão concorrente, erro de delete, data/status e tentativa de envio; cron configurado não é recibo de execução.

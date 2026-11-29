@@ -60,7 +60,7 @@ Não são cinco novos defeitos confirmados do produto. Procurar cobertura equiva
 
 ## 4. Refinamentos P0 das famílias já propostas
 
-SEC-J01 (AUTH-G01): login normal, segundo fator, sessão e JWT; alterar grupo, expiração, senha/desativação; revalidar nos próximos requests, não aceitar acesso anterior, controle de outro usuário e sessão atual conforme política; testar admin não expira e último admin com regra aprovada. Reusar testes existentes, elevar só riscos de fronteira.
+SEC-J01 (AUTH-G01): login normal, segundo fator, sessão e JWT; alterar grupo, expiração, senha/desativação; revalidar nos próximos requests, não aceitar acesso anterior, controle de outro usuário e sessão atual conforme política; testar expiração de admin e proteção do último admin conforme política aprovada (ID 1 não equivale a último admin). Reusar testes existentes, elevar só riscos de fronteira.
 
 SEC-J02 (AUTH-G01, ACH-003/012/014/017): concorrência real em refresh, consumo de reset e contagem de falhas, um recurso por caso; barreiras observadas, snapshots de tokens hash/versão, família, sessão e eventos, sem persistir credencial bruta nos recibos. Verificar login/HTTP e alterações concorrentes de conta.
 
@@ -80,3 +80,6 @@ Todos os refinamentos pertencem às famílias do [plano consolidado](TESTES_MELH
 ### SEM-REV S02B — desafio pendente e matriz de canais
 
 ACH-055 novo: DoisFatoresTest L207–234 é guarda textual do fluxo; SessaoELimiteTest L400–410 prova incremento de sessão_versao no model. Adicionar à jornada SEC-J02/AUTH-G01 teste HTTP de desafio pendente após troca de senha, fator válido fresco, negativa específica e ausência de sessão/consumo indevido; controle sem mudança e novo login. Não contar nova observação QA duplicada; é nova família ACH. Na jornada SEC-J03/POR-G01 separar revogação de senha, versão API, link individual (renovação sem troca), rotação/revogação agregada, despublicação de mídia e cópia já baixada. Política de revogação cruzada pendente, não inferir que todos são sessão de login.
+
+### SEM-REV S05 — oráculos de autoridade
+ACH-030: mudar grupo ativo, exigir 2FA ou inativar grupo após emissão; comparar login novo, access e refresh; não confundir expiração do JWT com política administrativa. ACH-055: desafio pendente após troca de credencial/versão exige caso separado. QA-015/016/017 mantidos: adaptar mídia ao fluxo vigente, não usar scratch inseguro, mutação determinística. Identidade de ID 1 não comprova proteção universal de último admin. Não presumir revogação de tokens/cookies em todas as superfícies.

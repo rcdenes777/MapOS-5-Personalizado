@@ -12,6 +12,7 @@ O código observado descreve a implementação existente, não necessariamente a
 | --- | --- |
 | V-SRC | Fonte examinada diretamente no baseline; sem prova de execução |
 | INV | Arquivo, caminho ou método localizado; sem validação integral de comportamento |
+| V-SCHEMA | Metadados físicos do banco efetivo, extração pinada e verificada; não demonstra semântica ou execução de fluxo |
 | PENDENTE | Fonte, ambiente, intenção ou teste necessário ainda não verificado |
 | V-LAB / V-PROD | Evidência de execução em laboratório/produção, associada ao SHA e ambiente; não atribuída sem recibo |
 
@@ -24,7 +25,8 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | INV-001 | [Inventário de fontes, migrations e testes](INVENTARIO.md) | INV; árvore Git completa nos padrões declarados |
 | ARC-001 | [Arquitetura e segurança transversal](ARQUITETURA_SEGURANCA.md) | V-SRC: bootstrap, acesso interno, configuração básica e CSRF; controles restantes pendentes |
 | CAT-ROT | [Catálogo de rotas e permissões](CATALOGO_ROTAS.md) | V-SRC: 223 regras do mapa e 35 aliases API; contratos HTTP completos ainda não cobertos |
-| DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 27 CREATE TABLE; não é schema final |
+| DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 27 CREATE TABLE; referência histórica, não é schema final |
+| DAT-001 | [Dicionário físico do banco efetivo](banco/README.md) | V-SCHEMA: 63 tabelas, 574 colunas, 167 índices, 75 FKs e 97 constraints PK/UNIQUE/CHECK; cinco volumes, DER e catálogo de migrations |
 | MOD-OS | [Criação, edição e transição de OS](ORDENS_SERVICO.md) | V-SRC: formulário, transições principais; ações de item/API/exclusão pendentes |
 | MOD-POR | [Portal agregado](PORTAL_CLIENTE.md) | V-SRC: emissão, sessão, autorização, projeções e mídia; HTTP/proxy e UI pendentes |
 | MOD-ORC | [Decisão de orçamento e autoria](ORCAMENTO_DECISAO.md) | V-SRC: canais de decisão, replay, vigência e trava; publicação/negociação completas pendentes |
@@ -45,7 +47,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Estoque, equipamento, cadastro, entrega, retorno, garantia | Inventário e dependências localizadas; especificação integral pendente |
 | Clientes, vendas, produtos, serviços, relatórios, cobranças, email, arquivos, configuração | Rotas/permissões inventariadas; especificações pendentes |
 | API | Aliases inventariados; métodos/payloads completos pendentes |
-| Banco final e DER | DDL inicial e tabelas dos módulos examinados; introspecção final pendente |
+| Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; significado de cada campo e relações lógicas integrais ainda pendentes |
 | Manual operacional de cada tela e perfil | Pendente de views e laboratório |
 | Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
 | Testes e aceite | Inventário e critérios derivados; assert/execução/trace integral pendentes |
@@ -58,6 +60,6 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 - Não inferir schema final do SQL inicial. Registrar relações físicas e lógicas separadamente.
 - Não incluir tokens, senhas, dados pessoais, linhas de banco real ou valores de configuração privados.
 - Não usar esta documentação em elaboração como autorização de implantação, correção de código ou migração para outro projeto.
-- O Supervisor Hermes deve revisar e preencher lacunas somente após o benchmark em andamento, conforme [fila de validação](VALIDACAO_PENDENTE.md). A revisão não foi solicitada ainda.
+- O Supervisor Hermes forneceu o snapshot DOC-DB-01 por extração de metadados, sem alteração de produção. O dicionário foi gerado pelo GPT e verificado contra essa referência. A revisão técnica dos módulos e outras lacunas segue a [fila de validação](VALIDACAO_PENDENTE.md); não foi iniciada automaticamente.
 
 A documentação será considerada completa somente com os critérios de cobertura e validação da fila satisfeitos ou resíduos explicitamente aceitos.

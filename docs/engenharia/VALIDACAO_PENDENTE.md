@@ -1,0 +1,44 @@
+# Fila controlada de complementação e validação
+
+**Estado:** documento de trabalho; não é uma ordem de execução já enviada ao Hermes. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. A auditoria atual é estática por GitHub. O histórico anterior não é tratado como autoridade. O benchmark HGT017 tem prioridade; não usar os agentes simultaneamente por causa desta documentação.
+
+## Convenções de evidência
+
+- **V-SRC**: conteúdo observado em fonte primária do SHA; não prova execução.
+- **INV**: caminho/nome/assinatura localizada; sem validação semântica.
+- **V-LAB**: evidência reproduzível em laboratório do mesmo SHA (ainda não produzida nesta auditoria).
+- **V-PROD**: evidência operacional autorizada do ambiente real; não inferir pela branch.
+- **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
+- **DIVERGÊNCIA**: contradição entre fontes ou comportamento; registrar ambos e pedir decisão antes de alterar software.
+
+## Pacotes pendentes (para revisão/execução futura, não em paralelo com benchmark)
+
+| ID | Escopo e motivo | Entrega verificável |
+| --- | --- | --- |
+| DOC-DB-01 | Schema final: Git contém SQL inicial e migrations, não a introspecção final. | MySQL 8.4 isolado, aplicar sequência normal e registrar versão; exportar apenas metadata de TABLES, COLUMNS, STATISTICS, KEY_COLUMN_USAGE, REFERENTIAL_CONSTRAINTS, CHECK_CONSTRAINTS e SHOW CREATE TABLE; dicionário de todas tabelas, PK/FK/índices/default/null, DER com relações físicas vs lógicas, comparar fresh install e upgrade sintético; sem linhas reais. |
+| DOC-OS-01 | CRUD nativo, alterações conjuntas de cliente/status, itens, faturamento, exclusão, API. | Rastrear Os.php, Os_model, helpers e API; catálogo de requisitos, métodos/validação/estado, tabelas e testes por método; distinção de regras condicionais e legado. |
+| DOC-ORC-01 | Publicação/retirada/desconto, comunicação, regularização e replay legado. | Ler controllers/model integralmente; separar contrato por canal, validação de versão, hashes e exceções, índices físicos, testes MySQL de concorrência. Revisar a diferença de ordem do replay, sem alterar código automaticamente. |
+| DOC-FIN-01 | Estorno, retificação, acerto, conciliação e projeções. | Especificar algoritmos, limites e lançamentos, casos positivos/negativos, reconciliar eventos com projeções; mapear testes e asserts. |
+| DOC-CAN-01 | Dependências de estoque/financeiro na retirada parcial e acerto. | Validar regra de baixa da linha, quantidade fracionária de serviço, movimento estoque, replay, rollback e estados intermediários; complementar contrato. |
+| DOC-MOD-01 | Equipamentos, cadastros, atendimento, entrega, retorno, garantia, estoque/custos. | Uma especificação por módulo a partir de controllers/models/helpers/migrations/views, IDs de requisitos e critérios de aceite, permissões/inputs/saídas, transações/relacionamentos e testes reais. |
+| DOC-MOD-02 | Vendas, cobranças, produtos, serviços, clientes, relatórios, arquivos, email, painel, configuração. | Catálogo integral de funcionalidades nativas, estados, permissões, integrações, efeitos e exceções. |
+| DOC-SEC-01 | Login interno/cliente, recuperação, 2FA, administração de usuários/permissões, API, CSRF, storage e uploads. | Contratos verificados por método; controles de último admin, rate limit, revogação, token/sessão, scopes e segurança de anexos; associar testes positivos/negativos, sem divulgar credenciais. |
+| DOC-API-01 | Os 35 aliases não bastam para documentação de integração. | OpenAPI/contratos de verbo, auth, tipos/formatos, payloads e respostas/status a partir de controllers, testes e HTTP local; não inventar endpoints. |
+| DOC-UI-01 | Não foi possível ver cada tela real com o conector. | Manual de usuário por perfil/tela, passos, campos obrigatórios, mensagens, exemplos fictícios e capturas desktop/mobile do laboratório. Inventário de telas e ações; não usar screenshots de produção. |
+| DOC-OPS-01 | Config efetiva externa, backups, deploy e recuperação não são inferíveis apenas pelo repo. | Reproduzir instalação descartável, lockfiles, compose/Nginx/flags, gates, backup/restore, rollback; configuração sanitizada e lista de variáveis sem valores privados. Não executar mutações reais. |
+| DOC-TEST-01 | Nomes de testes não comprovam asserts. | Matriz requisito → método de teste → oráculo → resultado e evidência do SHA; conferir suíte completa, integração MySQL, JS e e2e. Registrar ignorados/erros/ambiente. |
+| DOC-RNF-01 | Desempenho, acessibilidade, disponibilidade e recuperação não têm metas aprovadas aqui. | Medidas reproduzíveis em lab e critérios propostos separados de requisitos aprovados; sem alegar SLA/SLO. |
+| DOC-ADR-01 | Razão histórica de decisões não inferível só pela implementação. | Registros ADR verificáveis em commits/recibos originais; distinguir motivo documentado de inferência; não tratar doc antiga como prova sem corroborar. |
+
+## Protocolo para o Supervisor Hermes (após encerramento do benchmark)
+
+1. Confirmar branch documental, SHA de código e estado de produção por leitura; não mudar software, migrations, dados reais, flags, rotas de agentes ou configuração de produção.
+2. Revisar documentos V-SRC contra fonte pinada e corrigir somente documentação na branch dedicada. Evidência por arquivo/método/linha ou trecho, ID de requisito e teste. Não reescrever material correto para gerar volume.
+3. Priorizar DOC-DB-01 e DOC-UI-01, que exigem ambiente local. Usar laboratório sintético isolado, mesmo motor, sem acesso a dados/credenciais reais. Reportar ambiente e bloqueios.
+4. Completar módulos restantes por fatia vertical, com revisão técnica proporcional. Para cada requisito, diferenciar fato observado, requisito pretendido, caso ainda não comprovado e sugestão de alteração. Proibir criação de regras novas por dedução.
+5. Documentar contradições (por exemplo, ordem de replay de canais distintos e índices unique declarados versus instalados), não corrigir código nesta missão. Escalar achados de segurança ou integridade separadamente ao GPT.
+6. Entregar revisão exata, inventário de cobertura, documentos novos, evidência da validação e limitações. Nenhum merge/deploy automático. GPT decide aprovação documental após revisão.
+
+## Critérios para considerar completa
+
+Todos os módulos, rotas, ações e requisitos relevantes catalogados com fonte verificável; esquema final e DER conferidos; manual por perfil com exemplos/capturas sintéticas; contratos de API completos; matriz de testes sem falsos PASS; procedimentos reproduzíveis de instalação/backup/recuperação; decisões registradas; lacunas declaradas e aceitas. Documentação não autoriza alterações funcionais. A existência deste checklist não significa conclusão.

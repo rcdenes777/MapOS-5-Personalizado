@@ -1,0 +1,25 @@
+# Aceite condicional HGT016 — transporte seguro do link agregado
+
+**Status: aceite técnico CONDICIONAL. NÃO implantado.** Este documento cobre a branch `fix/hgt016-aggregate-transport`, commit de código `7b833e4a` (base `0e501042`, runtime anterior `9783f4dd`). Substitui, apenas para o link agregado do HGT016, o contrato de token no caminho descrito no aceite anterior; o link individual de OS (`publico/*`) permanece inalterado.
+
+## 1. Contrato novo
+
+- Link agregado: `<base>/publico_cliente/#<token>`. O fragmento não é enviado em HTTP (path, query ou Referer).
+- Bootstrap `GET /publico_cliente/` serve página com CSP `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` e JS externo que lê o fragmento, limpa o histórico (`history.replaceState`) e faz POST form-urlencoded para `/publico_cliente/sessao`.
+- Exchange exige CSRF do CI (cookie double-submit `SameSite=Strict`), valida origem quando presente e só então emite cookie `portal_cliente_sessao`: payload assinado (HKDF/HMAC com `APP_ENCRYPTION_KEY`), nonce aleatório, `cliente_id`, `token_hash`, expiração limitada a 1 h ou ao prazo do token; `HttpOnly`, `Secure` em HTTPS, `SameSite=Lax`, `Path` escopado às rotas públicas. Não compartilha `app_session` nem sessão de cliente autenticado.
+- Cada requisição verifica assinatura, expiração, igualdade com o `token_hash` atual (rotação invalida), revogação e posse/publicação por OS/anexo. Rotas limpas: `painel`, `os/<id>`, `anexo|miniatura|imagem|video/<os>/<anexo>`, somente GET/HEAD exceto o exchange POST. Mídia mantém `HEAD` e `Range` (206 comprovado).
+- Caminhos agregados antigos (`/publico_cliente/index|os|anexo|.../<token>`) respondem **410 neutro**, sem redirecionar, sem ecoar o token e sem log; todos os tokens agregados existentes estão expirados.
+- Geração no painel passa a emitir a forma com fragmento; o link individual legado e a negociação permanecem como estão.
+
+## 2. Evidência
+
+- Unitário focado: 205 testes / 586 asserções; biblioteca de sessão com 11 testes / 63 asserções; PHPStan limpo; JS 216.
+- E2E laboratório: exchange → URL limpa sem token; cookie `HttpOnly/Lax` com path público; `imagem` 200, `miniatura` 200, `video` 206 com `Range`, `anexo` 200; legado 410 sem eco; POST sem CSRF 403; cookie adulterado 410.
+- Nginx laboratório (config real + 4 locations novas): `nginx -t` OK e 13/13 casos (bootstrap/painel/os/mídia/exchange, GET no exchange negado, POST em leitura negado, ids inválidos bloqueados, legado 410, `publico/*` preservado).
+
+## 3. Limites e riscos residuais
+
+- Navegadores in-app (WhatsApp) e política de cookies não foram testados em dispositivo real; o fluxo exige JavaScript. Sem JS, a página orienta pedir o link individual.
+- O dataset analítico gratuito do Cloudflare continua registrando URIs dos links individuais legados (token no path), que são pré-existentes; o link agregado deixa de colocar bearer em URL. Logpush/outros sinks seguem desconhecidos por falta de permissão de leitura.
+- `tests/e2e/portal-cliente-publico.cjs` ainda descreve o contrato antigo (token no path) e precisa ser atualizado antes de qualquer merge; o contrato novo é coberto por `tests/e2e/portal-transport.cjs` e `portal-transport-contract.cjs`.
+- Nada foi mesclado, migrado, publicado ou aplicado em produção; o release continua condicionado a decisão explícita do GPT.

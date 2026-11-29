@@ -1,6 +1,6 @@
 # QA-PLAN — Melhorias e testes adicionais priorizados
 
-Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [42 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
+Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [43 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
 
 ## 1. Prioridades e níveis
 
@@ -8,7 +8,7 @@ P0 = primeira rodada de validação: dinheiro, perda de evidência, autorizaçã
 
 U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e constraints; H = HTTP real com autenticação; B = navegador real; F = fake externo/contrato; O = operação isolada. Combinar níveis somente onde o risco exige. Cada teste negativo precisa de fixture válida exceto uma condição, razão/código específico e controle positivo; verificar estado completo, não só exceção/status.
 
-## 2. Regressão dos 42 achados — uma família por achado
+## 2. Regressão dos 43 achados — uma família por achado
 
 | ID | Prioridade / nível | Fixture, operação e oráculo |
 |---|---|---|
@@ -58,6 +58,8 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 | ACH-042 | P0 H | Ficha cliente e abas OS/vendas, perfil só vCliente, capacidades vOs/vVenda/vLancamento separadas; política aprovada para dados/contagens/total/ações e API, sem mutação. |
 
+| ACH-043 | P1 H/B | Navegar cancelamento→entrega com flags piloto/entrega e capacidade registrarEntrega isoladas; destino, mensagem, formulário, 404/403 aplicável, controle positivo e histórico/financeiro preservados. |
+
 ## 3. Testes transversais adicionais (não depender de haver ACH)
 
 | Família | Prioridade / nível | Oráculo e escopo |
@@ -88,7 +90,7 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 ## 5. Refinamento dos oráculos críticos
 
-[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 54 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
+[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 55 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
 
 [QA-TRACE-SEC](TESTES_SEGURANCA_PORTAL.md) detalha QA-015–019 e quatro refinamentos SEC-J01–04. Atualizar contrato de teste de mídia agregado e preflight descartável antes de rodar E2E; não atribuir PASS ao portal atual com roteiro antigo.
 
@@ -105,4 +107,4 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 5. Se correção autorizada posteriormente, reproduzir red→green e regressão adjacente, revisar diff e emitir aceite no nível comprovado. Não exigir teste que valida implementação privada em vez de comportamento estável.
 6. Transferir invariantes e cenários aprovados para MapOS 7; não copiar mecanicamente os 118 arquivos nem fazer a nova arquitetura reproduzir bugs legados. Casos de caracterização de divergência não são requisitos a preservar.
 
-Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 42 famílias ACH + 12 transversais propostas, não 54 testes implementados.
+Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 43 famílias ACH + 12 transversais propostas, não 55 testes implementados.

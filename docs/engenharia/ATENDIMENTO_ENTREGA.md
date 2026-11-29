@@ -101,3 +101,7 @@ Nomes de testes localizados, conteúdo integral/asserts e execução ainda a con
 | ENT-006 | [testFalhaNaProjecaoDesfazEventoInteiro](../../tests/Unit/TrifaseEntregaTest.php#L122) |
 
 Pendências: flags e renderização por perfil, teste HTTP/CSRF, impressão real, concorrência MySQL e verificação de asserts. Não repetir operação em OS real.
+
+### Complemento de interface
+
+[Manual UI-02](MANUAL_OPERACOES_ESPECIALIZADAS.md) documenta conclusão, retirada e correção. ACH-043 registra dependência da apresentação piloto no atalho pós-cancelamento e na rota de retorno de entrega; validação em navegador com flags/capacidades isoladas pendente. Não confundir navegação com falha do comando.

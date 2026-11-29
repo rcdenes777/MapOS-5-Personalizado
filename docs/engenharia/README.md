@@ -1,0 +1,63 @@
+# MapOS 5 Personalizado — documentação de engenharia
+
+**Estado editorial: em elaboração, com seções verificadas estaticamente. Não homologada integralmente.**  
+**Baseline de código:** [`d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b), branch v5-trifase.  
+**Método:** engenharia reversa de fontes primárias no Git, referências a classes, métodos, migrations e testes; nenhum documento histórico usado como autoridade. O material anterior não é sobrescrito. Nenhum código ou dados de produção alterados.
+
+## 1. Controle documental
+
+O código observado descreve a implementação existente, não necessariamente a intenção original ou todos os requisitos do negócio. Uma divergência é um achado a revisar, não autorização para alterar o software. IDs de requisitos servem para rastreabilidade e não representam novas funcionalidades aprovadas.
+
+| Status | Significado |
+| --- | --- |
+| V-SRC | Fonte examinada diretamente no baseline; sem prova de execução |
+| INV | Arquivo, caminho ou método localizado; sem validação integral de comportamento |
+| PENDENTE | Fonte, ambiente, intenção ou teste necessário ainda não verificado |
+| V-LAB / V-PROD | Evidência de execução em laboratório/produção, associada ao SHA e ambiente; não atribuída sem recibo |
+
+Cada especificação deve conter escopo e atores, requisitos numerados, entradas e saídas, condições e exceções, controles de acesso, transações e persistência, fonte por método, testes e cobertura pendente. Cada cenário de teste deve apontar para o requisito que verifica; o nome de um teste não substitui seus asserts. Não inventar códigos HTTP, tabelas, estados, metas ou garantias.
+
+## 2. Artefatos técnicos
+
+| ID | Documento | Estado e limite |
+| --- | --- | --- |
+| INV-001 | [Inventário de fontes, migrations e testes](INVENTARIO.md) | INV; árvore Git completa nos padrões declarados |
+| ARC-001 | [Arquitetura e segurança transversal](ARQUITETURA_SEGURANCA.md) | V-SRC: bootstrap, acesso interno, configuração básica e CSRF; controles restantes pendentes |
+| CAT-ROT | [Catálogo de rotas e permissões](CATALOGO_ROTAS.md) | V-SRC: 223 regras do mapa e 35 aliases API; contratos HTTP completos ainda não cobertos |
+| DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 27 CREATE TABLE; não é schema final |
+| MOD-OS | [Criação, edição e transição de OS](ORDENS_SERVICO.md) | V-SRC: formulário, transições principais; ações de item/API/exclusão pendentes |
+| MOD-POR | [Portal agregado](PORTAL_CLIENTE.md) | V-SRC: emissão, sessão, autorização, projeções e mídia; HTTP/proxy e UI pendentes |
+| MOD-ORC | [Decisão de orçamento e autoria](ORCAMENTO_DECISAO.md) | V-SRC: canais de decisão, replay, vigência e trava; publicação/negociação completas pendentes |
+| MOD-FIN | [Obrigação e recebimento](FINANCEIRO_OS.md) | V-SRC: formalização, recebimento, cálculo e contrato de ações; retificação/legado e demais efeitos pendentes |
+| MOD-CAN | [Cancelamento e acerto](CANCELAMENTO_OS.md) | V-SRC: solicitação, retirada parcial, técnica, confirmação; dependências e testes a conferir |
+| DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
+
+## 3. Cobertura do produto
+
+| Área | Estado |
+| --- | --- |
+| Núcleo OS | Especificação parcial V-SRC |
+| Orçamento | Decisão/replay V-SRC, demais ações pendentes |
+| Financeiro | Formalizar/receber/resumir V-SRC, demais ações pendentes |
+| Cancelamento | Fluxos principais V-SRC |
+| Portal agregado | Especificação estática detalhada |
+| Cliente autenticado / link individual | Decisão e limites de acesso parcialmente examinados |
+| Estoque, equipamento, cadastro, entrega, retorno, garantia | Inventário e dependências localizadas; especificação integral pendente |
+| Clientes, vendas, produtos, serviços, relatórios, cobranças, email, arquivos, configuração | Rotas/permissões inventariadas; especificações pendentes |
+| API | Aliases inventariados; métodos/payloads completos pendentes |
+| Banco final e DER | DDL inicial e tabelas dos módulos examinados; introspecção final pendente |
+| Manual operacional de cada tela e perfil | Pendente de views e laboratório |
+| Operação, implantação e recuperação | Pendente de evidência sanitizada reproduzível |
+| Testes e aceite | Inventário e critérios derivados; assert/execução/trace integral pendentes |
+| Desempenho, acessibilidade, disponibilidade, ADR | Metas e validações pendentes |
+
+## 4. Regras de manutenção
+
+- Registrar SHA, fonte e natureza da evidência ao alterar requisito.
+- Manter um catálogo de IDs estáveis; dividir requisitos quando houver condições realmente diferentes.
+- Não inferir schema final do SQL inicial. Registrar relações físicas e lógicas separadamente.
+- Não incluir tokens, senhas, dados pessoais, linhas de banco real ou valores de configuração privados.
+- Não usar esta documentação em elaboração como autorização de implantação, correção de código ou migração para outro projeto.
+- O Supervisor Hermes deve revisar e preencher lacunas somente após o benchmark em andamento, conforme [fila de validação](VALIDACAO_PENDENTE.md). A revisão não foi solicitada ainda.
+
+A documentação será considerada completa somente com os critérios de cobertura e validação da fila satisfeitos ou resíduos explicitamente aceitos.

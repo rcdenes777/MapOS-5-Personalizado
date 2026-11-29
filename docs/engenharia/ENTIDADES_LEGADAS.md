@@ -46,4 +46,4 @@ Tabelas abaixo existem no snapshot, mas não foram localizadas literalmente na m
 | LEG-T04 | Verificar FKs que podem impedir exclusão de cliente/OS/usuário e efeitos de desativação, com linha legada sintética. |
 | LEG-T05 | Consumidor ativo: regra por campo/caminho e oráculo. Sem consumidor localizado: classificar ausência somente no escopo demonstrado; preservar histórico e decidir disposição explicitamente. |
 
-Os 65 campos permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.
+O [recorte 7 semântico](banco/SEMANTICA.md) acrescenta evidência sobre campos parcialmente descritos, inclusive projeções genéricas; não prova uso operacional das nove tabelas. Os 65 campos permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.

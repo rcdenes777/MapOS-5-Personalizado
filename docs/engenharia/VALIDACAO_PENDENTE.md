@@ -12,7 +12,7 @@
 - **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
 - **DIVERGÊNCIA**: contradição entre fontes ou comportamento; registrar ambos e pedir decisão antes de alterar software.
 
-O [registro de achados](ACHADOS_REVISAO.md) contém prioridades e critérios de validação específicos, sem autorização para alterar código.
+O [registro de achados](ACHADOS_REVISAO.md) contém prioridades e critérios de validação específicos, sem autorização para alterar código. A [fila COR-5](FILA_CORRECOES_MAPOS5.md) consolida todos os 41 achados para reprodução e eventual correção do MapOS 5, com gates, revisão e autorização de produção separados.
 
 ## Pacotes de complementação (não são autorização de execução)
 

@@ -59,6 +59,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | QA-TRACE-OPS | [Testes de instalação, backup e recuperação](TESTES_OPERACAO_RECUPERACAO.md) | V-SRC: 18 vínculos focais, cinco lacunas QA, cinco ensaios propostos e ACH-039/040 |
 | QA-TRACE-UI | [Testes de relatórios, interface e desempenho](TESTES_RELATORIOS_INTERFACE.md) | V-SRC: 28 vínculos focais, seis lacunas QA, cinco jornadas refinadas e ACH-041 |
 | QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 41 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
+| COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 41 achados ABERTOS; 28 P0 e 13 P1, seis pacotes, nenhum patch autorizado |
 | QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e uma questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 

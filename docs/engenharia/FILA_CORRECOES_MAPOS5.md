@@ -1,0 +1,83 @@
+# COR-5 — Fila de investigação e futuras correções do MapOS 5
+
+Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Inventário documental no checkpoint 5bca09e0c8e13129e8a9eea1e9c8a62a85212f03. Destino explícito: **corrigir o MapOS 5**, se cada defeito for confirmado, com testes e revisão antes de qualquer entrega. MapOS 7 recebe requisitos preventivos e decisões aprovadas, não cópia automática de patches. Esta fila é planejamento, não autorização de implementação, alteração de produção ou despacho ao Hermes.
+
+Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de oráculos e prioridade P0/P1: [TESTES_MELHORIAS](TESTES_MELHORIAS.md). P0 indica ordem de validação, não prova de gravidade/exploração. Os títulos e IDs abaixo espelham o registro, sem reclassificar achado condicional como bug confirmado.
+
+## 1. Fila completa (41 de 41)
+
+Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+
+| Pacote | ID | Prioridade teste | Achado | Estado |
+|---|---|---|---|---|
+| REC-01 | ACH-039 | P0 | Backup exclui também a estrutura de tabelas temporárias, mas conserva versão de migrations | ABERTO |
+| REC-01 | ACH-040 | P0 | Backup SQL não demonstra snapshot consistente entre tabelas durante gravações | ABERTO |
+| REC-02 | ACH-003 | P0 | Rotação de refresh em operações distintas | ABERTO |
+| REC-02 | ACH-004 | P0 | Política de senha inicial do cliente baseada em documento | ABERTO |
+| REC-02 | ACH-005 | P0 | Desativação de grupo versus delegabilidade | ABERTO |
+| REC-02 | ACH-012 | P0 | Consumo de token de recuperação e troca de senha não são atômicos | ABERTO |
+| REC-02 | ACH-013 | P0 | Token de recuperação também está no corpo de e-mail persistido | ABERTO |
+| REC-02 | ACH-014 | P0 | Incremento não atômico no limite de tentativas de autenticação | ABERTO |
+| REC-02 | ACH-017 | P0 | Sessão web do cliente não possui a mesma revalidação do painel | ABERTO |
+| REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | ABERTO |
+| REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | ABERTO |
+| REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO |
+| REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | ABERTO |
+| REC-03 | ACH-002 | P0 | Ordem de autorização e replay por canal de orçamento | ABERTO |
+| REC-03 | ACH-006 | P0 | Estoque de venda condicionado à configuração atual, não à baixa histórica | ABERTO |
+| REC-03 | ACH-007 | P0 | Venda, lançamento e cobrança podem divergir após alteração comercial | ABERTO |
+| REC-03 | ACH-008 | P0 | Fronteira não atômica de cobrança externa | ABERTO |
+| REC-03 | ACH-009 | P0 | Conversão de unidade de moeda na captura MercadoPago | ABERTO |
+| REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
+| REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | ABERTO |
+| REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | ABERTO |
+| REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | ABERTO |
+| REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | ABERTO |
+| REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | ABERTO |
+| REC-04 | ACH-015 | P0 | Reserva concorrente de e-mails e falha durante envio | ABERTO |
+| REC-04 | ACH-016 | P0 | Arquivo e metadados podem ficar dessincronizados | ABERTO |
+| REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | ABERTO |
+| REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
+| REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | ABERTO |
+| REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO |
+| REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | ABERTO |
+| REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
+| REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
+| REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | ABERTO |
+| REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
+| REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | ABERTO |
+| REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
+| REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
+| REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | ABERTO |
+| REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | ABERTO |
+| REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO |
+
+## 2. Pacotes e dependências
+
+| Pacote | Objetivo / critério de saída |
+|---|---|
+| REC-01 | Recuperação: backup/restauração completos em lab, schema e consistência comprovados. Primeiro gate para futura atualização; QA-020–024, ACH-039/040. |
+| REC-02 | Identidade e acesso: autorização real por canal, revalidação, revogação, concorrência, credenciais e auditoria; proteção último admin. Segredos sintéticos. |
+| REC-03 | Comercial: valor/custo/estoque/razão/histórico coerentes, idempotência e guardas; fake de gateway e nenhum pagamento real. |
+| REC-04 | Arquivos, fila e configuração: efeito durável, rollback/reconciliação e entrega distinta de enfileiramento; cron nativo comprovado quando aplicável. |
+| REC-05 | Relatórios e projeções: métricas explicitadas, fixtures em centavos, parser independente, autorização por campo, SQL em MySQL; decisões de política fiscal/visibilidade separadas. |
+| REC-06 | Cadastro e integração: validar input, identidade da linha, resposta HTTP e efeito persistido; não alterar regra de atribuição/classificação sem decisão quando ambígua. |
+
+As 28 observações de qualidade (QA-001–006, QA-009–030) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 41 defeitos de produto. O plano contém 41 famílias ACH + 12 transversais, não 53 testes implementados.
+
+## 3. Ciclo de cada correção futura
+
+1. **ABERTO/V-SRC:** conferir fonte, SHA, aplicabilidade, flags, dependências, histórico e política; preparar fixture sintética com controle positivo e negativo isolado.
+2. **REPRODUZIDO/V-LAB** ou **NÃO_REPRODUZIDO / INAPLICÁVEL / DECISÃO_PENDENTE:** anexar comando, versão, cenário, resposta e snapshots sanitizados. Não reproduzido não significa corrigido; decisão de encerrar exige evidência e justificativa.
+3. **PATCH AUTORIZADO:** branch de correção isolada, alteração mínima, teste de regressão red→green no mesmo ambiente. Preservar contratos válidos, evitar refatoração indiscriminada e dados reais.
+4. **REVISADO:** revisão independente de diff e oráculo, regressão adjacente, gates da suíte pertinentes (unitário, MySQL, HTTP/browser), nenhum skip crítico; verificar rollback/recuperação. Não chamar patch local de correção operacional.
+5. **ACEITO EM LAB:** evidência de jornada, banco, estado, arquivos e efeitos externos fake; distinguir commit de artefato carregado. Atualizar somente o registro e fila após cada gate.
+6. **PRODUÇÃO PENDENTE:** mudança/deploy somente com autorização específica, plano de backup restaurável e rollback, revisão do impacto, janela e verificações. Aceite operacional depende de evidência real autorizada.
+
+Cada mudança de estado deve registrar ID, SHA antes/depois, fixture e oráculo, ambiente/flags, resultado, responsável/revisor, links de evidência e decisão. Não excluir IDs antigos, não trocar achado por contagem de testes. A documentação de engenharia permanece referência pinada; correções futuras geram revisão versionada e registro de divergências entre baseline e código novo.
+
+## 4. Regra para MapOS 7
+
+Extrair invariantes e contratos do MapOS 5, incluindo falhas evitadas; toda mudança deliberada de regra deve ter decisão explícita. Não aguardar correção de cada bug legado para projetar um contrato já compreendido; não tratar comportamento defeituoso como requisito. Priorizar comandos de negócio compartilhados, autorização por recurso, integridade de dinheiro/estoque, versões e evidência auditável, backup testado.
+
+Nenhum comando de correção executado nesta publicação. [Fila documental](VALIDACAO_PENDENTE.md) permanece aberta.

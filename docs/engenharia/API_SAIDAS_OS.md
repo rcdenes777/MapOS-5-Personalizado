@@ -67,3 +67,5 @@ Upload cria pasta e thumbs sob storage, valida conteúdo, resize imagem, insert 
 - API-OUT-T16: e-mail fake e texto WhatsApp com sentinela interna/pública, configuração de destinatário, falha de fila, assunto e ausência de envio real; ACH-044/015.
 
 Os 16 IDs OUT-26–041 encerram o recorte estático de saída por handler: 6 + 25 + 16 = 47/47. Não significa todos os caminhos, schemas, tipos, aliases, códigos efetivos ou autorização homologados. Residual: OpenAPI com contratos verificados em HTTP, parâmetros indiretos/fallback, consumidor real e revisão independente. Nenhum caso executado.
+
+Complemento OUT-29: ACH-050 — handler não constrói negativa explícita para fatura legada baixada, ao contrário do painel. Exclusão por descrição pode atingir várias linhas; conferir HTTP, commit e estado financeiro na mesma fixture.

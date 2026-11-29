@@ -78,3 +78,5 @@ MapOS 7: contrato por comando e recurso, resposta identifica a própria mutaçã
 ### Complemento de respostas
 
 [API-OUT-03](API_SAIDAS_OS.md) detalha os 16 handlers, envelopes, mensagens, projeções e fronteiras transacionais. ACH-049: upload múltiplo pode persistir parte do lote e devolver erro global. ACH-016/044 ampliados por evidência de anexos/e-mail/texto. Nenhuma execução HTTP.
+
+AOS-05/T08: ACH-050 — API exclui fatura por descrição sem filtro baixado, divergente da guarda web. Guardas de históricos e transação condicional não substituem identidade do lançamento. Ver [achados](ACHADOS_REVISAO.md) e [plano](TESTES_MELHORIAS.md). Reprodução MySQL pendente.

@@ -32,3 +32,7 @@ A exclusão nativa de um lançamento vinculado pode alterar estado técnico da O
 ## Testes
 
 [FinanceiroLancamentoTest](../../tests/Unit/FinanceiroLancamentoTest.php): L184–199 assert de controle de baixa, L201–217 vínculo nome/ID, L221–259 validações de parcelas, L261–314 somas e datas localizados. [FinanceiroListagemTest](../../tests/Unit/FinanceiroListagemTest.php), [FinanceiroTelasTest](../../tests/Unit/FinanceiroTelasTest.php), [FinanceiroOrdensTest](../../tests/Unit/FinanceiroOrdensTest.php). Reproduzir falha transacional, parcelas zero/entrada com controle de baixa, consistência de venda/lançamento, exclusão e flags. Não atribuir resultados de execução ao texto dos testes.
+
+### Exclusão de fatura por canal
+
+[Os_model L213–238](../../application/models/Os_model.php#L213-L238) reconhece baixa por ID ou descrição e exclui somente lançamentos não baixados; [API DELETE L571–575](../../application/controllers/api/v1/OsController.php#L571-L575) não chama esses métodos. ACH-050 em [achados](ACHADOS_REVISAO.md): risco condicional de apagar recebimento/lançamento coincidente ou deixar lançamento legado. Preservar identidade e histórico de baixa; reproduzir antes de patch.

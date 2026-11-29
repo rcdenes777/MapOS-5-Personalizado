@@ -53,3 +53,7 @@ Teste LEG-T04: criar em MySQL descartável cliente/OS válidos, uma linha por ta
 | LEG-T05 | Consumidor ativo: regra por campo/caminho e oráculo. Sem consumidor localizado: classificar ausência somente no escopo demonstrado; preservar histórico e decidir disposição explicitamente. |
 
 O [recorte 7 semântico](banco/SEMANTICA.md) acrescenta evidência sobre campos parcialmente descritos, inclusive projeções genéricas; não prova uso operacional das nove tabelas. Cinco campos agora têm semântica de proteção/exclusão documentada; 60 permanecem no residual V-SRC. Não declarar seguro excluir tabelas ou migrar linhas a partir do presente recorte. Esta separação evita transformar nomes de campos em requisitos do MapOS 7.
+
+## 6. Exclusão direta versus exclusão por cliente
+
+[Recorte 10 semântico](banco/SEMANTICA.md) contrasta FKs legadas com caminhos de exclusão direta; os_tokens_publicos.os_id não tem FK e não aparece nos DELETE focais. LEG-T06 caracteriza dependências isoladas, rollback de banco versus storage e possíveis órfãos sintéticos. ACH-050: lançamento baixado tem guarda web não equivalente na API. Nenhum dado real lido; 60 campos legados continuam pendentes.

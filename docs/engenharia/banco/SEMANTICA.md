@@ -944,6 +944,21 @@ Não afirmar que fluxos criam linhas nessas tabelas hoje. Os cinco campos entram
 
 [Conecte_model L80–103](../../../application/models/Conecte_model.php#L80-L103) seleciona cobrancas.* para cliente autenticado; [ClientCobrancas L21–42](../../../application/controllers/api/v1/client/ClientCobrancasController.php#L21-L42) remove somente senha e retorna lista. Os quatro campos residuais de cobrancas fazem parte da seleção genérica, mesmo sem escritor ou finalidade operacional localizada. [ClientOs L88–122](../../../application/controllers/api/v1/client/ClientOsController.php#L88-L122) retorna produtos/servicos dos models, não redefine descricao ou servico legado. [API-OUT-01](../API_SAIDAS_MENSAGENS.md) detalha os filtros e testes de saída. Não promover projeção genérica a significado, nem interpretar valor ausente como prova de inatividade. Cobertura permanece 503/574; 71 campos residuais.
 
+### Recorte 10 — relações lógicas, exclusão e autoridade financeira
+
+Leitura focal do baseline, sem promover campo residual por inferência.
+
+| Relação | Evidência e limite |
+|---|---|
+| os.lancamento → lancamentos.idLancamentos | [Os::excluir L1242–1273](../../../application/controllers/Os.php#L1242-L1273) e [Os_model L213–238](../../../application/models/Os_model.php#L213-L238): vínculo lógico explícito de guarda de baixa/exclusão, complementado por descrições históricas. |
+| lancamentos.descricao → OS | [Helper L62–72](../../../application/helpers/os_helper.php#L62-L72) lista três formatos; [API L571–573](../../../application/controllers/api/v1/OsController.php#L571-L573) apaga por um sem filtro baixa. Descrição não é identidade única no [schema](FINANCEIRO.md#lancamentos); ACH-050. |
+| lancamentos.os_id → OS | Índice idx_lancamento_os sem FK; uso operacional não demonstrado nos caminhos focais. PENDENTE, não substituir os.lancamento. |
+| os_financeiro/os_recebimentos/os_revisoes_orcamento → OS | FKs nos [volumes financeiro](FINANCEIRO.md) e [orçamento](ORCAMENTOS_PORTAIS.md); helper de exclusão de cliente protege existência, não valor/estorno/JSON. DELETE direto OS não enumera essas três tabelas; FK pode impedir exclusão, efeito em arquivos/DB exige lab. |
+| equipamentos_os → equipamentos/OS | Duas FKs nullable não obrigam proprietário comum. removeClientOs remove por os_id sem verificar equipamentos_id nesse trecho. Não promover demais campos. |
+| os_tokens_publicos.os_id → OS | Índice sem FK no [snapshot](ORCAMENTOS_PORTAIS.md#os_tokens_publicos); nos DELETE focais web/API/cliente não há remoção explícita. Não prova rota ativa, uso do token ou exposição. Verificar órfãos sintéticos e destino antes de migração/descarte. |
+
+LEG-T06: uma dependência legada por fixture, mesmo motor/constraints, OS válida e guardas satisfeitas; comparar exclusão direta web/API e exclusão do cliente, conferir relações, arquivo sintético, baixa, estoque, HTTP e auditoria. Se DELETE final falhar por FK, DB transacional pode reverter, mas unlink do painel não participa da transação; complementar ACH-016, não novo ID. [Trifase_os_lock L11–55](../../../application/libraries/Trifase_os_lock.php#L11-L55), [Os::excluir L1257–1283](../../../application/controllers/Os.php#L1257-L1283), [Clientes_model L250–297](../../../application/models/Clientes_model.php#L250-L297). Sem busca integral ou laboratório. Cobertura permanece 503/574: nenhuma nova finalidade operacional demonstrada para os 71 campos residuais.
+
 ## Cobertura e pendências
 
 **503/574 campos com semântica observada; 49/63 tabelas com todos os campos descritos, 10 tabelas parcialmente descritas e 4 ainda não consolidadas.** Os campos marcados PENDENTE são excluídos da contagem. A descrição reflete os caminhos examinados, não certificação de todos os consumidores.

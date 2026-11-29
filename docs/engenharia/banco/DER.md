@@ -500,4 +500,15 @@ erDiagram
 | os_historico.os_id | os.idOs | [Os_model::registrarStatus/getHistorico](../../../application/models/Os_model.php#L684-L712) | Registro/consulta por OS, sem FK |
 | os_historico.usuarios_id | usuarios.idUsuarios | [Os_model::getHistorico](../../../application/models/Os_model.php#L700-L712) | LEFT JOIN, sem FK |
 
+| trifase_equipamento_correcoes.os_id | os.idOs | [Trifase_equipamento_model::corrigir](../../../application/models/Trifase_equipamento_model.php#L66-L113) | Correção vinculada sob trava OS, sem FK |
+| trifase_cadastros_eventos.(tipo,recurso_id) | clientes.idClientes / trifase_equipamento_modelos.id / trifase_equipamentos.id | [Trifase_cadastro_model::alterar](../../../application/models/Trifase_cadastro_model.php#L20-L107) | Referência polimórfica por tipo; sem FK |
+| trifase_estoque_eventos.os_id | os.idOs | [Trifase_estoque_model::movimentar](../../../application/models/Trifase_estoque_model.php#L48-L78) | Vínculo de movimento de OS, sem FK |
+| trifase_estoque_eventos.(os_item_id,os_id,produto_id) | produtos_os.(idProdutos_os,os_id,produtos_id) | [Trifase_estoque_model::movimentar](../../../application/models/Trifase_estoque_model.php#L63-L78) | Validação conjunta da linha; sem FK composta |
+| trifase_os_custos.(tipo,item_id,os_id) | produtos_os.(idProdutos_os,os_id) / servicos_os.(idServicos_os,os_id) | [Trifase_estoque_model::capturarItem e registrarCustoItem](../../../application/models/Trifase_estoque_model.php#L106-L216) | Item polimórfico, sem FK do item |
+| trifase_servico_custos.anterior | trifase_servico_custos.id | [Trifase_estoque_model::definirServico](../../../application/models/Trifase_estoque_model.php#L137-L154) | Versão anterior esperada; 0 para primeira, não FK |
+| trifase_garantia_retornos.cliente_id | clientes.idClientes | [Trifase_retorno_model::referencia e criar](../../../application/models/Trifase_retorno_model.php#L61-L164) | Cliente da origem validado no model, sem FK |
+| trifase_garantia_trocas.origem_id | os.idOs | [Trifase_garantia_model::trocar](../../../application/models/Trifase_garantia_model.php#L110-L116) | Raiz gravada a partir do vínculo de retorno, sem FK |
+| trifase_garantia_reembolsos.origem_id | os.idOs | [Trifase_garantia_model::reembolsar](../../../application/models/Trifase_garantia_model.php#L136-L171) | Raiz da obrigação, sem FK |
+| api_refresh_tokens.usuario_id | usuarios.idUsuarios | [Refresh_token::emitir](../../../application/libraries/Refresh_token.php#L64-L85), [UsuariosController::refresh_post](../../../application/controllers/api/v1/UsuariosController.php#L369-L405) | Operador associado à sessão, revalidação no refresh; sem FK |
+
 A lista lógica é parcial, deliberadamente limitada a fontes examinadas. A ausência de FK não comprova defeito nem autoriza uma migration. Auditar criação, exclusão e limpeza de dependências antes de propor restrições novas. [Dicionário completo](README.md).

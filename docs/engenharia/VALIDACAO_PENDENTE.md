@@ -53,3 +53,5 @@ Todos os módulos, rotas, ações e requisitos relevantes catalogados com fonte 
 Transferência: [TRANS-01](TRANSFERENCIA_MAPOS7.md) consolida critérios de preservação, transformação e não transporte de credenciais; não substitui aprovação dos candidatos A7 nem ensaio LEG-T02. ACH-053 requer adapters fake e política explícita de destino de notificação.
 
 A segunda autoauditoria [DOC-AUD §§5–6](AUDITORIA_DOCUMENTAL.md) lê 61/61 documentos e verifica os 53 IDs da fila/plano; DOC-G01 conferido no recorte, DOC-G02–05 abertos. As correções de contagem e renderização não alteram regras ou testes. Não declarar fechamento de conteúdo pela conferência estrutural; revisão independente e laboratório ainda não autorizados/despachados nesta etapa.
+
+[REV-P0](REVISAO_ADVERSARIAL_P0.md) inicia revisão adversarial (4/36, REC-01): preservar contraprovas, distinguir erro/exceção e estado efetivo, incluir destino de restore com credenciais sintéticas anteriores, falha de leitura DDL e limites de downgrade. 32 pendentes; não acionar laboratório ou Hermes automaticamente. Guia antigo de replay focal não deve ser executado no baseline latest sem plano aprovado.

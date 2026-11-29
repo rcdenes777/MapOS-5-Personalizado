@@ -107,3 +107,7 @@ Correções editoriais desta rodada: índice QA-ACH ainda dizia 49; QA-TRACE diz
 | DOC-G05 — revisão e disposição | Fila COR-5 e TRANS-01, escopo de revisão REV-01–07 | Supervisor: revisão independente, reconciliar divergências e aceitar explicitamente resíduos, preservar achados abertos; sem patch/deploy | ABERTO |
 
 Não transformar gate editorial em homologação do produto. A correção de MapOS 5 constitui fase distinta; documentação pode ser entregue com resíduos explicitamente aceitos sem exigir que cada defeito legado já esteja corrigido. O gate de migração/produção continua separado. O supervisor deve decidir escopo e autorizar eventual despacho; esta publicação não aciona Hermes. Próximo passo: concentrar revisão nos riscos P0, verificar rastreabilidade e estruturar evidências de revisão sem repetir o inventário de caminhos.
+
+## Complemento — revisão adversarial P0
+
+[REV-P0](REVISAO_ADVERSARIAL_P0.md): 4/36 P0 revisados no REC-01, nenhum fechado, prioridade mantida sob condições; 32 pendentes. O recorte encontrou limite de restauração sobre temporários já existentes, omissão de DDL no backup e incompatibilidade de replay por downgrade do guia histórico com migrations posteriores. Não é revisão independente; DOC-G02–05 permanecem abertos.

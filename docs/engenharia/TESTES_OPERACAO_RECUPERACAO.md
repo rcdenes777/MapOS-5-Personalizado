@@ -76,3 +76,7 @@ ACH-051: [MigracaoUploadsTest](../../tests/Unit/MigracaoUploadsTest.php) é test
 ### Complemento — DDL e confirmação de versão
 
 ACH-052 amplia MIG-G01 e QA-022: falha isolada de DDL com retorno false em runner real, índice homônimo divergente, índice correto existente e ausente, precisão/escala monetária e warnings; oráculos MIG-D01–03 em [MIG-001](MIGRACAO_INTEGRIDADE.md). O snapshot contém os três índices de segurança, portanto não inferir falha produtiva. Não contar nova lacuna QA independente.
+
+### Revisão adversarial REC-01
+
+[REV-P0 ADV-039/040/051/052](REVISAO_ADVERSARIAL_P0.md) reforça OPS-G01/MIG-G01 e regressões: restore em três destinos incluindo temporários pré-existentes; concorrência com barreira e manifesto de DDL, falha de SHOW CREATE; unlink/caminho e downgrade adjacente versus latest; DDL falso/exceção e definição física. BackupTest não comprova ZIP/restauro, MigracaoUploadsTest não exercita runner. Não executar orientação de replay por downgrade do guia antigo a partir da versão latest: pode alterar migrations posteriores antes de bloquear. Sem nova execução ou nova lacuna QA independente.

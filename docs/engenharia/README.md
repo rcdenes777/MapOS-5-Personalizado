@@ -71,6 +71,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | ADR-CAND | [Candidatos arquiteturais MapOS 7](DECISOES_ARQUITETURA_MAPOS7.md) | 14 propostas derivadas da fonte, não ADRs aprovados |
 | COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 53 achados ABERTOS; 36 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
 | QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | 53 achados com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| REV-P0 | [Revisão adversarial P0](REVISAO_ADVERSARIAL_P0.md) | V-SRC: 4/36 revisados (REC-01), 32 pendentes, contraprovas e oráculos; não independente |
 | DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: autoauditoria de 61 arquivos no checkpoint 799871a, 2.172 caminhos relativos existentes, IDs/contagens consistentes; revisão independente e execução pendentes |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 

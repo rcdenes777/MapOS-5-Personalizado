@@ -316,6 +316,14 @@ Teste H/M: fixture sintética com ID existente, outro inexistente, payload integ
 
 Teste H/T3: injetar falha controlada no add de usuário após validações válidas, retorno false sem exceção; conferir status HTTP e corpo de falha, ausência de novo cadastro e nenhum segredo, controle positivo com ID próprio. Separar erro de validação, falha DB tratada e exceção; avaliar política de códigos sem alterar autenticação. Fila COR-5 REC-06.
 
+## ACH-049 — Upload múltiplo de anexos pode persistir parte do lote e responder erro global
+
+**P1 de contrato e integridade operacional; cadeia estática comprovada, efeitos reais e política de lote pendentes.** [anexos_post L1230–1298](../../application/controllers/api/v1/OsController.php#L1230-L1298) percorre $_FILES, continua em falha upload/conteúdo/resize/DB, insere metadados por arquivo e guarda apenas último ID. [Os_model L461–470](../../application/models/Os_model.php#L461-L470) insere uma linha sem transação do lote. Havendo qualquer erro, retorna 500 status=false/result mapa de erros, sem informar IDs já inseridos; quando todos passam, 201 retorna apenas último anexo. Handler L1190–1212 não chama trava financeira. Assim um arquivo válido seguido de inválido pode persistir mesmo com resposta de falha global; reenvio pode duplicar conteúdo. Não afirmar duplicação real, política de atomicidade ou comportamento de armazenamento de nomes sem execução. Distinto de ACH-016 (arquivo versus metadado individual) e ACH-034 (estado técnico).
+
+Teste H/O: storage e OS sintéticos; dois arquivos válidos distintos, um válido e outro inválido em ambas ordens, falha controlada resize/DB e reenvio do lote. Assert estado de todos arquivos/miniaturas/metadados, resposta/IDs e ausência de efeitos em OS alheia; controle arquivo único. Decidir atomicidade do lote versus resultado explícito por arquivo e idempotência antes do patch. Nenhuma limpeza real. Fila COR-5 REC-04.
+
+Complementos de evidência: [API-OUT-03](API_SAIDAS_OS.md) amplia ACH-044 para e-mail automático com destinatário cliente e placeholder OBS_OS em texto WhatsApp quando configurado; não prova envio real. ACH-016 inclui unlink ignorado antes de exclusão DB no endpoint de anexos. ACH-026/032 inclui diferença de calcTotal e agregados no detalhe. Não criar IDs duplicados para as mesmas causas.
+
 ## Critérios de encerramento
 
 Cada achado recebe evidência de reprodução ou refutação, impacto real, decisão de produto e, quando autorizado, regressão focal. Não transformar achados em autorização de patch. Revisar outros pontos anotados nos contratos (chaves derivadas de devolução, regularização de orçamento, relações lógicas, consumidores de legado). Não repetir leitura ou testes sem objetivo. Nenhum agente Hermes foi acionado nesta etapa.

@@ -61,4 +61,4 @@ A [estrutura física](banco/CADASTROS_OS.md) confirma observacoes/laudoTecnico n
 - API-OUT-T04: operador com vCliente isolado, comparar ficha web, API e capacidade vOs/vVenda/vLancamento; confirmar projeção permitida antes de corrigir ACH-042.
 - API-OUT-T05: duas cobranças sintéticas de mesma OS, uma cancelada e outra não cancelada; excluir por web/API com estados isolados, preservar ambas e demais registros na negativa; ACH-046.
 
-Nenhum caso executado nesta etapa. [API-OUT-02](API_SAIDAS_OPERADORES.md) complementa 25 handlers de operadores/autenticação; restam 16 handlers OS, validação de tipos e OpenAPI após HTTP real. Não alegar API completa por 47 handlers inventariados.
+Nenhum caso executado nesta etapa. [API-OUT-02](API_SAIDAS_OPERADORES.md) complementa 25 handlers de operadores/autenticação; [API-OUT-03](API_SAIDAS_OS.md) cobre 16 handlers OS. Validação de tipos e OpenAPI após HTTP real permanecem pendentes. Não alegar API completa por 47 handlers inventariados.

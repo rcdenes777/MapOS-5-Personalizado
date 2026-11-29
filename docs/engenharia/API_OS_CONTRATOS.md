@@ -74,3 +74,7 @@ Fontes: [anotações L1071–1165](../../application/controllers/api/v1/OsContro
 | AOS-T10 | Preço/quantidade limítrofes e escala decimal, desconto zero/individual/global, bruto legado; comparar agenda, GET lista/detalhe, web, documento e caixa sem fazer pagamento. |
 
 MapOS 7: contrato por comando e recurso, resposta identifica a própria mutação, autorização/estado revalidados sob trava, cálculo único, limites físicos explícitos, arquivos com estratégia de consistência própria. Nenhum patch autorizado.
+
+### Complemento de respostas
+
+[API-OUT-03](API_SAIDAS_OS.md) detalha os 16 handlers, envelopes, mensagens, projeções e fronteiras transacionais. ACH-049: upload múltiplo pode persistir parte do lote e devolver erro global. ACH-016/044 ampliados por evidência de anexos/e-mail/texto. Nenhuma execução HTTP.

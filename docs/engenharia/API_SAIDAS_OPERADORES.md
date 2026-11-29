@@ -1,6 +1,6 @@
 # API-OUT-02 — Respostas de autenticação, cadastro, catálogo e endpoints comuns
 
-Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC, leitura de 25 handlers; complementa [API-OUT-01](API_SAIDAS_MENSAGENS.md) (seis handlers protegidos do cliente) e [inventário](API_V1.md). Restam 16 handlers de OS de operador para aprofundar envelopes/mensagens. Não é OpenAPI validado nem execução HTTP. Status indicados são argumentos explícitos ao response; autenticação, dispatcher, exceptions, driver e formato efetivo podem alterar a resposta. Não padronizar contrato legado implicitamente. Nas tabelas, S=true, F=false são valores de status no corpo, não status HTTP. "sem result" descreve ramo, não schema global.
+Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC, leitura de 25 handlers; complementa [API-OUT-01](API_SAIDAS_MENSAGENS.md) (seis handlers protegidos do cliente) e [inventário](API_V1.md). [API-OUT-03](API_SAIDAS_OS.md) complementa os 16 handlers OS. Não é OpenAPI validado nem execução HTTP. Status indicados são argumentos explícitos ao response; autenticação, dispatcher, exceptions, driver e formato efetivo podem alterar a resposta. Não padronizar contrato legado implicitamente. Nas tabelas, S=true, F=false são valores de status no corpo, não status HTTP. "sem result" descreve ramo, não schema global.
 
 ## 1. Endpoints comuns (quatro handlers)
 
@@ -83,4 +83,4 @@ Não misturar login operador e cliente; [auth](AUTENTICACAO_SESSOES.md) e [API-O
 | API-OUT-T09 | Autenticação: credencial inexistente/errada, conta expirada, 2FA ausente/inválido/configuração exigida, limite e Retry-After, rotação e revogação; cada negativa isolada, sem segredos em logs. |
 | API-OUT-T10 | Contratos de cliente vs operador: tipo de token, status HTTP, result ausente/null/lista/objeto, envelope, conteúdo permitido, defaults e paginação; perfil mínimo e positivo. |
 
-25 handlers distintos OUT-01–025, 30 linhas de contrato (OUT-21 tem seis ramos). Somados aos seis handlers de API-OUT-01: 31/47 com este recorte de envelopes; não mede cobertura de todos os ramos, schemas, dispatch nem HTTP. Nenhum teste executado. Próximo: 16 handlers OS, depois OpenAPI condicionado à validação real e busca integral de consumidores legados.
+25 handlers distintos OUT-01–025, 30 linhas de contrato (OUT-21 tem seis ramos). Somados aos seis handlers de API-OUT-01: 31/47 com este recorte de envelopes; não mede cobertura de todos os ramos, schemas, dispatch nem HTTP. Nenhum teste executado. Complemento OS em [API-OUT-03](API_SAIDAS_OS.md). Residual: OpenAPI condicionado à validação real e busca integral de consumidores legados.

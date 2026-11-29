@@ -121,3 +121,7 @@ Os métodos abaixo foram localizados diretamente nos arquivos; execução e cont
 [Controller público](../../application/controllers/Publico_cliente.php) · [controller interno](../../application/controllers/Trifase_cliente.php) · [model](../../application/models/Trifase_cliente_publico_model.php) · [sessão](../../application/libraries/Portal_cliente_sessao.php) · [helper](../../application/helpers/trifase_publico_helper.php) · [bootstrap](../../assets/js/modules/trifase/portal-cliente-bootstrap.js).
 
 Pendente: revisar helper de vídeo/storage e exclusão de cliente; conferir configuração efetiva do Nginx/CDN, contratos de CSRF e navegador real, nomes/ações das telas via views e capturas; não validar por chamadas em produção sem autorização.
+
+### Complemento de interface e privacidade multicanal
+
+[UI-03](MANUAL_ESTOQUE_ADMIN_CLIENTE.md) separa Mine, link individual e agregado. ACH-044: observações rotuladas internas na edição técnica são projetadas no Mine e impressão; não atribuir o mesmo defeito ao portal agregado sem teste. Política legada e teste sintético de todos canais pendentes.

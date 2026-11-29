@@ -4,7 +4,7 @@ Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Inventário docum
 
 Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de oráculos e prioridade P0/P1: [TESTES_MELHORIAS](TESTES_MELHORIAS.md). P0 indica ordem de validação, não prova de gravidade/exploração. Os títulos e IDs abaixo espelham o registro, sem reclassificar achado condicional como bug confirmado.
 
-## 1. Fila completa (43 de 43)
+## 1. Fila completa (44 de 44)
 
 Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
@@ -22,6 +22,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | ABERTO |
 | REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | ABERTO |
 | REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO |
+| REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
 | REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | ABERTO |
 | REC-03 | ACH-002 | P0 | Ordem de autorização e replay por canal de orçamento | ABERTO |
 | REC-03 | ACH-006 | P0 | Estoque de venda condicionado à configuração atual, não à baixa histórica | ABERTO |
@@ -65,7 +66,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-05 | Relatórios e projeções: métricas explicitadas, fixtures em centavos, parser independente, autorização por campo, SQL em MySQL; decisões de política fiscal/visibilidade separadas. |
 | REC-06 | Cadastro e integração: validar input, identidade da linha, resposta HTTP e efeito persistido; não alterar regra de atribuição/classificação sem decisão quando ambígua. |
 
-As 28 observações de qualidade (QA-001–006, QA-009–030) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 43 achados de produto. O plano contém 43 famílias ACH + 12 transversais, não 55 testes implementados.
+As 28 observações de qualidade (QA-001–006, QA-009–030) ficam nos cinco documentos [geral](TESTES_RASTREABILIDADE.md), [core](TESTES_MODULOS_CRITICOS.md), [segurança/portal](TESTES_SEGURANCA_PORTAL.md), [recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md). QA-007/008 são propostas adicionais, não lacunas confirmadas. Melhorar gates e oráculos junto à reprodução, sem confundir esses itens com 44 achados de produto. O plano contém 44 famílias ACH + 12 transversais, não 56 testes implementados.
 
 ## 3. Ciclo de cada correção futura
 

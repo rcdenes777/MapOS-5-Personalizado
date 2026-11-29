@@ -90,6 +90,52 @@ Teste de contrato com SDK instalado e fake: confirmar unidade do argumento captu
 Também não há teste de líquido restante >= número de parcelas no helper: se restam 2 centavos e há 3 parcelas, divisão produz 1,1,0 centavos; cria parcela zero embora lançamento comum exija valor positivo. Validar via formulário real, controle de baixa ligado e desligado, entrada com data divergente e forma vazia, parcelas com resíduo pequeno; conferir persistência e relatórios. Definir política de entrada histórica e mínimo de parcela antes de corrigir.
 
 
+
+## ACH-012 — Consumo de token de recuperação e troca de senha não são atômicos
+
+**Prioridade alta — inconsistência de garantia de uso único na fonte; corrida e impacto operacional a confirmar.** [Mine::senhaSalvar L63–102](../../application/controllers/Mine.php#L63-L102) verifica token vigente antes de gravar senha, depois marca utilizado. [ResetSenhas_model::edit L31–40](../../application/models/ResetSenhas_model.php#L31-L40) atualiza apenas por ID e aceita affected_rows>=0. [Conecte_model::edit L174–190](../../application/models/Conecte_model.php#L174-L190) muda senha e incrementa versão de API. Não há transação comum/consumo condicional nos trechos. Se a segunda gravação falha, senha pode ter mudado sem token consumido; requisições concorrentes podem validar o mesmo token antes de uma o consumir. Emissão também invalida anteriores e insere novo em comandos separados. Não afirmar acesso indevido nem que framework/lock de sessão não possa reduzir concorrência em uma situação particular.
+
+Validar em laboratório com conta sintética, duas sessões independentes e falha injetada de persistência; exigir um único consumo bem-sucedido, senha e versão coerentes e rollback em erro. Testar emissão concorrente e invalidação. [TokenRecuperacaoTest](../../tests/Unit/TokenRecuperacaoTest.php) cobre hash/validade/invalidação na fonte, não foi executado nesta etapa. MapOS 7: identidade imutável do titular, consumo condicional e mudança de credencial na mesma transação.
+
+## ACH-013 — Token de recuperação também está no corpo de e-mail persistido
+
+**Prioridade alta — armazenamento secundário confirmado; exposição a terceiros não demonstrada.** [Mine L193–205](../../application/controllers/Mine.php#L193-L205) persiste hash na tabela de reset e envia token original para composição do email. [Template L156–164](../../application/views/conecte/emails/clientenovasenha.php#L156-L164) incorpora token no link e código manual. [Mine L1221–1244](../../application/controllers/Mine.php#L1221-L1244) insere HTML em email_queue.message. [MY_Email::send_queue](../../application/libraries/MY_Email.php#L132-L169) altera status e date, não limpa corpo após envio. [Mapos::backup](../../application/controllers/Mapos.php#L450-L478) exclui resets_de_senha, ci_sessions, login_attempts, api_refresh_tokens e api_rate_limit, mas não email_queue.
+
+Portanto o banco completo e, conforme comportamento do dbutil, o ZIP de backup podem incluir mensagem contendo token original ainda vigente. Hash na tabela própria não resolve cópias em fila/backup. O token tem prazo de uma hora; não presumir que todo dump contém token válido. A presença de token no path do link também requer revisão de logs/referer/cache, independentemente do portal agregado.
+
+Validar dump sintético, visibilidade de corpo da fila por perfil e política de retenção/redação; sem ler mensagens ou tokens reais. Backup confidencial, acesso mínimo e criptografia; para MapOS 7 definir ciclo de vida de payload sensível, expiração, entrega/retry e remoção de segredo sem comprometer restauração. Não remover toda a fila nem desabilitar backups automaticamente.
+
+## ACH-014 — Incremento não atômico no limite de tentativas de autenticação
+
+**Prioridade alta para verificação de segurança — risco condicional de perda de incrementos.** [Limite_login L134–178](../../application/libraries/Limite_login.php#L134-L178) lê contador, calcula novo valor e grava UPDATE/INSERT separadamente, sem lock ou incremento SQL atômico nesse método. Requisições simultâneas podem sobrescrever o mesmo contador calculado; primeira criação concorrente pode colidir. O limite geral API tem implementação distinta com incremento SQL [REST_Controller L450–477](../../application/libraries/REST_Controller.php#L450-L477). Ausência de tabela desabilita limite de login; configuração de proxy também influencia IP percebido. Não afirmar possibilidade prática de contornar proteção em produção sem validar concorrência e controles externos.
+
+Teste limitado de concorrência em MySQL local com relógio e credenciais fictícios; verificar número de falhas contabilizado, bloqueio correto, ausência de erro inesperado, sucesso que não limpa contador de IP. Não testar contra domínio público.
+
+## ACH-015 — Reserva concorrente de e-mails e falha durante envio
+
+**Prioridade média/alta conforme volume e natureza das mensagens — janela de corrida comprovada na fonte.** [MY_Email L132–169](../../application/libraries/MY_Email.php#L132-L169): seleciona todos pending, marca todas linhas pending como sending, envia lista lida anteriormente. Dois workers podem ler a mesma lista e enviar ambas; inserção entre SELECT e UPDATE pode ser marcada sending sem estar na lista. [retry L178–189](../../application/libraries/MY_Email.php#L178-L189) retorna failed/sending antigo de 5 min a pending; se o envio remoto ocorreu mas o registro final falhou, retry pode duplicar. Não afirmar entrega exatamente uma vez, nem que dois workers estejam ativos.
+
+Validar com transporte fake e concorrência controlada, interrupções entre reserva, envio e confirmação, inserção durante reserva e retry. Para MapOS 7: reserva por item com lease/identidade de worker, estados explícitos, retry com política de idempotência e registro de resultado ambíguo. E-mail externo não permite prometer exactly-once sem cooperação do provedor.
+
+## ACH-016 — Arquivo e metadados podem ficar dessincronizados
+
+**Prioridade média — falhas de consistência condicionais.** [Arquivos L121–149](../../application/controllers/Arquivos.php#L121-L149) grava upload antes do INSERT; se INSERT não salva, não há limpeza explícita nesse caminho. [L200–209](../../application/controllers/Arquivos.php#L200-L209) exclui linha antes do unlink e não verifica retorno de unlink. Resultado possível: arquivo órfão e sucesso informado apesar de falha de remoção física. Não comprova acesso público ou perda de documentos de outras OS.
+
+Testar falha controlada do banco e do filesystem em diretório descartável; verificar compensação, relatórios de inconsistência, retenção e limpeza segura. Não executar limpeza de storage real. Auditar anexos e imagens por caminho, sem generalizar.
+
+## ACH-017 — Sessão web do cliente não possui a mesma revalidação do painel
+
+**Prioridade alta — diferença de proteção observada, efeito de revogação ainda a confirmar.** [Mine::clienteLogado L862–869](../../application/controllers/Mine.php#L862-L869) verifica existência de sessão, conectado e cliente_id, retornando ID. [login L259–271](../../application/controllers/Mine.php#L259-L271) não captura versão de credencial. [Conecte_model L174–190](../../application/models/Conecte_model.php#L174-L190) incrementa token_versao API ao trocar senha, mas não encerra outras sessões web nesse método. Já [MY_Controller L41–87](../../application/core/MY_Controller.php#L41-L87) revalida versão/conta do operador. Não confundir titularidade de recursos com revogação de sessão. Investigar demais guardas de cada ação.
+
+Teste com cliente fictício em dois navegadores, trocar senha/recuperar senha por um, verificar que a sessão anterior recebe o comportamento definido; testar conta excluída e novo login. MapOS 7 deve especificar revogação coerente entre painel, portal autenticado e API; decidir se sessão atual permanece.
+
+## ACH-018 — Configuração administrativa sem garantia explícita de atualização integral
+
+**Prioridade média, alta para configurações de segurança/estoque — falhas parciais e concorrência a verificar.** [Mapos::gravarEnv L747–752](../../application/controllers/Mapos.php#L747-L752) lê e reescreve arquivo sem lock/troca atômica explícita; [Mapos_model::saveConfiguracao L523–545](../../application/models/Mapos_model.php#L523-L545) executa consulta e UPDATE/INSERT por chave sem transação própria ou conferência de cada resultado. Abas podem gravar valores independentes; não inferir que toda aba mistura banco/env. Duas alterações concorrentes podem se sobrescrever; falha parcial pode deixar configuração inconsistente ou sucesso indevido. Confirmar tratamento do driver em erro e modo de implantação. Não alterar env/DB real.
+
+**Complemento ACH-006:** [configuracaoCampos L90–93](../../application/helpers/configuracoes_helper.php#L90-L93), [Mapos::configurar L717–729](../../application/controllers/Mapos.php#L717-L729) e saveConfiguracao mostram que alteração control_estoque é admitida por formulário cSistema sem conciliação específica nesses métodos. Aumenta força do achado anterior; validar efeitos de outros hooks/runtime e histórico de movimentos antes de correção.
+
+
 ## Critérios de encerramento
 
 Cada achado recebe evidência de reprodução ou refutação, impacto real, decisão de produto e, quando autorizado, regressão focal. Não transformar achados em autorização de patch. Revisar outros pontos anotados nos contratos (chaves derivadas de devolução, regularização de orçamento, relações lógicas, consumidores de legado). Não repetir leitura ou testes sem objetivo. Nenhum agente Hermes foi acionado nesta etapa.

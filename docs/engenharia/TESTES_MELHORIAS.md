@@ -50,33 +50,20 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 | ACH-036 | P1 H | POST serviço nome/descrição comum/vazia, duplicados e concorrência; 201 retorna a PK inserida, não busca literal nem null. |
 | ACH-037 | P0 H | POST operador com senha sintética curta/8+, grupo ativo e demais campos válidos, comparar PUT/web; inválida não persiste, validação específica. |
 | ACH-038 | P0 M/H | DELETE usuário autorizado e descartável, falha controlada no delete da conta; resposta/auditoria não dizem sucesso, códigos 2FA preservados; controle sucesso. |
-
 | ACH-039 | P0 M/H/O | ZIP real exclui DDL de temporários, importar DB vazio e preparado; schema/readiness/login/API funcionais, estruturas temporárias vazias, nenhum token antigo. |
 | ACH-040 | P0 M/O | Backup durante confirmação atômica em tabelas relacionadas, barreira observável, restauro e invariantes de obrigação/eventos/projeções/saldo; controle sem concorrência. |
-
 | ACH-041 | P1 M | osRapid/osCustom/skuCustom na mesma conexão antes/depois de mutação sintética, totais e população atualizados; controle em conexão nova e filtros distintos. |
-
 | ACH-042 | P0 H | Ficha cliente e abas OS/vendas, perfil só vCliente, capacidades vOs/vVenda/vLancamento separadas; política aprovada para dados/contagens/total/ações e API, sem mutação. |
-
 | ACH-043 | P1 H/B | Navegar cancelamento→entrega com flags piloto/entrega e capacidade registrarEntrega isoladas; destino, mensagem, formulário, 404/403 aplicável, controle positivo e histórico/financeiro preservados. |
-
 | ACH-044 | P0 H/B/F | Observação interna sintética em OS própria; Mine detalhe/impressão, links/API/email fake, controle público distinto e cliente alheio; definir política e comprovar projeção sem segredo. |
-
 | ACH-045 | P0 H/O | Gerar Nginx via Compose em lab; verificar config carregada, negar sentinelas privadas/execução e permitir asset público; paridade template/estático, sem dados reais. |
-
 | ACH-046 | P0 M/H | Duas cobranças fake da mesma OS com estados distintos; exclusão web/API, seleção/ordem e guardas, preservar todas na negativa, controle só cancelada/ativa/sem cobrança, nenhum gateway real. |
-
 | ACH-047 | P1 H/M | PUT cliente/produto/serviço inexistente, existente alterado e no-op, payload válido, flags/permissões; status/result e persistência. |
 | ACH-048 | P1 H/U | POST operador válido, add=false controlado, envelope/status de falha, sem novo registro, controle positivo; separar exceção e validação. |
-
 | ACH-049 | P1 H/O | Upload múltiplo válido/inválido em ambas ordens, dois válidos, falha resize/DB e reenvio; conferir IDs, arquivos/miniaturas/metadados, contrato de lote e controle único. |
-
 | ACH-050 | P0 M/H | OS faturada legada e lançamento baixado=1 com descrição exata, sem históricos impeditivos, comparar web/API; negativa preserva estados e auditoria. Controle aberto; variar separadamente descrição antiga, vínculo ID, colisão com outra origem/cliente e falha FK final. |
-
 | ACH-051 | P0 M/O | Upgrade e rollback com anexo/documento sintéticos: conflito só da miniatura, UPDATE false/exceção após mover, origem ausente e destino não comprovado, falha isolada down; verificar versão, PK, caminhos, hashes, ausência de substituição, reexecução e relato. Reusar MigracaoUploadsTest; ver [contrato](MIGRACAO_INTEGRIDADE.md). |
-
 | ACH-052 | P0 M/O | Runner real com db_debug=false e falha isolada CREATE UNIQUE INDEX/ALTER DECIMAL; versão não pode mascarar drift, validar unicidade/ordem/escala/nulabilidade, diagnóstico e retomada; controles índice equivalente/já presente, nome igual mas definição errada e upgrade normal; limites monetários e SQL_MODE. |
-
 | ACH-053 | P0 F/H | Capturar payload Efí boleto/link e MercadoPago boleto para OS/venda em dois ambientes fake; destino aprovado por configuração ou ausência explícita; negar configuração inválida antes de chamada; autenticação/replay/reconciliação de evento conforme política, sem rede real. |
 
 ## 3. Testes transversais adicionais (não depender de haver ACH)
@@ -109,7 +96,7 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 
 ## 5. Refinamento dos oráculos críticos
 
-[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às 61 famílias como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
+[QA-TRACE-CORE](TESTES_MODULOS_CRITICOS.md) detalha QA-009–014 e cinco jornadas integradas CORE-J01–05, refinamentos das famílias já propostas. Não somar esses refinamentos às famílias da matriz como casos independentes. Priorizar negativas isoladas, motivo específico e snapshots de todos os recursos envolvidos antes de ampliar a suíte.
 
 [QA-TRACE-SEC](TESTES_SEGURANCA_PORTAL.md) detalha QA-015–019 e quatro refinamentos SEC-J01–04. Atualizar contrato de teste de mídia agregado e preflight descartável antes de rodar E2E; não atribuir PASS ao portal atual com roteiro antigo.
 
@@ -128,4 +115,4 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 5. Se correção autorizada posteriormente, reproduzir red→green e regressão adjacente, revisar diff e emitir aceite no nível comprovado. Não exigir teste que valida implementação privada em vez de comportamento estável.
 6. Transferir invariantes e cenários aprovados para MapOS 7; não copiar mecanicamente os 118 arquivos nem fazer a nova arquitetura reproduzir bugs legados. Casos de caracterização de divergência não são requisitos a preservar.
 
-Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 49 famílias ACH + 12 transversais propostas, não 61 testes implementados.
+Critério de saída proposto: cada requisito crítico possui ao menos oráculo positivo, negativo e de persistência/efeitos laterais no nível pertinente; toda regressão P0 reproduzida tem decisão, teste e evidência do resultado; skip/blocked crítico é explícito e impede homologação correspondente. Nenhum número mágico de testes substitui essa condição. Esta matriz tem 53 famílias ACH + 12 transversais propostas, não 65 testes implementados.

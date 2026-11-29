@@ -61,7 +61,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | QA-TRACE-OPS | [Testes de instalação, backup e recuperação](TESTES_OPERACAO_RECUPERACAO.md) | V-SRC: 18 vínculos focais, cinco lacunas QA, cinco ensaios propostos e ACH-039/040 |
 | QA-TRACE-UI | [Testes de relatórios, interface e desempenho](TESTES_RELATORIOS_INTERFACE.md) | V-SRC: 28 vínculos focais, seis lacunas QA, cinco jornadas refinadas e ACH-041 |
 | API-OUT-01 | [Saídas, projeções e mensagens da API](API_SAIDAS_MENSAGENS.md) | V-SRC: 17 condições de resposta cliente, oito projeções, cinco oráculos; complementado por API-OUT-02/03; OpenAPI pendente |
-| API-OUT-02 | [Respostas de operadores, autenticação e catálogo](API_SAIDAS_OPERADORES.md) | V-SRC: 25 handlers; ACH-047/048; 25 handlers de operadores e autenticação; complemento OS em API-OUT-03 |
+| API-OUT-02 | [Respostas de operadores, autenticação e catálogo](API_SAIDAS_OPERADORES.md) | V-SRC: 25 handlers de operadores e autenticação; ACH-047/048; complemento OS em API-OUT-03 |
 | API-OUT-03 | [Respostas de OS, itens e anexos](API_SAIDAS_OS.md) | V-SRC: 16 handlers; ACH-049; 47/47 handlers com recortes de saída, HTTP/OpenAPI pendentes |
 | QA-PLAN | [Melhorias e testes adicionais](TESTES_MELHORIAS.md) | Proposta: 53 famílias de regressão + 12 transversais; gates e oráculos, sem execução |
 | UI-01 | [Manual operacional: navegação, cadastros e OS](MANUAL_OPERACIONAL_UI.md) | V-SRC/INV: 197 arquivos de views, perfis, sete telas e duas apresentações; capturas/execução pendentes |
@@ -70,8 +70,8 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | RNF-01 | [Requisitos não funcionais e dependências](REQUISITOS_NAO_FUNCIONAIS.md) | V-SRC: limites/locks/config; nove critérios propostos, metas e medições pendentes |
 | ADR-CAND | [Candidatos arquiteturais MapOS 7](DECISOES_ARQUITETURA_MAPOS7.md) | 14 propostas derivadas da fonte, não ADRs aprovados |
 | COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 53 achados ABERTOS; 36 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Quarenta e nove questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
-| DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: auditoria dos 55 arquivos do checkpoint anterior, IDs/contagens e referências relativas; revisão independente e execução pendentes |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | 53 achados com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: autoauditoria de 61 arquivos no checkpoint 799871a, 2.172 caminhos relativos existentes, IDs/contagens consistentes; revisão independente e execução pendentes |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto

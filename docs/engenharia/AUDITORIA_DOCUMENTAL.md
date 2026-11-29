@@ -68,3 +68,42 @@ Não declarar 100% de documentação por tamanho ou ausência de caminhos quebra
 ## Complemento posterior — verificação QA-012 e contratos de saída
 
 A revisão de [Trifase_estoque_model L36–46](../../application/models/Trifase_estoque_model.php#L36-L46) e [TrifaseEstoqueTest L129–141](../../tests/Unit/TrifaseEstoqueTest.php#L129-L141) corrige a interpretação de QA-012: origem vazia é válida, motivo Futura não é vazio. A negativa de data futura permanece válida; falta o caso sem motivo prometido pelo nome. Corrigido em [core](TESTES_MODULOS_CRITICOS.md); sem apagar observação válida nem aumentar contagem QA. [API-OUT-01](API_SAIDAS_MENSAGENS.md) amplia contratos e ACH-046; métricas acima permanecem históricas do checkpoint auditado.
+
+## 5. Segunda autoauditoria — checkpoint 799871aed22d04f56fecb857952d9c5bcd353cf6
+
+Baseline de código inalterado. Árvore recursiva Git não truncada; 61 arquivos sob docs/engenharia lidos em cinco lotes de dez e um de onze. Mesmo critério de contagem LF, links Markdown simples relativos resolvidos contra árvore e fragmento retirado. Não validar por extensão a âncora, linha citada, URL externa, semântica de referência ou Mermaid. Auditoria do próprio autor, sem revisão independente ou execução.
+
+| Lote | Arquivos | Linhas | Ocorrências de caminhos relativos | Inexistentes |
+|---|---:|---:|---:|---:|
+| 01–10 | 10 | 1156 | 526 | 0 |
+| 11–20 | 10 | 1437 | 141 | 0 |
+| 21–30 | 10 | 994 | 476 | 0 |
+| 31–40 | 10 | 909 | 340 | 0 |
+| 41–50 | 10 | 801 | 366 | 0 |
+| 51–61 | 11 | 4429 | 323 | 0 |
+| Total | 61 | 9726 | 2172 | 0 |
+
+| Controle | Resultado no checkpoint |
+|---|---|
+| ACH-001–053 | 53 IDs únicos nas três fontes, nenhum faltante; títulos registro/fila iguais, prioridades fila/plano iguais; 36 P0 e 17 P1; ABERTO. |
+| Pacotes REC-01–06 | 4 / 12 / 16 / 4 / 10 / 7, total 53. |
+| QA-PLAN | 53 regressões + 12 transversais (9 P0, 2 P1, 1 P2), total 65; não casos executados. |
+| QA | 29 observações QA-001–006 e QA-009–031; QA-007/008 propostas, não somar. |
+| Manual | UI-001–073, 7 + 33 + 33 linhas de ação únicas; não 73 telas homologadas. |
+| API | Os três recortes declaram 6 + 25 + 16 = 47 handlers; 35 aliases catalogados; não verificação de todas as rotas, tipos ou branches. |
+| Transferência | 14 candidatos A7-01–14 e seis gates T7-G01–06 presentes. |
+| Banco | 63 tabelas, 574 campos físicos, 75 FKs; 503/574 semânticos declarados, 71 residuais (60 + 11). Rastreio nominal de 70 migrations: 59 nomes esperados vs 63 observados. Sem nova extração ou revalidação campo a campo. |
+
+Correções editoriais desta rodada: índice QA-ACH ainda dizia 49; QA-TRACE dizia 45; QA-PLAN usava contagens 49/61 no encerramento e 61 em refinamento. Remover contagem redundante onde apropriado e atualizar índice. Linhas ACH do plano estavam separadas por linhas em branco após inserções sucessivas, interrompendo tabela Markdown; consolidar uma tabela de 53 linhas sem alterar oráculos ou prioridade. Preservar números históricos nas seções anteriores deste arquivo. Não gerar achado de produto para defeito editorial.
+
+## 6. Fechamento por evidência, não por percentual
+
+| Gate | Evidência já existente | Residual / responsável proposto | Estado |
+|---|---|---|---|
+| DOC-G01 — estrutura | 61/61 arquivos, referências relativas e IDs coerentes no checkpoint | Autor: revalidar delta e links alterados; revisar fragmentos/renderização em ferramenta apropriada | CONFERIDO NO RECORTE |
+| DOC-G02 — semântica | Dicionário físico completo, 503 campos V-SRC | Revisor: checkout integral, consumidores e 71 campos, relações lógicas; não inventar finalidade; decisão de preservar legado se evidência insuficiente | ABERTO |
+| DOC-G03 — contratos e regras | 47 handlers com recortes, 73 ações UI, módulos e 14 ADR candidatos | Revisor: invariantes, projeções, autorização e rastreabilidade por requisito, tipos/dispatch; decidir divergências de política | ABERTO |
+| DOC-G04 — ambiente | Plano 65 famílias, 29 lacunas QA, oráculos de instalação/restore, UI e API | Executor/revisor após autorização: MySQL/HTTP/browser descartáveis, fake externo, evidência por SHA; não assumir execução pelo inventário | ABERTO |
+| DOC-G05 — revisão e disposição | Fila COR-5 e TRANS-01, escopo de revisão REV-01–07 | Supervisor: revisão independente, reconciliar divergências e aceitar explicitamente resíduos, preservar achados abertos; sem patch/deploy | ABERTO |
+
+Não transformar gate editorial em homologação do produto. A correção de MapOS 5 constitui fase distinta; documentação pode ser entregue com resíduos explicitamente aceitos sem exigir que cada defeito legado já esteja corrigido. O gate de migração/produção continua separado. O supervisor deve decidir escopo e autorizar eventual despacho; esta publicação não aciona Hermes. Próximo passo: concentrar revisão nos riscos P0, verificar rastreabilidade e estruturar evidências de revisão sem repetir o inventário de caminhos.

@@ -1,6 +1,6 @@
 # QA-TRACE — Rastreabilidade e qualidade da suíte existente
 
-Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado V-SRC (amostra dirigida de asserts e infraestrutura) / INV (inventário restante). Nenhuma execução nesta etapa. Não confundir teste encontrado, assert inspecionado, teste executado e requisito aceito. [Plano de melhorias](TESTES_MELHORIAS.md) cobre os 45 achados; [fila](VALIDACAO_PENDENTE.md) mantém a auditoria integral aberta.
+Baseline de código: d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado V-SRC (amostra dirigida de asserts e infraestrutura) / INV (inventário restante). Nenhuma execução nesta etapa. Não confundir teste encontrado, assert inspecionado, teste executado e requisito aceito. [Plano de melhorias](TESTES_MELHORIAS.md) cobre os achados registrados na fila COR-5; [fila](VALIDACAO_PENDENTE.md) mantém a auditoria integral aberta.
 
 ## 1. Inventário verificável e execução
 

@@ -140,6 +140,8 @@ Refresh aleatório 32 bytes base64url, armazenar SHA256; família aleatória 16 
 
 [API de OS por operadores](API_OS_CONTRATOS.md): 16 handlers, guardas condicionais, transação, cabeçalho, itens, descontos, estoque, anotações e anexos; quatro achados adicionais e matriz focal. Execução pendente.
 
+[API de catálogo, operadores e endpoints comuns](API_CATALOGO_USUARIOS_CONTRATOS.md): contratos restantes, validação, privilégios, custo e exclusão; inventário de dez controllers revisto por fonte. Não é OpenAPI ou aceite HTTP.
+
 ## 6. Critérios de validação pendentes
 
 Verificar por endpoint: tipo de token, perfil/permissões, posse de objeto, conteúdo permitido, tipo/limite de campo, status e corpo de sucesso/erro, efeito persistido, idempotência, concorrência e fallback _remap. Conferir API desativada, JWT insegura, login/rate limit, 2FA, refresh concorrente/replay, revogação e acesso entre perfis. [ApiAutenticacaoTest](../../tests/Unit/ApiAutenticacaoTest.php), [ApiDesligadaTest](../../tests/Unit/ApiDesligadaTest.php), [ApiSegurancaTest](../../tests/Unit/ApiSegurancaTest.php), [ApiOsSegurancaTest](../../tests/Unit/ApiOsSegurancaTest.php), [ApiPainelPermissoesTest](../../tests/Unit/ApiPainelPermissoesTest.php). Nenhum desses testes foi executado nesta etapa. Completar contrato de payloads de todos os handlers após leitura dos corpos e teste no lab; não usar inventário como SDK.

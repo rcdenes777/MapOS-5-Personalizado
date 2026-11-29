@@ -139,3 +139,15 @@ Manifesto integral (um original): banco/SEMANTICA.md, 1000 linhas antes da revis
 | SEM-47 | DAT-SEM/EST/FIN/ADM/LEG | Corrigido título recortes 1–11, quantidade inteira da peça versus decimal do serviço, preço de peça sem regra de fallback de serviço, date reserva/resultado versus retry, status do rastreio nominal. Preservar ACH-001/015/050 e vínculo textual não unívoco, sem promover campo residual. |
 
 Fontes: dicionário semântico integral, JSON columns do snapshot, evidências anteriores MIG-001, SEM-27 e contratos de itens. Próximo S07: ACHADOS_REVISAO.md e REVISAO_ADVERSARIAL_P0.md; conferir deltas e fechamento. Sem execução, 55 ACH/67 famílias mantidos.
+
+## 12. S07 — registro de achados e revisão adversarial; encerramento da etapa
+
+Manifesto integral (dois originais): ACHADOS_REVISAO.md, REVISAO_ADVERSARIAL_P0.md. Total 62/62, zero documentos originais pendentes nesta autoauditoria. Releitura integral de ambos, confronto dos complementos SEM-REV com ADV e oráculos vigentes.
+
+| ID | Contratos | Disposição |
+|---|---|---|
+| SEM-48 | ACH/ADV/QA-PLAN/COR-5 | Correspondência exata de 55 IDs únicos em cada registro e 55 títulos ACH/COR; prioridades COR/QA coincidem (38 P0, 17 P1); 12 famílias transversais, total 67 propostas. ADV 36 IDs distintos, todos P0 atuais, diferença exata ACH-054/055 focalmente revisados. QA-001–006 e QA-009–031: 29 observações distintas; QA-007/008 propostas, não somar. |
+| SEM-49 | ACH-016/026/032/044/039/040/051 | Reposicionados complementos de evidência sob os achados pertinentes; oráculos principais de recuperação alinhados ao ADV/QA (três destinos, omissão de DDL e unlink residual). Sem novos IDs, execução ou mudança de prioridade. |
+| SEM-50 | Manifesto e escopo | Comparação mecânica dos manifestos S01–S07 com árvore congelada de7b617: 62 nomes únicos, exatamente os 62 originais, zero ausentes/extras; 63 documentos atuais incluindo este registro novo. Árvores não truncadas, mudanças restritas a docs/engenharia. Tabelas físicas por confronto integral estruturado, prosa por leitura; deltas editoriais produzidos e conferidos em cada lote. |
+
+**Resultado: 100% da revisão semântica estática dos 62 documentos originais; etapa concluída, não homologação do produto.** Permanecem 55 achados abertos, 67 famílias propostas, 71 campos semânticos residuais, validação HTTP/dispatch/tipos/OpenAPI, instalação/upgrade/restore MySQL, navegador/artefatos, execução e revisão independente REV-01–07, além das decisões de política aplicáveis. Não afirmar leitura integral de todo código, validação de anchors/renderização ou teste executado. Checagem local de caminhos nos seis arquivos de encerramento; varredura global nova de links não concluída por limite de chamadas do conector (conferência estrutural prévia preservada). Não executar correções, despachar Hermes ou alterar MapOS 7 por este fechamento.

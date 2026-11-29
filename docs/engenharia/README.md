@@ -72,7 +72,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 55 achados ABERTOS; 38 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
 | QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | 55 achados com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | REV-P0 | [Revisão adversarial P0](REVISAO_ADVERSARIAL_P0.md) | V-SRC: 36/36 do manifesto original revisados estaticamente; ACH-054/055 posteriores revisados focalmente em SEM-REV; não independente |
-| SEM-REV | [Revisão semântica integral em lotes](REVISAO_SEMANTICA_INTEGRAL.md) | V-SRC/consistência: 60/62 documentos do checkpoint de entrada revisados integralmente (tabelas físicas por confronto mecânico de todas as linhas); S06C dicionário semântico, 503/574 campos; ACH/ADV pendentes |
+| SEM-REV | [Revisão semântica integral em lotes](REVISAO_SEMANTICA_INTEGRAL.md) | V-SRC/consistência: 62/62 (100%) documentos do checkpoint de entrada revisados integralmente (tabelas físicas por confronto mecânico de todas as linhas); etapa estática concluída, 503/574 campos semânticos observados; revisão independente e execução pendentes |
 | DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: autoauditoria de 61 arquivos no checkpoint 799871a, 2.172 caminhos relativos existentes, IDs/contagens consistentes; revisão independente e execução pendentes |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 

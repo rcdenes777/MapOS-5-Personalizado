@@ -79,3 +79,5 @@ SEM-REV S06A: quatro originais adicionais, 51/62, 11 pendentes. DDL inicial corr
 SEM-REV S06B: oito originais adicionais, 59/62, três pendentes. Confronto integral estruturado dos cinco volumes com snapshot: 63/574/167/97/75 sem divergência de conteúdo, 75 arestas e catálogo DER, 70 migrations conferidas com JSON. Renderização e runtime não executados. Próximo banco/SEMANTICA e ACH/ADV.
 
 SEM-REV S06C: dicionário semântico integral, 60/62, dois pendentes. 514 pares tabela/campo únicos e existentes; 503 observados, residual 71 confirmado, 49 completas/10 parciais/4 não consolidadas. Corrigidos título, distinções e status de investigação. Nenhuma promoção por inferência.
+
+SEM-REV S07: **62/62 originais (100%)**, zero restantes nesta revisão estática; registro ACH e ADV relidos integralmente, correspondência de manifesto/55 IDs/prioridades/67 famílias conferida. Não confundir com critérios de conclusão geral: 55 achados ABERTOS, 71 campos residuais e REV-01–07/ensaios HTTP, MySQL, recuperação, navegador e políticas continuam pendentes. Sem autorização de execução, patch ou despacho.

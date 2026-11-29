@@ -49,7 +49,8 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | MOD-ADM | [Administração e operações](ADMINISTRACAO_OPERACOES.md) | V-SRC: configuração, emitente, backup, migrations, fila e auditoria |
 | MOD-REL | [Relatórios, exportações e critérios de cálculo](RELATORIOS.md) | V-SRC: oito famílias, permissões, fórmulas, exportação e asserts examinados; execução pendente |
 | DAT-LEG | [Entidades nativas/legadas](ENTIDADES_LEGADAS.md) | V-SCHEMA/INV: nove tabelas e 65 campos caracterizados estruturalmente, sem atribuição de semântica operacional não comprovada |
-| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Vinte e três questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
+| MOD-PAI | [Painel operacional, agenda, busca e API](PAINEL_OPERACIONAL.md) | V-SRC: início comum, piloto, filas, agenda, busca global e dashboard API; execução pendente |
+| QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | Vinte e seis questões com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 
 ## 3. Cobertura do produto
@@ -65,7 +66,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | Estoque, equipamento, cadastro, entrega, retorno, garantia | Contratos principais V-SRC com regras, semântica e testes localizados; consumidores, views e execução pendentes |
 | Clientes, usuários, produtos, serviços, vendas, lançamentos e cobranças | Contratos principais V-SRC; consumidores alternativos e execução pendentes |
 | Arquivos, autenticação, email, configuração e administração | Contratos principais V-SRC; runtime e concorrência pendentes |
-| Relatórios, painel, equipamentos nativos e legado | Relatórios V-SRC; entidades legadas V-SCHEMA/INV; painel e leitores/escritores restantes pendentes |
+| Relatórios, painel, equipamentos nativos e legado | Relatórios e painel V-SRC; entidades legadas V-SCHEMA/INV; leitores/escritores restantes e execução pendentes |
 | API | 47 handlers catalogados; autenticação descrita; payloads e comportamento HTTP completo pendentes |
 | Banco final e DER | V-SCHEMA: dicionário físico completo do snapshot, 75 FKs e diagramas por domínio; 498/574 campos com semântica consolidada; relações lógicas ampliadas, ainda não integrais |
 | Manual operacional de cada tela e perfil | Pendente de views e laboratório |

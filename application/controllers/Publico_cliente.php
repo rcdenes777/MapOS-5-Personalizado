@@ -32,6 +32,17 @@ class Publico_cliente extends CI_Controller
         if (! trifasePublicoHabilitado() || ! $this->db->table_exists('trifase_cliente_publico_links')) {
             show_404('', false);
         }
+        $metodo = $this->input->method(true);
+        if (! in_array($metodo, ['GET', 'HEAD', 'POST'], true)) {
+            show_404('', false);
+        }
+        $rota = (string) $this->router->fetch_method();
+        if ($metodo === 'POST' && $rota !== 'sessao') {
+            show_404('', false);
+        }
+        if ($metodo !== 'POST' && $rota === 'sessao') {
+            show_404('', false);
+        }
         $this->load->model('Trifase_cliente_publico_model', 'portal_cliente');
         $this->load->helper('os');
     }
@@ -43,7 +54,7 @@ class Publico_cliente extends CI_Controller
             return;
         }
         if ($this->clienteSessao() !== null) {
-            redirect('publico_cliente/painel');
+            redirect($this->urlPublica('publico_cliente/painel'), 'auto', 303);
         }
         $this->bootstrap();
     }
@@ -53,6 +64,9 @@ class Publico_cliente extends CI_Controller
     {
         if ($this->input->method(true) !== 'POST') {
             show_404('', false);
+        }
+        if (! filter_var(config_item('csrf_protection'), FILTER_VALIDATE_BOOLEAN)) {
+            show_error('Não foi possível abrir este link.', 403);
         }
         if (! $this->origemPermitida()) {
             show_error('Não foi possível abrir este link.', 403);
@@ -79,7 +93,7 @@ class Publico_cliente extends CI_Controller
             'samesite' => 'Lax',
         ]);
         $_COOKIE[self::COOKIE] = $valor;
-        redirect('publico_cliente/painel', 'auto', 303);
+        redirect($this->urlPublica('publico_cliente/painel'), 'auto', 303);
     }
 
     public function painel()
@@ -225,22 +239,26 @@ class Publico_cliente extends CI_Controller
 
     private function caminhoCookie(): string
     {
+        $caminhoBase = rtrim((string) parse_url(trifasePublicoBase(base_url()), PHP_URL_PATH), '/');
         $indice = trim((string) config_item('index_page'), '/');
-        return '/' . ($indice !== '' ? $indice . '/' : '') . 'publico_cliente';
+        return ($caminhoBase === '' ? '' : $caminhoBase) . '/' . ($indice !== '' ? $indice . '/' : '') . 'publico_cliente';
+    }
+
+    private function urlPublica(string $caminho): string
+    {
+        $base = trifasePublicoBase(base_url());
+        $prefixo = $base . (config_item('index_page') ? trim((string) config_item('index_page'), '/') . '/' : '');
+        return $prefixo . ltrim($caminho, '/');
     }
 
     private function origemPermitida(): bool
     {
-        $hosts = [];
-        foreach ([$_SERVER['HTTP_HOST'] ?? '', trifasePublicoBase(base_url())] as $candidato) {
-            $candidato = (string) $candidato;
-            $host = parse_url(str_contains($candidato, '://') ? $candidato : 'http://' . $candidato, PHP_URL_HOST);
-            if (is_string($host) && $host !== '') {
-                $hosts[] = $host;
-            }
+        $host = parse_url(trifasePublicoBase(base_url()), PHP_URL_HOST);
+        if (! is_string($host) || $host === '') {
+            return false;
         }
-        $hosts = array_values(array_unique($hosts));
-        if ($hosts === []) {
+        $fetchSite = strtolower((string) $this->input->get_request_header('Sec-Fetch-Site'));
+        if ($fetchSite !== '' && ! in_array($fetchSite, ['same-origin', 'none'], true)) {
             return false;
         }
         $origem = (string) $this->input->get_request_header('Origin');
@@ -249,8 +267,7 @@ class Publico_cliente extends CI_Controller
             if ($cabecalho === '' || strtolower($cabecalho) === 'null') {
                 continue;
             }
-            $host = parse_url($cabecalho, PHP_URL_HOST);
-            return is_string($host) && in_array($host, $hosts, true);
+            return hash_equals($host, (string) parse_url($cabecalho, PHP_URL_HOST));
         }
         // CSRF já é exigido; origem opaca ou removida por privacidade não permite
         // comparar host, mas um POST cross-site traz um Origin concreto e é barrado.

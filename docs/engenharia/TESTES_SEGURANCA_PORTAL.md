@@ -69,3 +69,6 @@ SEC-J03 (POR-G01): dois clientes sintéticos com OS/anexos distintos, geração 
 SEC-J04 (MIG-G01/OPS-G01): instalação nova e upgrade de fixture, verificar gate e segurança em schema parcial; backup com sentinelas sintéticas de segredo em cada local esperado, restaurar em lab novo, login e jornada curta; oráculos e política de retenção explícitos. Detalhamento de recuperação no próximo recorte.
 
 Todos os refinamentos pertencem às famílias do [plano consolidado](TESTES_MELHORIAS.md); não somar como famílias independentes. Complementos: [migrations/backup/recuperação](TESTES_OPERACAO_RECUPERACAO.md), [relatórios/interface](TESTES_RELATORIOS_INTERFACE.md) e [auditoria documental](AUDITORIA_DOCUMENTAL.md).
+### Revisão adversarial REC-02 A
+
+[ADV-003/004/005/012/013/014](REVISAO_ADVERSARIAL_P0.md): preservar UPDATE condicional de refresh, conferir INSERT e revogação; testes de cadastro caracterizam senha previsível, não ratificam política futura; comparar edição/desativação de grupos com autorização válida; reset grava senha antes do consumo, exigir estado/versão coerentes; hash de reset não prova ausência na fila; SQLite serial não prova incremento MySQL concorrente. Seis famílias refinadas, nenhuma executada ou adicionada à contagem.

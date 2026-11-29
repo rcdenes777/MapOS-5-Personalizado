@@ -55,3 +55,5 @@ Transferência: [TRANS-01](TRANSFERENCIA_MAPOS7.md) consolida critérios de pres
 A segunda autoauditoria [DOC-AUD §§5–6](AUDITORIA_DOCUMENTAL.md) lê 61/61 documentos e verifica os 53 IDs da fila/plano; DOC-G01 conferido no recorte, DOC-G02–05 abertos. As correções de contagem e renderização não alteram regras ou testes. Não declarar fechamento de conteúdo pela conferência estrutural; revisão independente e laboratório ainda não autorizados/despachados nesta etapa.
 
 [REV-P0](REVISAO_ADVERSARIAL_P0.md) inicia revisão adversarial (4/36, REC-01): preservar contraprovas, distinguir erro/exceção e estado efetivo, incluir destino de restore com credenciais sintéticas anteriores, falha de leitura DDL e limites de downgrade. 32 pendentes; não acionar laboratório ou Hermes automaticamente. Guia antigo de replay focal não deve ser executado no baseline latest sem plano aprovado.
+
+REV-P0 REC-02 A concluído: 10/36 acumulados e 26 pendentes. Revisar o restante de identidade/segurança antes de REC-03; não tratar comportamento intencional de senha inicial como regra segura a transportar. Oráculos de falha/concorrência em laboratório sintético, sem despacho automático.

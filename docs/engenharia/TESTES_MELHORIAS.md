@@ -14,18 +14,18 @@ U = unitário puro/helper; D = model/controller + DB; M = MySQL real, schema e c
 |---|---|---|
 | ACH-001 | P0 U/D/M | Serviço fracionário 0,5 e 1,5 com custo conhecido, registrar/retirar/cancelar; custo = quantidade×snapshot, sem truncar, preserva histórico. Reusar teste de retirada e CobrancaValorTest sem confundir custo/preço. |
 | ACH-002 | P0 H/M | Versão/chave válida, repetir mesma decisão por ator/canal autorizado e não autorizado, versão substituída/revogada; replay não concede acesso, nenhum evento/status extra. |
-| ACH-003 | P0 M/H | Duas conexões rotacionam mesmo refresh; barreira e falha entre etapas; uma família coerente, reuso conforme janela, nenhuma sessão órfã/duplo sucessor. |
-| ACH-004 | P0 H | Cadastro cliente sem senha explícita; validar política de convite/ativação aprovada, não usar documento como credencial previsível; controles web/API e reset. |
-| ACH-005 | P0 H/M | Grupo inativo/delegável/mais privilegiado, último admin e operador comum; mudanças autorizadas, grupo ativo e sessão revogada conforme política; não perder administração. |
+| ACH-003 | P0 M/H | Duas conexões rotacionam mesmo refresh; barreira, INSERT false/exceção pós-consumo, revogação concorrente; resposta e sucessor persistido coerentes, reuso conforme janela, nenhuma sessão autorizada após revogação. |
+| ACH-004 | P0 H | Cadastro normal/rápido sem senha, controles senha explícita, sem documento e edição sem mudança; primeiro login e política de ativação aprovada; não cristalizar teste legado de documento como senha. |
+| ACH-005 | P0 H/M | Comparar editar/desativar grupo superior não admin por operador cPermissao; controles próprio/admin/delegável/sem capacidade, CSRF válido; DB, auditoria, sessão de membro e política explícita, sem perda administrativa. |
 | ACH-006 | P0 M | Venda com baixa 2 de 10; mudar controle estoque on/off e cancelar, repetir inverso; saldo final deriva baixa efetiva, replay e falha não duplicam. |
 | ACH-007 | P0 M/H | Venda com lançamento/cobrança, editar item/desconto; bloquear ou coordenar alteração aprovada; total, recebível e cobrança conciliados, sem mutação parcial. |
 | ACH-008 | P0 F/M | Timeout após gateway aceitar, retry, duas requisições e falha DB; fake idempotente e referência externa, um débito/criação, estado de reconciliação. |
 | ACH-009 | P0 U/F | Capturar payload do adapter MercadoPago com valores em centavos abaixo/no/acima do limite e centavos ímpares; unidade correta sem perda. |
 | ACH-010 | P0 F/M | Webhook/consulta pago, repetido/fora de ordem, parcial/estornado, baixa contábil; validar política de conciliação, nunca inferir baixa nem duplicar receita. |
 | ACH-011 | P1 U/M | Parcelamento inválido e parcelas zero, soma de centavos, arredondamento e quantidade; rejeição sem linhas parciais, total igual obrigação. |
-| ACH-012 | P0 M/H | Duas trocas legítimas concorrentes com mesmo token reset, falha após consumo; uma aplicação, nenhuma reutilização, política de rollback clara. |
-| ACH-013 | P0 O/H | Token sintético em fila/backups/log, expiração, consumo, acesso/retention; nenhum segredo persistido além do contrato aprovado, não expor tokens nos artefatos. |
-| ACH-014 | P0 M/H | Tentativas simultâneas na mesma chave e escopo independente; contagem sem perda, bloqueio e Retry-After corretos, sucesso reseta conforme política. |
+| ACH-012 | P0 M/H | Duas sessões independentes com mesmo reset e barreira; falha após troca de senha antes de marcar usado, falha da versão, emissão concorrente/invalidação; uma aplicação, senha/versão/consumo coerentes, rollback e identidade por política. |
+| ACH-013 | P0 O/H | Sentinela sintética em fila/ZIP antes/depois envio fake, erro, consumo e expiração; acesso/retention/log conforme política; recibo só booleano/hash, nenhum token real. |
+| ACH-014 | P0 M/H | MySQL com UNIQUE, barreira de dois workers em linha existente e primeira criação separadas; incremento exato, erro, bloqueio/Retry-After, controle serial e sucesso só zera email; isolamento de escopos. |
 | ACH-015 | P0 M/F | Dois workers disputam email pendente, falha após envio fake; reserva única, retry/reconciliação explícitos, não declarar entrega por fila. |
 | ACH-016 | P0 H/O | Upload/thumbnail/DB/unlink falham isoladamente; reconciliar arquivos e metadados, lote parcial explícito, retry seguro, evidência preservada. |
 | ACH-017 | P0 H/B | Sessão web de cliente e JWT antes de senha alterada/removida; revalidar conforme política, próprio/terceiro, logout e nova sessão positiva. |

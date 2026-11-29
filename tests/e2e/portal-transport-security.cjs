@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const cp = require('node:child_process');
 const fs = require('node:fs');
 const { test } = require('node:test');
-const { request } = require('playwright');
+const { chromium, request } = require('playwright');
 
 const base = (process.env.MAPOS_LAB_URL || 'http://127.0.0.1:8234').replace(/\/$/, '');
 const portal = `${base}/index.php/publico_cliente`;
@@ -34,6 +34,47 @@ async function session(token) {
   assert.equal(response.status(), 303);
   return context;
 }
+
+test('same browser switching A -> B shows B, and an invalid fragment never falls back to A', async () => {
+  assert.match(tokenA, /^[a-f0-9]{64}$/);
+  assert.match(tokenB, /^[a-f0-9]{64}$/);
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const leaked = [];
+    page.on('request', (req) => {
+      if (req.url().includes(tokenA) || req.url().includes(tokenB)) leaked.push(req.url());
+    });
+    const open = async (token) => {
+      await page.goto(`${portal}/#${token}`);
+      await page.waitForURL('**/publico_cliente/painel');
+      return page.locator('body').innerText();
+    };
+
+    assert.match(await open(tokenA), /OS #1\b/);
+    assert.equal(page.url().includes('#'), false, 'fragment must be cleared after exchange');
+    let text = await open(tokenB);
+    assert.match(text, /OS #9\b/);
+    assert.doesNotMatch(text, /OS #1\b/);
+
+    await page.goto(`${portal}/#${'a'.repeat(64)}`);
+    await page.waitForLoadState('load');
+    text = await page.locator('body').innerText();
+    assert.doesNotMatch(text, /OS #1\b|OS #9\b/, 'invalid link must not display a previous session');
+    assert.match(text, /indisponível|inválido/i);
+    assert.equal(page.url().includes('/painel'), false);
+
+    await page.goto(`${portal}/`);
+    await page.waitForURL('**/publico_cliente/painel');
+    assert.match(await page.locator('body').innerText(), /OS #9\b/, 'clean root keeps the current session');
+
+    assert.match(await open(tokenA), /OS #1\b/);
+    assert.deepEqual(leaked, [], 'bearer must never appear in a request URL');
+  } finally {
+    await browser.close();
+  }
+});
 
 test('cross-client isolation, revocation, rotation and expiry close the cookie immediately', async () => {
   assert.match(tokenA, /^[a-f0-9]{64}$/);

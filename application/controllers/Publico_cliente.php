@@ -53,9 +53,8 @@ class Publico_cliente extends CI_Controller
             $this->expirado();
             return;
         }
-        if ($this->clienteSessao() !== null) {
-            redirect($this->urlPublica('publico_cliente/painel'), 'auto', 303);
-        }
+        // O fragmento não chega ao servidor: a raiz sempre entrega o bootstrap
+        // para que um link novo prevaleça sobre qualquer cookie anterior.
         $this->bootstrap();
     }
 
@@ -213,6 +212,7 @@ class Publico_cliente extends CI_Controller
         $this->load->view('trifase/cliente-publico-bootstrap', [
             'basePublica' => $base,
             'urlSessao' => $prefixo . 'publico_cliente/sessao',
+            'urlPainel' => $this->urlPublica('publico_cliente/painel'),
             'urlScript' => $base . 'assets/js/modules/trifase/portal-cliente-bootstrap.js',
             'csrfNome' => $this->security->get_csrf_token_name(),
             'csrfValor' => $this->security->get_csrf_hash(),

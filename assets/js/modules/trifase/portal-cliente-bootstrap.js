@@ -3,7 +3,9 @@
 
     var estado = document.querySelector('[data-portal-estado]');
     var form = document.getElementById('portal-sessao');
-    var token = (window.location.hash || '').replace(/^#/, '');
+    var painel = form ? form.getAttribute('data-painel') : null;
+    var hash = window.location.hash || '';
+    var token = hash.replace(/^#/, '');
 
     function falhar() {
         if (estado) {
@@ -14,7 +16,23 @@
         }
     }
 
-    if (!form || !/^[a-f0-9]{64}$/.test(token)) {
+    if (!form) {
+        falhar();
+        return;
+    }
+
+    // Sem fragmento, segue para a sessão existente por navegação limpa. Com
+    // fragmento inválido, nunca reutiliza a sessão anterior: mostra o erro.
+    if (hash === '' || hash === '#') {
+        if (painel) {
+            window.location.replace(painel);
+        } else {
+            falhar();
+        }
+        return;
+    }
+
+    if (!/^[a-f0-9]{64}$/.test(token)) {
         falhar();
         return;
     }

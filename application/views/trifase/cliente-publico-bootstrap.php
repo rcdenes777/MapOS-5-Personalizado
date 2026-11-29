@@ -16,7 +16,7 @@
     <noscript>
         <p class="text-muted">Ative o JavaScript para abrir este link ou solicite o link individual da ordem de serviço.</p>
     </noscript>
-    <form id="portal-sessao" method="post" action="<?= e($urlSessao) ?>" hidden>
+    <form id="portal-sessao" method="post" action="<?= e($urlSessao) ?>" data-painel="<?= e($urlPainel) ?>" hidden>
         <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>">
         <input type="hidden" name="token" value="">
         <button type="submit">Continuar</button>

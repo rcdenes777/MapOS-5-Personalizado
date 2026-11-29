@@ -2,7 +2,7 @@
 
 **Fonte primária:** [banco.sql](../../banco.sql), revisão `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`. Extração das instruções CREATE TABLE IF NOT EXISTS, até o ponto-e-vírgula de fechamento; nenhum INSERT, dado de exemplo ou credencial incluído. Esta seção é **o esquema declarado no arquivo SQL inicial**, não o esquema final migrado nem o banco de produção. O arquivo inicial e a migration inicial podem divergir: a fonte para contrato final será a execução ordenada das migrations em MySQL compatível e a introspecção somente de metadados. Nunca importar este SQL sobre produção para completar documentação.
 
-Tabelas extraídas: 27. As definições preservam tipos, defaults, PK, índices e FKs conforme a fonte. Não normalizar ou preencher campos ausentes por inferência.
+Tabelas extraídas: 28. As definições preservam tipos, defaults, PK, índices e FKs conforme a fonte. Não normalizar ou preencher campos ausentes por inferência.
 
 ## `ci_sessions`
 
@@ -626,6 +626,31 @@ CREATE TABLE IF NOT EXISTS `migrations` (
 );
 ```
 
+## `emitente`
+
+```sql
+CREATE  TABLE IF NOT EXISTS `emitente` (
+  `id` INT NOT NULL AUTO_INCREMENT ,
+  `nome` VARCHAR(255) NULL ,
+  `cnpj` VARCHAR(45) NULL ,
+  `ie` VARCHAR(50) NULL ,
+  `rua` VARCHAR(70) NULL ,
+  `numero` VARCHAR(15) NULL ,
+  `bairro` VARCHAR(45) NULL ,
+  `cidade` VARCHAR(45) NULL ,
+  `uf` VARCHAR(20) NULL ,
+  `telefone` VARCHAR(20) NULL ,
+  `email` VARCHAR(255) NULL ,
+  `url_logo` VARCHAR(225) NULL ,
+  `cep` VARCHAR(20) NULL ,
+  PRIMARY KEY (`id`) )
+ENGINE = InnoDB
+DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```
+
 ## Pendências de reconciliação
 
 Comparar o esquema inicial acima com a migration inicial e as 70 migrations do [inventário](INVENTARIO.md), incluindo alterações de tipo e integridade. As tabelas especializadas Trifase são documentadas nas especificações de módulo conforme fonte examinada. Não deduzir tabela existente só por nome no código. Para completar o dicionário final, executar migrations em base descartável, extrair INFORMATION_SCHEMA e SHOW CREATE TABLE; conferir índices, FKs, CHECKs, triggers (se existirem), motores, nullabilidade e defaults; não extrair dados das tabelas. Anotar diferenças entre fresh install, base migrada e metadados reais com autorização.
+
+### SEM-REV S06A — reconciliação nominal
+Comparação integral de 28 blocos CREATE TABLE IF NOT EXISTS por nome e texto exato com banco.sql pinado; a extração anterior omitia emitente (CREATE com dois espaços). Corrigida a omissão documental. Não importar SQL, nem concluir paridade com schema final.

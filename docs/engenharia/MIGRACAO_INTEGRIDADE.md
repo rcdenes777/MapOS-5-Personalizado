@@ -68,3 +68,6 @@ MIG-D01: falha isolada DDL retornando false no runner de produção simulado, se
 ## 7. Contraprova adversarial — replay focal não equivale a downgrade global
 
 [ADV-051-D1](REVISAO_ADVERSARIAL_P0.md) confronta os guias de migração/storage com CI Migration::version e down posteriores. O alvo antigo do guia não é comando focal no baseline latest; pode reverter etapas intermediárias e parar antes de chegar ao storage. Não remover guardas de preservação de histórico nem ajustar version para forçar replay. Ensaio controlado em cópia descartável e procedimento de reconciliação/restauração autorizados são pré-condições. ACH-052 também exige verificar definição/colunas não conferidas e distinguir erro benigno de drift real.
+
+### SEM-REV S06A — diferença de bases
+Reconciliado DAT-BASE: 28 CREATE no banco.sql, todos agora extraídos por texto exato, inclusive emitente. Mantida união nominal 28 + 31 = 59, quatro excedentes físicos. Isso não resolve origem de tabelas, consumidores, dados, definições efetivas, triggers ou sucesso do runner. ACH-051/052/054 permanecem estáticos e condicionais; nenhuma migration ou rollback executado.

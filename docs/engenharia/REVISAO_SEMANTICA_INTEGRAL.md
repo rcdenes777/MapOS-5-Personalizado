@@ -103,3 +103,16 @@ Manifesto integral (seis originais): TESTES_MELHORIAS.md, TESTES_RASTREABILIDADE
 | SEM-38 | QA-PLAN/COR/ACH | 55 ACH/38 P0/17 P1 + 12 transversais = 67 famílias propostas; 29 QA observações, duas propostas QA-007/008 à parte. Níveis T e links sobrepostos não somáveis como execução. Negativa com condição única e controle positivo; sem novo ACH/QA. |
 
 Fontes relidas integralmente: [ci.yml](../../.github/workflows/ci.yml), [phpunit.xml](../../phpunit.xml), [package.json](../../package.json). Evidências focais anteriores reutilizadas (QA-012, ADV, SEM-21/27). Corrigido ainda rótulo de data em complemento ACH-015: retry altera status, não date. Nenhuma suíte executada. Próximo S06A: INVENTARIO, DDL_BASE, ENTIDADES_LEGADAS e MIGRACAO_INTEGRIDADE; S06B/C: nove documentos banco/; S07: ACHADOS_REVISAO e REVISAO_ADVERSARIAL_P0.
+
+## 9. S06A — inventário, DDL inicial, legado e migração
+
+Manifesto integral (quatro originais): INVENTARIO.md, DDL_BASE.md, ENTIDADES_LEGADAS.md, MIGRACAO_INTEGRIDADE.md. Total 51/62, 11 pendentes.
+
+| ID | Contratos | Disposição |
+|---|---|---|
+| SEM-39 | INV-001 | Árvore pinada: 986 blobs, não truncada. 368/368 linhas caminho/SHA distintas conferem com a árvore; identidade não comprova comportamento. |
+| SEM-40 | DAT-BASE/MIG-001 | Regex tolerante a espaços: banco.sql tem 28 CREATE; 27 blocos antigos idênticos, faltava emitente por declaração com espaços duplicados. Adicionado bloco exato, 28/28 conferidos. Sem alterar SQL. |
+| SEM-41 | DAT-LEG/TRANS | Cinco campos legados com uso de proteção/exclusão; residual 60 + 11 nativos = 71. Quatro tabelas excedentes com origem não localizada nominalmente; não concluir inatividade nem descarte. |
+| SEM-42 | MIG-001/ACH-051/052/054 | 28 + 31 = 59 nomes esperados estaticamente, 63 físicos. Versão, DDL, integridade dos bytes e pós-condição de negócio não equivalentes; manter guardas de down e não simular restore por downgrade. |
+
+Fontes: árvore Git do baseline, [banco.sql](../../banco.sql) (somente blocos CREATE extraídos), evidência focal anterior de 70 migrations/ADV. Sem novo ACH, execução ou acesso a linhas reais. Próximo S06B/C: nove documentos banco/; S07 ACH e ADV.

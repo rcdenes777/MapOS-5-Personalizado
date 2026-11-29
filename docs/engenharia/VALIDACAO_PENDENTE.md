@@ -73,3 +73,5 @@ SEM-REV S03: oito originais API/rotas, 34/62 acumulados, 28 pendentes. ACH-030 e
 SEM-REV S04: sete originais adicionais, 41/62, 21 pendentes. ACH-015 refinado (fila, remoção concorrente, confirmação indevida); corrigidos limites documentais de data/renovação/start_process. Metas RNF ainda candidatas, artefatos e navegador pendentes. Próximo S05 matrizes QA; 55 ACH e 67 famílias mantidos.
 
 SEM-REV S05: seis originais adicionais, 47/62, 15 pendentes. Corrigidos CI/RNF (npm audit previsto, test:js/MySQL/e2e não previstos no CI padrão), QA-012 (origem vazia válida) e precisão de política/timestamps. 55 ACH, 67 famílias propostas e 29 observações QA mantidos. Próximo S06A inventário/DDL/legado/migração, S06B/C banco e S07 ACH/ADV. Sem execução.
+
+SEM-REV S06A: quatro originais adicionais, 51/62, 11 pendentes. DDL inicial corrigido de 27 para 28 definições; 368/368 caminhos/SHA do inventário conferidos. 59 nomes esperados/63 físicos, residual semântico 71 mantido. Próximo S06B/C banco; S07 ACH/ADV. Sem novo ACH ou execução.

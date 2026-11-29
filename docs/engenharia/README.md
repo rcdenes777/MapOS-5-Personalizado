@@ -25,7 +25,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | INV-001 | [Inventário de fontes, migrations e testes](INVENTARIO.md) | INV; árvore Git completa nos padrões declarados |
 | ARC-001 | [Arquitetura e segurança transversal](ARQUITETURA_SEGURANCA.md) | V-SRC: bootstrap, acesso interno, configuração básica e CSRF; controles restantes pendentes |
 | CAT-ROT | [Catálogo de rotas e permissões](CATALOGO_ROTAS.md) | V-SRC: 223 regras do mapa e 35 aliases API; contratos HTTP completos ainda não cobertos |
-| DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 27 CREATE TABLE; referência histórica, não é schema final |
+| DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 28 CREATE TABLE; referência histórica, não é schema final |
 | DAT-001 | [Dicionário físico do banco efetivo](banco/README.md) | V-SCHEMA: 63 tabelas, 574 colunas, 167 índices, 75 FKs e 97 constraints PK/UNIQUE/CHECK; cinco volumes, DER e catálogo de migrations |
 | MOD-OS | [Criação, edição e transição de OS](ORDENS_SERVICO.md) | V-SRC: formulário, transições principais; ações de item/API/exclusão pendentes |
 | MOD-LNK | [Link individual e anexos](LINK_INDIVIDUAL.md) | V-SRC: emissão, renovação, revogação, publicação de anexos; controllers, HTTP e storage ainda a completar |
@@ -72,7 +72,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | COR-5 | [Fila de investigação e futuras correções do MapOS 5](FILA_CORRECOES_MAPOS5.md) | 55 achados ABERTOS; 38 P0 e 17 P1, seis pacotes, nenhum patch autorizado |
 | QA-ACH | [Achados de revisão](ACHADOS_REVISAO.md) | 55 achados com evidências, impacto e critérios de reprodução; nenhuma correção autorizada |
 | REV-P0 | [Revisão adversarial P0](REVISAO_ADVERSARIAL_P0.md) | V-SRC: 36/36 do manifesto original revisados estaticamente; ACH-054/055 posteriores revisados focalmente em SEM-REV; não independente |
-| SEM-REV | [Revisão semântica integral em lotes](REVISAO_SEMANTICA_INTEGRAL.md) | V-SRC/consistência: 47/62 documentos do checkpoint de entrada lidos integralmente; S05 matrizes de testes, correções de CI e oráculos; restante pendente |
+| SEM-REV | [Revisão semântica integral em lotes](REVISAO_SEMANTICA_INTEGRAL.md) | V-SRC/consistência: 51/62 documentos do checkpoint de entrada lidos integralmente; S06A inventário/DDL/legado/migração; restante pendente |
 | DOC-AUD | [Auditoria de consistência e critérios de revisão](AUDITORIA_DOCUMENTAL.md) | V-SRC/INV: autoauditoria de 61 arquivos no checkpoint 799871a, 2.172 caminhos relativos existentes, IDs/contagens consistentes; revisão independente e execução pendentes |
 | DOC-PLAN | [Fila de complementação e validação](VALIDACAO_PENDENTE.md) | PENDENTE: requisitos e condições para completar o trabalho |
 

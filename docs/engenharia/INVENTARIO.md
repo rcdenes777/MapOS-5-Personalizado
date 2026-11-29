@@ -410,3 +410,5 @@ Baseline imutável: `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`. Gerado diretamen
 | [tests/js/trifase-miniatura-video.test.mjs](../../tests/js/trifase-miniatura-video.test.mjs) | `dab3e69761ea3c2e9b04a0460843a777ecd1f2a7` |
 | [tests/js/trifase-video.test.mjs](../../tests/js/trifase-video.test.mjs) | `7c87d0c9432feec60e3ae5fd4559542a15dc1957` |
 
+### SEM-REV S06A — verificação de identidade
+Árvore Git recursiva do baseline não truncada: 986 blobs. As 368 linhas caminho/SHA listadas (368 distintas) coincidem exatamente com os blobs dessa árvore; não significam 368 arquivos com comportamento revisado. Inventário não substitui os contratos ou ensaios.

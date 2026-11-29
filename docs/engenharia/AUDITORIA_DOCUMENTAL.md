@@ -129,3 +129,5 @@ SEM-REV S03: oito originais integrais, 34/62 acumulados. Recontagem 223 entradas
 SEM-REV S04: sete originais integrais, 41/62, ACH-015 refinado sem novo ID. Autorrevisão documental; não execução nem qualificação de RPO/RTO, desempenho, acessibilidade ou interface. Histórico preservado.
 
 SEM-REV S05: seis originais integrais, 47/62; releitura integral de CI, phpunit.xml e package.json; contradição npm audit corrigida, oráculos e limites reforçados. Nenhuma execução, novo ACH/QA ou revisão independente; histórico preservado.
+
+SEM-REV S06A: quatro originais integrais, 51/62. Verificação mecânica independente de contagem textual: 368/368 pares caminho/SHA do inventário conferem com 986 blobs da árvore; DAT-BASE agora 28/28 CREATE por texto exato (emitente omitida antes). Autorrevisão, não revisão independente; contagens anteriores históricas preservadas.

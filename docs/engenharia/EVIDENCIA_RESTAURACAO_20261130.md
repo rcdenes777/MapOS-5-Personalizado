@@ -112,3 +112,22 @@ fixar `name:` no compose; `stop -t 60` com `ExitCode=0` do MySQL; `down` sem `-v
 Salvaguardas: cópias `.pre-migracao-20261130` da unit, do drop-in e do compose; rollback
 documentado no plano operacional. A unit legada permanece desabilitada (reversível com
 `systemctl --user enable`).
+
+## 9. Adendo — backup com `app/` (2026-11-30)
+
+Implementado `app.tar` no `backup-v5.sh` e testado com o próprio script em sandbox (cópia
+com hardlinks do app, banco/storage reais, destino externo simulado). Pacote resultante:
+**365 MB** (antes ~254 MB). Verificações executadas:
+
+- `sha256sum -c SHA256SUMS`: OK, incluindo `app.tar`.
+- `tar -df app.tar -C <produção>`: árvore idêntica (**4.027 arquivos**).
+- Restauração em stack isolada (portas 18242/18243): **63 tabelas, 10 OS, 23 anexos**,
+  `storage/anexos`=66, `data/anexos`=11, login **200** e público **200**.
+- Cópia externa simulada conferida por `cmp`.
+
+Ressalvas operacionais observadas: (a) o `compose.yml` fixa `name: mapos-v5-trabalho`;
+num restore é obrigatório renomear o projeto para não assumir o volume da produção;
+(b) o dump deve ser importado com `docker exec -i` (sem `-i` o mysql não recebe STDIN).
+
+Ainda pendente: primeira execução real do backup diário já com `app.tar`; restauração em
+outro host (PD-03); injeção de falhas (app ausente/ilegível, disco cheio, gpg).

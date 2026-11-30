@@ -27,7 +27,7 @@ Cada especificação deve conter escopo e atores, requisitos numerados, entradas
 | CAT-ROT | [Catálogo de rotas e permissões](CATALOGO_ROTAS.md) | V-SRC: 223 regras do mapa e 35 aliases API; contratos HTTP completos ainda não cobertos |
 | DAT-BASE | [DDL inicial extraído do código](DDL_BASE.md) | V-SRC: 28 CREATE TABLE; referência histórica, não é schema final |
 | DAT-001 | [Dicionário físico do banco efetivo](banco/README.md) | V-SCHEMA: 63 tabelas, 574 colunas, 167 índices, 75 FKs e 97 constraints PK/UNIQUE/CHECK; cinco volumes, DER e catálogo de migrations |
-| EVID-REST | [Evidência de backup, restauração e storage (2026-11-30)](EVIDENCIA_RESTAURACAO_20261130.md) | V-LAB: pacotes v5 e 4.55.2 restaurados em MySQL descartável; migração de caminho e cenários MIG-S/MIG-D pendentes |
+| EVID-REST | [Evidência de backup, restauração e storage (2026-11-30)](EVIDENCIA_RESTAURACAO_20261130.md) | V-LAB + V-PROD: pacotes v5 e 4.55.2 restaurados em MySQL descartável e migração de caminho executada; cenários MIG-S/MIG-D e upgrade de versão pendentes |
 | MOD-OS | [Criação, edição e transição de OS](ORDENS_SERVICO.md) | V-SRC: formulário, transições principais; ações de item/API/exclusão pendentes |
 | MOD-LNK | [Link individual e anexos](LINK_INDIVIDUAL.md) | V-SRC: emissão, renovação, revogação, publicação de anexos; controllers, HTTP e storage ainda a completar |
 | MOD-POR | [Portal agregado](PORTAL_CLIENTE.md) | V-SRC: emissão, sessão, autorização, projeções e mídia; HTTP/proxy e UI pendentes |

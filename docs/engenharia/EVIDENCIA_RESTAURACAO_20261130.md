@@ -1,10 +1,11 @@
 # EVID-REST — Evidência executada de backup, restauração e storage (2026-11-30)
 
-**Estado:** V-LAB. Execução real em ambiente descartável, sem rede, no host de produção.
+**Estado:** V-LAB + V-PROD (migração de caminho executada, seção 8). Execução real em ambiente descartável, sem rede, no host de produção.
 **Baseline:** [`d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b).
 **Escopo:** verificar se os pacotes de backup do serviço realmente restauram banco, arquivos e
-configuração; e registrar o que continua sem prova. **Nenhuma alteração de produção, schema,
-migration ou caminho foi executada.**
+configuração; registrar o que continua sem prova; e registrar a execução da migração de
+caminho do serviço em 2026-11-30 (seção 8). Nenhuma alteração de schema ou migration foi
+executada.
 
 ## 1. O que foi executado
 
@@ -49,7 +50,7 @@ reforça que o pacote não é apenas “um arquivo que abre”: ele reconstrói 
 
 | ID | Pendência | Por que importa |
 |---|---|---|
-| PD-01 | Executar a migração de caminho do serviço em produção | nenhuma alteração foi feita; o plano existe, mas não foi executado |
+| PD-01 | ~~Executar a migração de caminho do serviço em produção~~ | **CONCLUÍDO em 2026-11-30** — ver seção 8 |
 | PD-02 | Confirmar o dump completo **após** qualquer mudança de caminho | o pacote de hoje antecede a mudança |
 | PD-03 | Restauração em **outro host/máquina** | o ensaio foi local, no mesmo host, com a imagem local |
 | PD-04 | MIG-S01..S05 (falhas de storage) | continuam cenários propostos, não executados |
@@ -58,14 +59,16 @@ reforça que o pacote não é apenas “um arquivo que abre”: ele reconstrói 
 | PD-07 | `down` da migration de storage | caminho de reversão não exercitado |
 | PD-08 | Origem das quatro tabelas excedentes (`os_financeiro`, `os_recebimentos`, `os_revisoes_orcamento`, `os_tokens_publicos`) | LEG-T02 continua aberto |
 
-## 5. Precisa verificar após a migração de caminho
+## 5. Verificado após a migração (V-PROD, 2026-11-30)
 
-1. `CreatedAt` do volume do banco igual ao baseline (2026-11-12T11:01:50-03:00).
-2. Contagens: 63 tabelas · 10 OS · 3 clientes · 1 usuário · 23 anexos; 66 arquivos em
-   `storage/anexos`.
-3. `Source` dos mounts de `php-fpm` e `nginx` dentro do novo caminho.
-4. `curl /index.php/login` = 200 e `curl 8110` = 200.
-5. Backup automático com exit 0 no caminho novo e dump completo no dia seguinte.
+1. `CreatedAt` do volume: `2026-11-12T11:01:50-03:00` — **inalterado**.
+2. Contagens: 63 tabelas · 10 OS · 3 clientes · 1 usuário · 23 anexos — **iguais**.
+3. Arquivos: `storage/anexos`=66, `storage`=68, `data/anexos`=11, `data/arquivos`=2,
+   `data/uploads`=7, `data/userImage`=1, `data/os/editor`=5 — **iguais**.
+4. `Source` dos mounts de `php-fpm` e `nginx` dentro de `/home/dragonblue/producao/mapos-v5`.
+5. `curl /index.php/login` = 200 e `curl 8110` = 200; domínio respondeu HTTP/2 200.
+6. Backup automático no caminho novo com exit 0.
+7. Pendente: dump completo da meia-noite seguinte e restauração em outro host.
 
 ## 6. Limites desta evidência
 
@@ -84,3 +87,28 @@ bash testar-restauracao-backup.sh
 
 O script usa diretório temporário próprio, contêiner MySQL `--network none` e `trap` de
 limpeza; não escreve no banco em uso.
+
+## 8. Migração de caminho executada (V-PROD, 2026-11-30)
+
+Janela autorizada pelo proprietário; indisponibilidade real de ~1 minuto. Nenhum schema,
+migration ou dado foi alterado — apenas o caminho do serviço.
+
+| Item | Antes | Depois |
+|---|---|---|
+| Caminho | `…/work/virada-v5.7vVToq` | `/home/dragonblue/producao/mapos-v5` |
+| Projeto Docker | `mapos-v5-trabalho` | `mapos-v5-trabalho` (fixado em `name:`) |
+| Volume do banco | `mapos-v5-trabalho_banco` | mesmo volume, `CreatedAt` 2026-11-12T11:01:50-03:00 |
+| Tabelas · OS · clientes · usuários · anexos | 63 · 10 · 3 · 1 · 23 | 63 · 10 · 3 · 1 · 23 |
+| Arquivos (storage/anexos, storage, data/*) | 66 · 68 · 11/2/7/1/5 | iguais |
+| Login 8100 · público 8110 · domínio | 200 · 200 · 200 | 200 · 200 · HTTP/2 200 |
+| Backup automático | caminho antigo | caminho novo, exit 0 |
+
+Sequência executada: parar e desabilitar a unit legada `mapos-trabalho-web.service`
+(retry a cada 10 s); pausar o timer de backup; copiar e editar unit **e** drop-in do backup;
+fixar `name:` no compose; `stop -t 60` com `ExitCode=0` do MySQL; `down` sem `-v`;
+`mv -T` com inode preservado; subir MySQL e provar volume/contagens; subir aplicação com
+`--wait`; religar o timer.
+
+Salvaguardas: cópias `.pre-migracao-20261130` da unit, do drop-in e do compose; rollback
+documentado no plano operacional. A unit legada permanece desabilitada (reversível com
+`systemctl --user enable`).

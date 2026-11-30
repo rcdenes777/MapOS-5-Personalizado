@@ -2,6 +2,8 @@
 
 Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC parcial; nenhum comando de migration/rollback executado. Fonte física [DOC-DB-01](banco/README.md), 63 tabelas/574 campos, migration 20261128020000; fonte de instalação [banco.sql](../../banco.sql), versão inicial registrada 20240503170400. Não presumir equivalência de fresh install e banco atualizado.
 
+**Evidência executada (2026-11-30):** os pacotes de backup v5 e 4.55.2 foram restaurados em MySQL descartável, com checksums e storage conferidos — ver [EVID-REST](EVIDENCIA_RESTAURACAO_20261130.md). Isso prova recuperação de SQL, arquivos e configuração; **não** prova migração de caminho, upgrade de versão nem os cenários MIG-S/MIG-D, que continuam pendentes.
+
 ## 1. Proveniência e disposição
 
 | Estrutura | Fonte observada | Decisão/limite |

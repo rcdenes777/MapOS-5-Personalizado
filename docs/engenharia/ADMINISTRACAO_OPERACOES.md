@@ -37,6 +37,8 @@ cEmitente; cadastro/edição de registro obtido do model (ID não vem do POST). 
 | ADM-006 | MY_Controller bloqueia painel quando banco desatualizado, com exceção da ação de atualizar banco. |
 | ADM-007 | Consulta release oficial para informação; aplicação automática de release oficial bloqueada com 403 no Personalizado. |
 
+**Evidência executada (2026-11-30):** o pacote externo criptografado foi descriptografado, teve os checksums conferidos, o storage confirmado e o banco importado em MySQL descartável sem rede — ver [EVID-REST](EVIDENCIA_RESTAURACAO_20261130.md). Isso não altera ADM-003: o backup do painel continua sendo ZIP só de SQL; a recuperação completa depende do pacote externo e das configurações que ele inclui.
+
 Fontes [backup L450–478](../../application/controllers/Mapos.php#L450-L478), [atualização L755–829](../../application/controllers/Mapos.php#L755-L829), [MY_Controller L89–105](../../application/core/MY_Controller.php#L89-L105). Não transportar regra de exclusão de tabelas temporárias como garantia de dump sem tokens: email_queue inclui recuperação de senha, ver ACH-013. O teste [BackupTest L17–26](../../tests/Unit/BackupTest.php#L17-L26) examina texto de código, não restaura ZIP. O driver mysqli da dependência pinada pula tabelas ignore antes de emitir DDL, não só dados; migrations permanece no dump (ACH-039). Não há snapshot transacional explícito no caminho lido (ACH-040). Ver [ensaios de recuperação](TESTES_OPERACAO_RECUPERACAO.md): verificar dump sintético e restauração, arquivo privado, coerência de migrations, backup de storage e plano de recuperação separado.
 
 ## Fila de e-mail

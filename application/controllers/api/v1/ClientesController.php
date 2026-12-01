@@ -144,6 +144,14 @@ class ClientesController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
+        if (! $this->clientes_model->getById($id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Cliente não encontrado.',
+            ], REST_Controller::HTTP_NOT_FOUND);
+            return;
+        }
+
         $data = [
             'nomeCliente' => $this->put('nomeCliente', true),
             'contato' => $this->put('contato', true),
@@ -166,10 +174,19 @@ class ClientesController extends REST_Controller
         }
 
         if ($this->clientes_model->edit('clientes', $data, 'idClientes', $id) == true) {
+            $cliente = $this->clientes_model->getById($id);
+            if (! $cliente) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Cliente não encontrado.',
+                ], REST_Controller::HTTP_NOT_FOUND);
+                return;
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Cliente editado com sucesso!',
-                'result' => apiSemSenha($this->clientes_model->getById($id)),
+                'result' => apiSemSenha($cliente),
             ], REST_Controller::HTTP_OK);
         }
 

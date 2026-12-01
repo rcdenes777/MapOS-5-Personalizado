@@ -53,6 +53,93 @@ final class OsListagemTest extends MaposTestCase
         return array_map('intval', array_column($linhas, 'idOs'));
     }
 
+    /** Retratos e correções são opcionais e não dependem da extensão habilitada. */
+    private function tabelasDeSelo(bool $correcoes = true): void
+    {
+        $this->db->query('CREATE TABLE trifase_os_equipamentos (os_id INTEGER PRIMARY KEY, selo TEXT)');
+        if ($correcoes) {
+            $this->db->query('CREATE TABLE trifase_equipamento_correcoes (id INTEGER PRIMARY KEY, os_id INTEGER, depois TEXT)');
+        }
+        $this->db->data_cache = [];
+    }
+
+    public function testBuscaDeSeloToleraTabelasOpcionaisAusentes(): void
+    {
+        $model = $this->model();
+        $this->assertSame([], $model->listar(['pesquisa' => 'selo-inexistente'], 10, 0, null, true));
+        $this->assertSame(0, $model->contar(['pesquisa' => 'selo-inexistente'], null, true));
+        $this->assertSame(4, $model->contar([], null, true));
+    }
+
+    public function testBuscaRetratoSemTabelaDeCorrecoesMesmoComExtensaoDesligada(): void
+    {
+        $env = $_ENV;
+        try {
+            $_ENV['TRIFASE_EQUIPAMENTOS_ENABLED'] = 'false';
+            $model = $this->model();
+            $this->tabelasDeSelo(false);
+            $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (?, ?)', [1, '000123']);
+            $linhas = $model->listar(['pesquisa' => '000123'], 10, 0, null, true);
+            $this->assertSame([1], $this->ids($linhas));
+            $this->assertSame('000123', $linhas[0]->selo_garantia);
+            $this->assertSame(1, $model->contar(['pesquisa' => '000123'], null, true));
+            $this->assertSame([], $model->listar(['pesquisa' => '000123'], 10, 0));
+            $this->assertSame(0, $model->contar(['pesquisa' => '000123']));
+            $this->assertSame(4, $model->contar([]));
+            $this->assertSame([4, 1], $this->ids($model->listar(['pesquisa' => 'Notebook'], 10, 0)));
+        } finally {
+            $_ENV = $env;
+        }
+    }
+
+    public function testUltimaCorrecaoInclusiveVaziaSubstituiORetrato(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (1, ?), (2, ?)', ['original-um', 'original-dois']);
+        foreach ([[1, 1, 'antigo'], [2, 1, 'novo'], [3, 2, 'anterior'], [4, 2, '']] as $evento) {
+            $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (?, ?, ?)', [$evento[0], $evento[1], json_encode(['selo' => $evento[2]], JSON_THROW_ON_ERROR)]);
+        }
+        $this->assertSame([1], $this->ids($model->listar(['pesquisa' => 'novo'], 10, 0, null, true)));
+        foreach (['antigo', 'original-um', 'anterior', 'original-dois'] as $selo) {
+            $this->assertSame(0, $model->contar(['pesquisa' => $selo], null, true));
+        }
+        $porId = array_column($model->listar([], 10, 0, null, true), null, 'idOs');
+        $this->assertSame('novo', $porId[1]->selo_garantia);
+        $this->assertSame('', $porId[2]->selo_garantia);
+    }
+
+    public function testSeloRepetidoPaginacaoCaracteresLiteraisEFiltros(): void
+    {
+        $env = $_ENV;
+        try {
+            $_ENV['TRIFASE_UI_PILOTO_ENABLED'] = 'true';
+            $_ENV['TRIFASE_ENTREGAS_ENABLED'] = 'true';
+            $model = $this->model();
+            $this->tabelasDeSelo();
+            $this->db->query('CREATE TABLE trifase_entregas_estado (os_id INTEGER PRIMARY KEY, evento_id INTEGER)');
+            $this->db->query('CREATE TABLE trifase_entregas_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, entregue_em TEXT)');
+            $this->db->data_cache = [];
+            $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (1, ?), (3, ?), (4, ?)', ['REP%_!', 'REP%_!', 'outra']);
+            $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (1, 3, ?), (2, 3, ?)', [json_encode(['selo' => 'velho']), json_encode(['selo' => 'REP%_!'])]);
+            $filtro = ['pesquisa' => 'REP%_!'];
+            $visiveis = ['Aberto'];
+            $primeira = $model->listar($filtro, 1, 0, $visiveis, true);
+            $segunda = $model->listar($filtro, 1, 1, $visiveis, true);
+            $this->assertSame([3, 1], array_merge($this->ids($primeira), $this->ids($segunda)));
+            $this->assertSame(2, $model->contar($filtro, $visiveis, true));
+            $this->assertSame([], $model->listar(['pesquisa' => 'REPxx!'], 10, 0, null, true));
+            $this->assertSame([], $model->listar(['pesquisa' => "x' OR '1'='1"], 10, 0, null, true));
+            foreach ([['status' => 'Cancelado'], ['de' => '2026-11-01'], ['ate' => '2026-08-01'], ['fila' => 'orcamentos'], ['entrega' => 'entregue']] as $extra) {
+                $this->assertSame(0, $model->contar($filtro + $extra, $visiveis, true));
+                $this->assertSame([], $model->listar($filtro + $extra, 10, 0, $visiveis, true));
+            }
+            $this->assertContains(3, $this->ids($model->listar(['pesquisa' => '3'], 10, 0, $visiveis, true)));
+        } finally {
+            $_ENV = $env;
+        }
+    }
+
     public function testListaTodasComTotalEClienteEmOrdemDecrescente(): void
     {
         $model = $this->model();

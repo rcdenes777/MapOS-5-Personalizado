@@ -92,7 +92,7 @@ class ServicosController extends REST_Controller
             $this->response([
                 'status' => true,
                 'message' => 'Serviço adicionado com sucesso!',
-                'result' => $this->servicos_model->get('servicos', '*', "descricao = '{$data['descricao']}'", 1, 0, true),
+                'result' => $this->servicos_model->getById($this->servicos_model->db->insert_id()),
             ], REST_Controller::HTTP_CREATED);
         }
 

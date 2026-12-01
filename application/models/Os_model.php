@@ -111,7 +111,7 @@ class Os_model extends CI_Model
      * @param  array<string, string>  $filtros          pesquisa, status, de, ate (já validados)
      * @param  list<string>|null      $statusVisiveis   Restringe os status quando não há pesquisa nem status
      */
-    public function listar(array $filtros, int $limite, int $offset, ?array $statusVisiveis = null): array
+    public function listar(array $filtros, int $limite, int $offset, ?array $statusVisiveis = null, bool $seloGarantia = false): array
     {
         // Mesma regra de valorTotalOS(): serviço sem preço usa o do cadastro, e
         // sem quantidade conta 1.
@@ -132,7 +132,11 @@ class Os_model extends CI_Model
         if (trifaseEntregaConsultaDisponivel($this->db)) {
             $this->db->select('(SELECT e.entregue_em FROM trifase_entregas_estado s JOIN trifase_entregas_eventos e ON e.id = s.evento_id AND e.os_id = s.os_id WHERE s.os_id = os.idOs) AS entregue_em', false);
         }
-        $this->aplicarFiltros($filtros, $statusVisiveis);
+        $selo = $this->expressaoSeloGarantia($seloGarantia);
+        if ($selo !== null) {
+            $this->db->select($selo . ' AS selo_garantia', false);
+        }
+        $this->aplicarFiltros($filtros, $statusVisiveis, $selo);
 
         $linhas = $this->db
             ->order_by('os.idOs', 'desc')
@@ -149,11 +153,34 @@ class Os_model extends CI_Model
     }
 
     /** Total da listagem com os mesmos filtros de listar(). */
-    public function contar(array $filtros, ?array $statusVisiveis = null): int
+    public function contar(array $filtros, ?array $statusVisiveis = null, bool $seloGarantia = false): int
     {
-        $this->aplicarFiltros($filtros, $statusVisiveis);
+        $this->aplicarFiltros($filtros, $statusVisiveis, $this->expressaoSeloGarantia($seloGarantia));
 
         return (int) $this->db->count_all_results();
+    }
+
+    /** Uma linha por OS: retrato por chave primária e correção mais recente por id. */
+    private function expressaoSeloGarantia(bool $habilitado): ?string
+    {
+        if (! $habilitado || ! $this->db->table_exists('trifase_os_equipamentos')) {
+            return null;
+        }
+
+        $this->db->join('trifase_os_equipamentos selo_retrato', 'selo_retrato.os_id = os.idOs', 'left');
+        if (! $this->db->table_exists('trifase_equipamento_correcoes')) {
+            return '(selo_retrato.selo)';
+        }
+
+        $this->db->join('trifase_equipamento_correcoes selo_correcao', 'selo_correcao.id = (SELECT MAX(sc.id) FROM trifase_equipamento_correcoes sc WHERE sc.os_id = os.idOs)', 'left', false);
+        $extraido = "JSON_EXTRACT(selo_correcao.depois, '$.selo')";
+        $tipo = "JSON_TYPE(selo_correcao.depois, '$.selo')";
+        if ($this->db->dbdriver !== 'sqlite3') {
+            $tipo = "JSON_TYPE({$extraido})";
+            $extraido = "JSON_UNQUOTE({$extraido})";
+        }
+
+        return "(CASE WHEN {$tipo} IS NOT NULL THEN {$extraido} ELSE selo_retrato.selo END)";
     }
 
     /**
@@ -166,7 +193,7 @@ class Os_model extends CI_Model
      * Configurações (os_status_list), como na v4, mas agora no SQL: antes as
      * linhas eram escondidas na view e a paginação contava as escondidas.
      */
-    private function aplicarFiltros(array $filtros, ?array $statusVisiveis): void
+    private function aplicarFiltros(array $filtros, ?array $statusVisiveis, ?string $selo): void
     {
         $this->db->from('os');
         $this->db->join('clientes', 'clientes.idClientes = os.clientes_id', 'left');
@@ -178,6 +205,9 @@ class Os_model extends CI_Model
                 ->like('clientes.nomeCliente', $pesquisa)
                 ->or_like('clientes.documento', $pesquisa)
                 ->or_like('os.descricaoProduto', $pesquisa);
+            if ($selo !== null) {
+                $this->db->or_like($selo, $pesquisa);
+            }
             if (ctype_digit($pesquisa)) {
                 $this->db->or_where('os.idOs', (int) $pesquisa);
             }

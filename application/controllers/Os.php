@@ -66,7 +66,7 @@ class Os extends MY_Controller
         }
         $offset = (int) $this->uri->segment(3);
         $statusVisiveis = osStatusVisiveis($this->data['configuration']['os_status_list'] ?? null);
-        $total = $this->os_model->contar($filtros, $statusVisiveis);
+        $total = $this->os_model->contar($filtros, $statusVisiveis, true);
 
         $this->data['listaEntregaHabilitada'] = trifaseEntregaConsultaDisponivel($this->db);
         $this->data['listaFilas'] = Trifase_os_fila::opcoes($this->db);
@@ -74,7 +74,7 @@ class Os extends MY_Controller
         $this->data['total'] = $total;
         $this->data['status_ocultos'] = ! isset($filtros['pesquisa']) && ! isset($filtros['status']) && ! isset($filtros['fila']) && ! isset($filtros['entrega']) && $statusVisiveis !== null
             && array_diff(array_keys(OS_STATUS_VARIANTES), $statusVisiveis) !== [];
-        $this->data['results'] = $this->os_model->listar($filtros, (int) $this->data['configuration']['per_page'], $offset, $statusVisiveis);
+        $this->data['results'] = $this->os_model->listar($filtros, (int) $this->data['configuration']['per_page'], $offset, $statusVisiveis, true);
         $this->data['paginacao'] = $this->paginacao(site_url('os/gerenciar'), $total, $offset, null, $filtros);
         $this->data['pode'] = [
             'adicionar' => $this->permite('aOs'),

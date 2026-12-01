@@ -6,7 +6,7 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050 e ACH-046 estão detalhadas abaixo; os outros 49 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046 e ACH-047 estão detalhadas abaixo; sete linhas qualificadas (uma parcial) e 48 linhas ABERTO puras; os outros 48 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | ABERTO |
 | REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | ABERTO |
 | REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
-| REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO |
+| REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO — parcial: fatia serviço do PUT com candidato isolado publicado; cliente e produto abertos; integração pendente |
 | REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | ABERTO |
 
 ## 2. Pacotes e dependências

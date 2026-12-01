@@ -6,7 +6,7 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. A exceção posterior ACH-021 está detalhada abaixo; os outros 54 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021 e ACH-036 estão detalhadas abaixo; os outros 53 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. A exc
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | ABERTO |
 | REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | ABERTO |
-| REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO |
+| REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO |
 | REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | ABERTO |
 
@@ -94,7 +94,7 @@ Cada mudança de estado deve registrar ID, SHA antes/depois, fixture e oráculo,
 
 Extrair invariantes e contratos do MapOS 5, incluindo falhas evitadas; toda mudança deliberada de regra deve ter decisão explícita. Não aguardar correção de cada bug legado para projetar um contrato já compreendido; não tratar comportamento defeituoso como requisito. Priorizar comandos de negócio compartilhados, autorização por recurso, integridade de dinheiro/estoque, versões e evidência auditável, backup testado.
 
-Nenhum comando de correção executado na publicação documental original. Posteriormente, ACH-021 foi reproduzido no controller com stubs e recebeu candidato em branch isolada; continua aberto para integração e implantação, conforme [registro](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira) e [validação](VALIDACAO_PENDENTE.md#atualização-focal--ach-021). A fila documental permanece aberta.
+Nenhum comando de correção executado na publicação documental original. Posteriormente, ACH-021 foi reproduzido no controller com stubs e recebeu candidato em branch isolada; continua aberto para integração e implantação, conforme [registro](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira) e [validação](VALIDACAO_PENDENTE.md#atualização-focal--ach-021). ACH-036 também foi reproduzido com fronteira HTTP stubada e recebeu candidato em branch isolada; segue aberto para integração ao baseline e implantação, conforme [registro](ACHADOS_REVISAO.md#ach-036--cadastro-de-serviço-busca-o-registro-de-resposta-por-expressão-textual-em-vez-do-id-inserido) e [validação](VALIDACAO_PENDENTE.md#atualização-focal--ach-036). A fila documental permanece aberta.
 
 ### Refinamento REC-03 — SEM-REV S02A
 

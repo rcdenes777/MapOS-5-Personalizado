@@ -7,7 +7,7 @@
 - **V-SRC**: conteúdo observado em fonte primária do SHA; não prova execução.
 - **INV**: caminho/nome/assinatura localizada; sem validação semântica.
 - **V-SCHEMA**: referência física efetiva DOC-DB-01; checksums e metadados conferidos pelo GPT.
-- **V-LAB**: evidência reproduzível em laboratório do mesmo SHA. Na auditoria estática original ainda não produzida; a reprodução posterior e limitada de ACH-021 é descrita abaixo, sem ampliar a classificação dos demais achados.
+- **V-LAB**: evidência reproduzível em laboratório do mesmo SHA. Na auditoria estática original ainda não produzida; as reproduções posteriores e limitadas de ACH-021 e ACH-036 são descritas abaixo, sem ampliar a classificação dos demais achados.
 - **V-PROD**: evidência operacional autorizada do ambiente real; não inferir pela branch.
 - **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
 - **DIVERGÊNCIA**: contradição entre fontes ou comportamento; registrar ambos e pedir decisão antes de alterar software.
@@ -84,7 +84,7 @@ SEM-REV S07 (checkpoint histórico, anterior à reprodução focal de ACH-021 ab
 
 ## Atualização focal — ACH-021
 
-A reprodução posterior no baseline `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b` é restrita ao controller com stubs, sem HTTP ou banco, em seis casos nos dois caminhos; detalhes e referências H87/H91/H94 em [ACH-021](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira). O candidato `2d5e02f1a2020a04c86d0c286f91993eaaa68094` está publicado somente na branch isolada `fix/ach-021-xlsx-financeiro`; integração ao baseline e implantação continuam pendentes. Não há prova E2E HTTP/MySQL ou de produção, nem validação dos outros 54 achados.
+A reprodução posterior no baseline `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b` é restrita ao controller com stubs, sem HTTP ou banco, em seis casos nos dois caminhos; detalhes e referências H87/H91/H94 em [ACH-021](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira). O candidato `2d5e02f1a2020a04c86d0c286f91993eaaa68094` está publicado somente na branch isolada `fix/ach-021-xlsx-financeiro`; integração ao baseline e implantação continuam pendentes. Não há prova E2E HTTP/MySQL ou de produção, nem validação global dos demais achados.
 
 A suíte determinística `tests/Unit`, conforme `messages/HGT019-H92.json` no commit do canal `2fb6c0b71f22404b0a7c8351d1a32e8e2c613ecf`, registrou original 2183 testes/11393 asserções e candidato 2189/11453, ambos exit 0 e um skip cada. São resultados relatados nessa evidência, não uma nova execução nesta atualização.
 
@@ -92,3 +92,14 @@ A suíte determinística `tests/Unit`, conforme `messages/HGT019-H92.json` no co
 - A fixture nula expõe deprecação de `htmlspecialchars(null)` na biblioteca XLSXWriter travada: deprecações da suíte passam de 1 no original a 2 no candidato; não atribuída às quatro linhas de produto.
 - Fragilidade pré-existente de ordem aleatória em `OsFormulario`/`OsTela`/`ApiOsSeguranca`, sensível à permutação: não se pode afirmar segurança para qualquer ordem. H92 registra seed 1 aprovada e falhas com seed 12345 também no original.
 - Higiene dos stubs: o teste grava `$GLOBALS` sem `tearDown`; nenhuma colisão foi observada no recorte verificado, o que não elimina a dívida latente. H94 registra as três ressalvas.
+
+## Atualização focal — ACH-036
+
+A reprodução posterior no baseline `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b` usou controller POST real, model real, Query Builder do CodeIgniter e SQLite em memória, com fronteira HTTP/framework stubada; resultados e referências H98/H99/H100/H101 em [ACH-036](ACHADOS_REVISAO.md#ach-036--cadastro-de-serviço-busca-o-registro-de-resposta-por-expressão-textual-em-vez-do-id-inserido). O candidato `7d3f580d421741018fcf9e075997f370c148a452` foi publicado apenas na branch isolada `fix/ach-036-api-servico-id` e aceito somente para integração isolada em desenvolvimento. Integração ao baseline, HTTP/MySQL E2E e implantação continuam pendentes; não há prova em produção nem validação global.
+
+Conforme H100/H101, o teste de regressão no original teve quatro falhas previstas em 5 testes/41 asserções (exit 1); no candidato, 5/44 (exit 0). A suíte completa determinística registrou original 2183 testes/11393 asserções e candidato 2188/11437, ambos exit 0 e um skip cada; o filtro de API registrou 182/756 versus 187/800, ambos exit 0. São resultados relatados nas evidências, não nova execução nesta atualização.
+
+**Ressalvas de QA, separadas do defeito de produto e sem novo ACH:**
+- Três deprecações adicionais de propriedades dinâmicas do driver SQLite (`compress`, `stricton`, `failover`) são expostas pelo teste e também ocorrem no original com o teste; não atribuídas à linha de produto.
+- `PaginacaoTest` isolado falha por ausência de `base_url()` nos dois lados, dependendo de outro arquivo carregar o helper.
+- A suíte apresenta fragilidade pré-existente à ordem reversa nos dois lados; não há garantia para qualquer ordem.

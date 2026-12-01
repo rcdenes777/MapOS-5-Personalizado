@@ -231,7 +231,12 @@ class UsuariosController extends REST_Controller
             ], $status);
         }
 
-        $this->usuarios_model->delete('usuarios', 'idUsuarios', $id);
+        if (! $this->usuarios_model->delete('usuarios', 'idUsuarios', $id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Não foi possível excluir o Usuário.',
+            ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+        }
 
         $this->log_app('Removeu um usuário. ID: ' . $id);
 

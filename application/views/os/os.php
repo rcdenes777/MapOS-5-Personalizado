@@ -42,6 +42,7 @@ $colunas = [
         : 'Cliente removido'],
     // A descrição pode ter HTML (vinha do editor); aqui só um resumo em texto.
     ['label' => 'Equipamento', 'hide_until' => 'lg', 'class' => 'max-w-64', 'render' => fn ($o) => osTextoCurto($o->descricaoProduto, 60)],
+    ...(! $contextoFinanceiro ? [['label' => 'Selo de garantia', 'class' => 'min-w-40 [overflow-wrap:anywhere]', 'render' => fn ($o) => ($o->selo_garantia ?? '') === '' ? '—' : (string) $o->selo_garantia]] : []),
     ['key' => 'responsavel', 'label' => 'Responsável', 'nowrap' => true, 'hide_until' => '2xl'],
     ['label' => 'Entrada', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'xl', 'render' => fn ($o) => dataBr($o->dataInicial)],
     ['label' => 'Previsão', 'align' => 'right', 'nowrap' => true, 'hide_until' => 'xl', 'render' => fn ($o) => dataBr($o->dataFinal)],
@@ -225,7 +226,7 @@ $resumo = ($total === 1 ? '1 ordem de serviço' : number_format($total, 0, ',', 
             'label' => 'Buscar',
             'type' => 'search',
             'value' => $filtros['pesquisa'] ?? null,
-            'placeholder' => 'Nº, cliente, documento ou equipamento',
+            'placeholder' => $contextoFinanceiro ? 'Nº, cliente, documento ou equipamento' : 'Nº, cliente, documento, equipamento ou selo',
             'attrs' => ['maxlength' => 100],
         ]) ?>
         <?php if (($contextoFinanceiro ?? false) && $filtrarFinanceiro) { ?>

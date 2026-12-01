@@ -172,7 +172,7 @@ class Os_model extends CI_Model
             return '(selo_retrato.selo)';
         }
 
-        $this->db->join('trifase_equipamento_correcoes selo_correcao', 'selo_correcao.id = (SELECT MAX(sc.id) FROM trifase_equipamento_correcoes sc WHERE sc.os_id = os.idOs)', 'left', false);
+        $this->db->join('trifase_equipamento_correcoes selo_correcao', 'selo_correcao.os_id = selo_retrato.os_id AND selo_correcao.id = (SELECT MAX(sc.id) FROM trifase_equipamento_correcoes sc WHERE sc.os_id = selo_retrato.os_id)', 'left', false);
         $extraido = "JSON_EXTRACT(selo_correcao.depois, '$.selo')";
         $tipo = "JSON_TYPE(selo_correcao.depois, '$.selo')";
         if ($this->db->dbdriver !== 'sqlite3') {

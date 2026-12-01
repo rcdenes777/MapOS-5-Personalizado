@@ -109,6 +109,29 @@ final class OsListagemTest extends MaposTestCase
         $this->assertSame('', $porId[2]->selo_garantia);
     }
 
+    public function testCorrecaoOrfaNaoApareceNemEntraNaBusca(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (1, 1, ?)', [json_encode(['selo' => 'orfao'])]);
+        $this->assertSame([], $model->listar(['pesquisa' => 'orfao'], 10, 0, null, true));
+        $this->assertSame(0, $model->contar(['pesquisa' => 'orfao'], null, true));
+        $porId = array_column($model->listar([], 10, 0, null, true), null, 'idOs');
+        $this->assertNull($porId[1]->selo_garantia);
+    }
+
+    public function testUltimaCorrecaoSemChaveSeloUsaRetrato(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (1, ?)', ['retrato']);
+        $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (1, 1, ?), (2, 1, ?)', [json_encode(['selo' => 'antigo']), json_encode(['marca' => 'outra'])]);
+        $linhas = $model->listar(['pesquisa' => 'retrato'], 10, 0, null, true);
+        $this->assertSame([1], $this->ids($linhas));
+        $this->assertSame('retrato', $linhas[0]->selo_garantia);
+        $this->assertSame(1, $model->contar(['pesquisa' => 'retrato'], null, true));
+    }
+
     public function testSeloRepetidoPaginacaoCaracteresLiteraisEFiltros(): void
     {
         $env = $_ENV;

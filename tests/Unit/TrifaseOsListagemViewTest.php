@@ -248,6 +248,32 @@ final class TrifaseOsListagemViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('Entrega do equipamento', $financeiro);
     }
 
+    public function testSeloOperacionalPreservaValoresEscapaEExibeAusentes(): void
+    {
+        $opcoes = ['contextoFinanceiro' => false];
+        foreach ([['000123', '000123'], ['0', '0'], ['', '—'], [null, '—'], ['<b>x</b>', '<b>x</b>']] as [$valor, $esperado]) {
+            $html = $this->renderizar([], ['selo_garantia' => $valor], $opcoes);
+            $this->assertSame([$esperado], $this->celulas($html, 'Selo de garantia'));
+            $this->assertStringContainsString('>Selo de garantia</th>', $html);
+            $this->assertStringContainsString('Nº, cliente, documento, equipamento ou selo', $html);
+            if ($valor === '<b>x</b>') {
+                $this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $html);
+                $this->assertStringNotContainsString('<b>x</b>', $html);
+            }
+        }
+        $html = $this->renderizar([], [], $opcoes);
+        $this->assertSame(['—'], $this->celulas($html, 'Selo de garantia'));
+    }
+
+    public function testFinanceiroNaoExibeSeloNemAlteraPlaceholder(): void
+    {
+        $html = $this->renderizar([], ['selo_garantia' => 'segredo'], ['contextoFinanceiro' => true]);
+        $this->assertSame([], $this->celulas($html, 'Selo de garantia'));
+        $this->assertStringNotContainsString('Selo de garantia', $html);
+        $this->assertStringNotContainsString('segredo', $html);
+        $this->assertStringContainsString('Nº, cliente, documento ou equipamento', $html);
+    }
+
     private function renderizar(array $resumos, array $os = [], array $opcoes = []): string
     {
         $dados = array_replace([

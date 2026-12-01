@@ -547,6 +547,13 @@ class OsController extends REST_Controller
             }
         }
 
+        $osStockRefund = $this->os_model->getById($id);
+        if ($osStockRefund !== null && (int) $osStockRefund->faturado === 1
+            && $this->os_model->faturaBaixada((int) $id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null)) {
+            $this->response(['status' => false, 'message' => 'A fatura desta OS já tem pagamento baixado: estorne o recebimento antes de excluir a OS.'], 409);
+            return;
+        }
+
         if (isset($os->idCobranca) != null) {
             if ($os->status == 'canceled') {
                 $this->os_model->delete('cobrancas', 'os_id', $id);

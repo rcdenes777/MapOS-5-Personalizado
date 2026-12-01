@@ -128,6 +128,13 @@ class ServicosController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
+        if (! $this->servicos_model->getById($id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Serviço não encontrado.',
+            ], REST_Controller::HTTP_NOT_FOUND);
+        }
+
         $preco = $this->put('preco', true);
         $preco = str_replace(',', '', $preco);
 
@@ -138,10 +145,18 @@ class ServicosController extends REST_Controller
         ];
 
         if ($this->servicos_model->edit('servicos', $data, 'idServicos', $id)) {
+            $servico = $this->servicos_model->getById($id);
+            if (! $servico) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Serviço não encontrado.',
+                ], REST_Controller::HTTP_NOT_FOUND);
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Serviço editado com sucesso!',
-                'result' => $this->servicos_model->getById($id),
+                'result' => $servico,
             ], REST_Controller::HTTP_OK);
         }
 

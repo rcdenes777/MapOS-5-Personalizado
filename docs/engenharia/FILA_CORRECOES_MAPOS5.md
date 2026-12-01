@@ -6,7 +6,7 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum PASS, correção, merge ou deploy alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. A exceção posterior ACH-021 está detalhada abaixo; os outros 54 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ Estado inicial de cada linha: **V-SRC / ABERTO / reprodução pendente**. Nenhum
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
 | REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | ABERTO |
-| REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO |
+| REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | ABERTO |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
@@ -94,7 +94,7 @@ Cada mudança de estado deve registrar ID, SHA antes/depois, fixture e oráculo,
 
 Extrair invariantes e contratos do MapOS 5, incluindo falhas evitadas; toda mudança deliberada de regra deve ter decisão explícita. Não aguardar correção de cada bug legado para projetar um contrato já compreendido; não tratar comportamento defeituoso como requisito. Priorizar comandos de negócio compartilhados, autorização por recurso, integridade de dinheiro/estoque, versões e evidência auditável, backup testado.
 
-Nenhum comando de correção executado nesta publicação. [Fila documental](VALIDACAO_PENDENTE.md) permanece aberta.
+Nenhum comando de correção executado na publicação documental original. Posteriormente, ACH-021 foi reproduzido no controller com stubs e recebeu candidato em branch isolada; continua aberto para integração e implantação, conforme [registro](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira) e [validação](VALIDACAO_PENDENTE.md#atualização-focal--ach-021). A fila documental permanece aberta.
 
 ### Refinamento REC-03 — SEM-REV S02A
 

@@ -7,7 +7,7 @@
 - **V-SRC**: conteúdo observado em fonte primária do SHA; não prova execução.
 - **INV**: caminho/nome/assinatura localizada; sem validação semântica.
 - **V-SCHEMA**: referência física efetiva DOC-DB-01; checksums e metadados conferidos pelo GPT.
-- **V-LAB**: evidência reproduzível em laboratório do mesmo SHA (ainda não produzida nesta auditoria).
+- **V-LAB**: evidência reproduzível em laboratório do mesmo SHA. Na auditoria estática original ainda não produzida; a reprodução posterior e limitada de ACH-021 é descrita abaixo, sem ampliar a classificação dos demais achados.
 - **V-PROD**: evidência operacional autorizada do ambiente real; não inferir pela branch.
 - **PENDENTE**: falta leitura, decisão, ambiente ou prova. Não transformar hipótese em fato.
 - **DIVERGÊNCIA**: contradição entre fontes ou comportamento; registrar ambos e pedir decisão antes de alterar software.
@@ -80,4 +80,15 @@ SEM-REV S06B: oito originais adicionais, 59/62, três pendentes. Confronto integ
 
 SEM-REV S06C: dicionário semântico integral, 60/62, dois pendentes. 514 pares tabela/campo únicos e existentes; 503 observados, residual 71 confirmado, 49 completas/10 parciais/4 não consolidadas. Corrigidos título, distinções e status de investigação. Nenhuma promoção por inferência.
 
-SEM-REV S07: **62/62 originais (100%)**, zero restantes nesta revisão estática; registro ACH e ADV relidos integralmente, correspondência de manifesto/55 IDs/prioridades/67 famílias conferida. Não confundir com critérios de conclusão geral: 55 achados ABERTOS, 71 campos residuais e REV-01–07/ensaios HTTP, MySQL, recuperação, navegador e políticas continuam pendentes. Sem autorização de execução, patch ou despacho.
+SEM-REV S07 (checkpoint histórico, anterior à reprodução focal de ACH-021 abaixo): **62/62 originais (100%)**, zero restantes nesta revisão estática; registro ACH e ADV relidos integralmente, correspondência de manifesto/55 IDs/prioridades/67 famílias conferida. Não confundir com critérios de conclusão geral: 55 achados ABERTOS, 71 campos residuais e REV-01–07/ensaios HTTP, MySQL, recuperação, navegador e políticas continuam pendentes. Sem autorização de execução, patch ou despacho.
+
+## Atualização focal — ACH-021
+
+A reprodução posterior no baseline `d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b` é restrita ao controller com stubs, sem HTTP ou banco, em seis casos nos dois caminhos; detalhes e referências H87/H91/H94 em [ACH-021](ACHADOS_REVISAO.md#ach-021--ordem-de-tipo-desconto-e-valor-com-desc-invertida-na-exportação-financeira). O candidato `2d5e02f1a2020a04c86d0c286f91993eaaa68094` está publicado somente na branch isolada `fix/ach-021-xlsx-financeiro`; integração ao baseline e implantação continuam pendentes. Não há prova E2E HTTP/MySQL ou de produção, nem validação dos outros 54 achados.
+
+A suíte determinística `tests/Unit`, conforme `messages/HGT019-H92.json` no commit do canal `2fb6c0b71f22404b0a7c8351d1a32e8e2c613ecf`, registrou original 2183 testes/11393 asserções e candidato 2189/11453, ambos exit 0 e um skip cada. São resultados relatados nessa evidência, não uma nova execução nesta atualização.
+
+**Ressalvas de QA, separadas do defeito de produto e sem novo ACH:**
+- A fixture nula expõe deprecação de `htmlspecialchars(null)` na biblioteca XLSXWriter travada: deprecações da suíte passam de 1 no original a 2 no candidato; não atribuída às quatro linhas de produto.
+- Fragilidade pré-existente de ordem aleatória em `OsFormulario`/`OsTela`/`ApiOsSeguranca`, sensível à permutação: não se pode afirmar segurança para qualquer ordem. H92 registra seed 1 aprovada e falhas com seed 12345 também no original.
+- Higiene dos stubs: o teste grava `$GLOBALS` sem `tearDown`; nenhuma colisão foi observada no recorte verificado, o que não elimina a dívida latente. H94 registra as três ressalvas.

@@ -250,6 +250,19 @@ class Os_model extends CI_Model
         return $this->db->get()->row();
     }
 
+    public function cobrancasNaoCanceladas($idOs): array
+    {
+        $rows = $this->db->select('status')->from('cobrancas')->where('os_id', $idOs)->get()->result();
+        $statuses = [];
+        foreach ($rows as $row) {
+            if ($row->status !== 'canceled' && !in_array($row->status, $statuses, true)) {
+                $statuses[] = $row->status;
+            }
+        }
+
+        return $statuses;
+    }
+
     public function getByIdCobrancas($id)
     {
         $this->db->select('os.*, clientes.*, clientes.celular as celular_cliente, garantias.refGarantia, garantias.textoGarantia, usuarios.telefone as telefone_usuario, usuarios.email as email_usuario, usuarios.nome,cobrancas.os_id,cobrancas.idCobranca,cobrancas.status');

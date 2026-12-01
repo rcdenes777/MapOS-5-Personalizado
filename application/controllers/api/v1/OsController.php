@@ -547,6 +547,14 @@ class OsController extends REST_Controller
             }
         }
 
+        if ($this->os_model->cobrancasNaoCanceladas($id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+            return;
+        }
+
         if (isset($os->idCobranca) != null) {
             if ($os->status == 'canceled') {
                 $this->os_model->delete('cobrancas', 'os_id', $id);

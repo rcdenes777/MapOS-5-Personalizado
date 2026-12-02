@@ -177,7 +177,9 @@ class Os_model extends CI_Model
         $tipo = "JSON_TYPE(selo_correcao.depois, '$.selo')";
         if ($this->db->dbdriver !== 'sqlite3') {
             $tipo = "JSON_TYPE({$extraido})";
-            $extraido = "JSON_UNQUOTE({$extraido})";
+            // JSON null em MySQL vira o texto "null" com JSON_UNQUOTE; o
+            // detalhe da OS, como SQLite, preserva esse valor como null.
+            $extraido = "(CASE WHEN {$tipo} = 'NULL' THEN NULL ELSE JSON_UNQUOTE({$extraido}) END)";
         }
 
         return "(CASE WHEN {$tipo} IS NOT NULL THEN {$extraido} ELSE selo_retrato.selo END)";

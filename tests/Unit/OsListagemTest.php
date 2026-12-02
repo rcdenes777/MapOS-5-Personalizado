@@ -53,6 +53,18 @@ final class OsListagemTest extends MaposTestCase
         return array_map('intval', array_column($linhas, 'idOs'));
     }
 
+    public function testCorrecaoComSeloNuloNaoRetornaTextoNullNemSeloDoRetrato(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (1, ?)', ['retrato']);
+        $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (1, 1, ?)', [json_encode(['selo' => null], JSON_THROW_ON_ERROR)]);
+        $porId = array_column($model->listar([], 10, 0, null, true), null, 'idOs');
+        $this->assertNull($porId[1]->selo_garantia);
+        $this->assertSame(0, $model->contar(['pesquisa' => 'retrato'], null, true));
+        $this->assertSame(0, $model->contar(['pesquisa' => 'null'], null, true));
+    }
+
     /** Retratos e correções são opcionais e não dependem da extensão habilitada. */
     private function tabelasDeSelo(bool $correcoes = true): void
     {

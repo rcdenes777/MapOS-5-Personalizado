@@ -253,8 +253,8 @@ final class TrifaseOsListagemViewTest extends \PHPUnit\Framework\TestCase
         $opcoes = ['contextoFinanceiro' => false];
         foreach ([['000123', '000123'], ['0', '0'], ['', '—'], [null, '—'], ['<b>x</b>', '<b>x</b>']] as [$valor, $esperado]) {
             $html = $this->renderizar([], ['selo_garantia' => $valor], $opcoes);
-            $this->assertSame([$esperado], $this->celulas($html, 'Selo de garantia'));
-            $this->assertStringContainsString('>Selo de garantia</th>', $html);
+            $this->assertSame([$esperado], $this->celulas($html, 'Num. Garantia'));
+            $this->assertStringContainsString('>Num. Garantia</th>', $html);
             $this->assertStringContainsString('Nº, cliente, documento, equipamento ou selo', $html);
             if ($valor === '<b>x</b>') {
                 $this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $html);
@@ -262,16 +262,16 @@ final class TrifaseOsListagemViewTest extends \PHPUnit\Framework\TestCase
             }
         }
         $html = $this->renderizar([], [], $opcoes);
-        $this->assertSame(['—'], $this->celulas($html, 'Selo de garantia'));
+        $this->assertSame(['—'], $this->celulas($html, 'Num. Garantia'));
     }
 
-    public function testFinanceiroNaoExibeSeloNemAlteraPlaceholder(): void
+    public function testFinanceiroExibeSeloPreservandoZerosEAusencias(): void
     {
-        $html = $this->renderizar([], ['selo_garantia' => 'segredo'], ['contextoFinanceiro' => true]);
-        $this->assertSame([], $this->celulas($html, 'Selo de garantia'));
-        $this->assertStringNotContainsString('Selo de garantia', $html);
-        $this->assertStringNotContainsString('segredo', $html);
-        $this->assertStringContainsString('Nº, cliente, documento ou equipamento', $html);
+        foreach ([['0041', '0041'], ['0', '0'], ['', '—'], [null, '—']] as [$valor, $esperado]) {
+            $html = $this->renderizar([], ['selo_garantia' => $valor], ['contextoFinanceiro' => true]);
+            $this->assertSame([$esperado], $this->celulas($html, 'Num. Garantia'));
+            $this->assertStringContainsString('Nº, cliente, documento, equipamento ou selo', $html);
+        }
     }
 
     private function renderizar(array $resumos, array $os = [], array $opcoes = []): string

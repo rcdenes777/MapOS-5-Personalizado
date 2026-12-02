@@ -135,8 +135,8 @@ class Financeiro extends MY_Controller
         $this->load->model('Trifase_financeiro_model', 'financeiro_os');
         $filtros = $this->filtrosDasOrdens();
         $offset = (int) $this->uri->segment(3);
-        $total = $this->os_model->contar($filtros);
-        $linhas = $this->os_model->listar($filtros, (int) $this->data['configuration']['per_page'], $offset);
+        $total = $this->os_model->contar($filtros, null, true);
+        $linhas = $this->os_model->listar($filtros, (int) $this->data['configuration']['per_page'], $offset, null, true);
         $resumos = trifaseFinanceiroProjecaoDisponivel($this->db)
             ? $this->financeiro_os->resumos(array_map(static fn ($o) => (int) $o->idOs, $linhas))
             : [];

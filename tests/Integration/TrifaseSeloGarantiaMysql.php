@@ -60,6 +60,9 @@ try {
     foreach ($cases as $id => [$snapshot, $correction, $expected]) {
         $db->insert('os', ['idOs' => $id, 'dataInicial' => '2026-11-01', 'dataFinal' => '2026-11-15', 'descricaoProduto' => 'Sintetico G220', 'status' => 'Finalizado', 'clientes_id' => 9001, 'usuarios_id' => 1, 'faturado' => 0]);
         $db->insert('trifase_os_equipamentos', ['os_id' => $id, 'equipamento_id' => 9001, 'tipo' => 'outro', 'marca' => 'Ficticia', 'modelo' => 'G220', 'selo' => $snapshot, 'serie' => '', 'imei' => '', 'itens_recebidos' => '', 'estado_entrada' => '', 'usuario_id' => 1, 'vinculado_em' => '2026-11-01 10:00:00', 'operacao' => 'g220-snapshot-' . $id, 'payload_hash' => hash('sha256', 'g220-snapshot-' . $id)]);
+        if ($id === 962205) {
+            $db->insert('trifase_equipamento_correcoes', ['os_id' => $id, 'usuario_id' => 1, 'antes' => '{}', 'depois' => '{"selo":"G220-ANTIGO"}', 'motivo' => 'teste sintetico', 'criado_em' => '2026-11-01 11:00:00', 'operacao' => 'g220-older', 'payload_hash' => hash('sha256', 'g220-older')]);
+        }
         $db->insert('trifase_equipamento_correcoes', ['os_id' => $id, 'usuario_id' => 1, 'antes' => '{}', 'depois' => json_encode($correction, JSON_THROW_ON_ERROR), 'motivo' => 'teste sintetico', 'criado_em' => '2026-11-02 10:00:00', 'operacao' => 'g220-correction-' . $id, 'payload_hash' => hash('sha256', 'g220-correction-' . $id)]);
     }
     $rows = $os->listar([], 1000, 0, null, true);
@@ -72,7 +75,7 @@ try {
     foreach ([
         'SYN-G220-SNAPSHOT-NULL' => [], 'SYN-G220-FALLBACK' => [962203],
         'SYN-G220-LITERAL%_!' => [962206], '0041' => [962205], 'null' => [962202],
-        "SYN-G220-' OR 1=1 --" => [],
+        'G220-ANTIGO' => [], "SYN-G220-' OR 1=1 --" => [],
     ] as $term => $expectedIds) {
         $matched = $os->listar(['pesquisa' => $term], 1000, 0, null, true);
         $mine = array_values(array_intersect(idsG220($matched), array_keys($cases)));
@@ -80,7 +83,9 @@ try {
         expectG220($mine === $expectedIds, 'escaped search ' . $term);
         expectG220($os->contar(['pesquisa' => $term], null, true) === count($matched), 'count matches list ' . $term);
     }
-    expectG220(count($rows) === $os->contar([], null, true), 'one list row per OS and matching count');
+    $rowIds = idsG220($rows);
+    expectG220(count($rowIds) === count(array_unique($rowIds)), 'one list row per OS');
+    expectG220(count($rows) === $os->contar([], null, true), 'unfiltered count matches list');
     // Diagnostic only: malformed historical LONGTEXT has no approved fallback.
     // Report the failures rather than converting unknown data into an empty seal.
     $db->insert('trifase_equipamento_correcoes', ['os_id' => 962205, 'usuario_id' => 1, 'antes' => '{}', 'depois' => '{malformed', 'motivo' => 'diagnostico sintetico', 'criado_em' => '2026-11-03 10:00:00', 'operacao' => 'g220-malformed', 'payload_hash' => hash('sha256', 'g220-malformed')]);

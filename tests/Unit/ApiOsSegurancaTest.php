@@ -792,33 +792,54 @@ final class ApiOsSegurancaTest extends MaposTestCase
     }
 
 
-    public function testServicoPostRespondePelaPropriaLinhaMesmoComOutraInclusaoVisivel(): void
+    public function testServicoPostIdentificaPropriaLinhaComLinhaAlheiaJaPersistida(): void
     {
         $this->harnessServico();
-        $this->controller->Api_model = $this->apiComInclusaoAlheia('servicos_os');
+        $this->descontoGlobalDaOs(1, 135);
+        $this->triggerInclusaoAlheia('servicos_os', 'NEW.os_id = 1');
 
-        $resposta = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '2']);
+        try {
+            $resposta = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '2']);
+        } finally {
+            $this->db->query('DROP TRIGGER IF EXISTS inclusao_alheia');
+        }
 
         $this->assertSame(201, $resposta['code']);
         $this->assertTrue($resposta['data']['status']);
         $propria = $this->db->where('os_id', 1)->order_by('idServicos_os', 'DESC')->get('servicos_os')->row();
+        $alheia = $this->db->where('os_id', 2)->order_by('idServicos_os', 'DESC')->get('servicos_os')->row();
+
+        // A linha concorrente existe antes da leitura nos dois caminhos.
+        $this->assertNotNull($alheia);
+        $this->assertGreaterThan((int) $propria->idServicos_os, (int) $alheia->idServicos_os);
         $this->assertEquals($propria->idServicos_os, $resposta['data']['result']['idServicos_os']);
+        $this->assertNotEquals($alheia->idServicos_os, $resposta['data']['result']['idServicos_os']);
         $this->assertEquals(100, $resposta['data']['result']['subTotal']);
         $this->assertSame('Troca', $resposta['data']['result']['servico']['nome']);
+        $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
     }
 
-    public function testAnotacaoPostRespondePelaPropriaLinhaMesmoComOutraInclusaoVisivel(): void
+    public function testAnotacaoPostIdentificaPropriaLinhaComLinhaAlheiaJaPersistida(): void
     {
         $this->harnessServico();
-        $this->controller->Api_model = $this->apiComInclusaoAlheia('anotacoes_os');
+        $this->descontoGlobalDaOs(1, 135);
+        $this->triggerInclusaoAlheia('anotacoes_os', 'NEW.os_id = 1');
 
-        $resposta = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota da OS 1']);
+        try {
+            $resposta = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota da OS 1']);
+        } finally {
+            $this->db->query('DROP TRIGGER IF EXISTS inclusao_alheia');
+        }
 
         $this->assertSame(201, $resposta['code']);
-        $this->assertTrue($resposta['data']['status']);
         $propria = $this->db->where('os_id', 1)->where('anotacao LIKE', '%Nota da OS 1%')->get('anotacoes_os')->row();
+        $alheia = $this->db->where('os_id', 2)->where('anotacao', 'inclusao de outra OS')->get('anotacoes_os')->row();
+
         $this->assertNotNull($propria);
+        $this->assertNotNull($alheia);
+        $this->assertGreaterThan((int) $propria->idAnotacoes, (int) $alheia->idAnotacoes);
         $this->assertEquals($propria->idAnotacoes, $resposta['data']['result']['idAnotacoes']);
+        $this->assertNotEquals($alheia->idAnotacoes, $resposta['data']['result']['idAnotacoes']);
         $this->assertSame('Nota da OS 1', $resposta['data']['result']['anotacao']);
     }
 
@@ -840,7 +861,32 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $this->assertEquals(60, $dois['data']['result']['subTotal']);
     }
 
-    public function testLeituraEscopadaNulaRespondeErroSemSucessoFalso(): void
+    public function testAddFalsoResponde500SemEscritaNosDoisEndpoints(): void
+    {
+        $this->harnessServico();
+        $this->controller->os_model = new class($this->db) extends Os_model {
+            public function __construct(public $db)
+            {
+            }
+
+            public function add($table, $data, $returnId = false)
+            {
+                return false;
+            }
+        };
+
+        $servico = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '77.77', 'quantidade' => '1']);
+        $anotacao = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota sem escrita']);
+
+        foreach ([$servico, $anotacao] as $resposta) {
+            $this->assertSame(500, $resposta['code']);
+            $this->assertFalse($resposta['data']['status']);
+        }
+        $this->assertEquals(0, $this->contar('servicos_os', ['os_id' => 1, 'preco' => 77.77]));
+        $this->assertEquals(0, $this->contar('anotacoes_os', ['os_id' => 1, 'anotacao LIKE' => '%Nota sem escrita%']));
+    }
+
+    public function testLeituraEscopadaNulaResponde500NosDoisEndpoints(): void
     {
         $this->harnessServico();
         $this->controller->os_model = new class($this->db) extends Os_model {
@@ -852,12 +898,52 @@ final class ApiOsSegurancaTest extends MaposTestCase
             {
                 return null;
             }
+
+            public function getAnotacaoDaOs(int $idOs, int $idAnotacao): ?object
+            {
+                return null;
+            }
         };
 
-        $resposta = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '1']);
+        $servico = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '1']);
+        $anotacao = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota']);
 
-        $this->assertSame(500, $resposta['code']);
-        $this->assertFalse($resposta['data']['status']);
+        foreach ([$servico, $anotacao] as $resposta) {
+            $this->assertSame(500, $resposta['code']);
+            $this->assertFalse($resposta['data']['status']);
+        }
+    }
+
+    public function testAutorizacaoNegadaNaoEscreveNosDoisEndpoints(): void
+    {
+        $this->harnessServico();
+        $this->controller->permission->pode = false;
+
+        try {
+            $servico = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '88.88', 'quantidade' => '1']);
+            $anotacao = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota negada']);
+        } finally {
+            $this->controller->permission->pode = true;
+        }
+
+        $this->assertSame(401, $servico['code']);
+        $this->assertSame(401, $anotacao['code']);
+        $this->assertEquals(0, $this->contar('servicos_os', ['os_id' => 1, 'preco' => 88.88]));
+        $this->assertEquals(0, $this->contar('anotacoes_os', ['os_id' => 1, 'anotacao LIKE' => '%Nota negada%']));
+    }
+
+    /**
+     * Linha de outra OS com id maior criada pelo próprio INSERT da requisição,
+     * via trigger AFTER INSERT: as duas linhas existem antes da leitura em
+     * qualquer caminho e o last_insert_rowid da conexão continua sendo o da
+     * linha própria (comportamento do SQLite para INSERT dentro de trigger).
+     */
+    private function triggerInclusaoAlheia(string $tabela, string $condicao): void
+    {
+        $sql = $tabela === 'servicos_os'
+            ? "CREATE TRIGGER inclusao_alheia AFTER INSERT ON servicos_os WHEN {$condicao} BEGIN INSERT INTO servicos_os (os_id, servicos_id, quantidade, preco, subTotal) VALUES (2, 1, 1, 99, 99); END"
+            : "CREATE TRIGGER inclusao_alheia AFTER INSERT ON anotacoes_os WHEN {$condicao} BEGIN INSERT INTO anotacoes_os (anotacao, data_hora, os_id) VALUES ('inclusao de outra OS', datetime('now'), 2); END";
+        $this->db->query($sql);
     }
 
     private function harnessServico(): void
@@ -865,6 +951,11 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $servicos = new Servicos_model();
         $servicos->db = $this->db;
         $this->controller->servicos_model = $servicos;
+        // Model real de API: o caminho antigo (lastRow global) precisa existir
+        // para o teste discriminar de verdade no controller da base.
+        $api = new Api_model();
+        $api->db = $this->db;
+        $this->controller->Api_model = $api;
     }
 
     /**

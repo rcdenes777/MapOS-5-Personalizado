@@ -137,10 +137,11 @@ final class ApiOsHeaderGuardaTest extends MaposTestCase
     {
         // Sem corpo no CLI, a OS aberta segue até a validação de campos e
         // responde 400 — prova de que a guarda não bloqueia OS editável.
+        $antes = $this->os(3);
         $resposta = $this->chamar(3);
 
         $this->assertSame(400, $resposta['code']);
-        $this->assertSame($this->os(3), $this->os(3));
+        $this->assertSame($antes, $this->os(3), 'A resposta 400 não pode alterar a OS');
     }
 
     public function testSemPermissaoEEstoquePreservados(): void

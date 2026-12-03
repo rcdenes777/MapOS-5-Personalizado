@@ -2,7 +2,9 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 
-require APPPATH . '/libraries/REST_Controller.php';
+// require_once: o arquivo também é carregado por outros controllers no mesmo
+// processo (testes e execuções encadeadas); require simples redefinia Format.
+require_once APPPATH . '/libraries/REST_Controller.php';
 
 class UsuariosController extends REST_Controller
 {
@@ -134,7 +136,16 @@ class UsuariosController extends REST_Controller
                 'message' => 'Usuário adicionado com sucesso!',
                 'result' => $this->usuarios_model->getById($this->db->insert_id()),
             ], REST_Controller::HTTP_OK);
+
+            return;
         }
+
+        // Sem linha gravada não existe sucesso: responde falha explícita em vez
+        // de encerrar o método sem envelope (ACH-048).
+        $this->response([
+            'status' => false,
+            'message' => 'Não foi possível adicionar o Usuário.',
+        ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
     }
 
     public function index_put($id)

@@ -367,4 +367,111 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         // preservação da semântica anterior.
         $this->assertSame(404, $this->chamar('anexos_delete', [999, $anexo['id']])['code']);
     }
+
+    public function testDeleteFalhaBancoPreservaConteudoAnexo(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'falha-db.txt', true);
+        $original = hash_file('sha256', $anexo['arquivo']);
+        $thumb = hash_file('sha256', $anexo['thumb']);
+        $this->db->query("CREATE TRIGGER bloquear_delete_anexo BEFORE DELETE ON anexos BEGIN SELECT RAISE(ABORT, 'bloqueio sintetico'); END");
+        $debug = $this->db->db_debug;
+        set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+        try {
+            $this->db->db_debug = false;
+            $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+            $this->assertSame(500, $r['code']);
+            $this->assertFalse($r['data']['status']);
+            $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+            $this->assertFileExists($anexo['arquivo']);
+            $this->assertFileExists($anexo['thumb']);
+            $this->assertSame($original, hash_file('sha256', $anexo['arquivo']));
+            $this->assertSame($thumb, hash_file('sha256', $anexo['thumb']));
+        } finally {
+            restore_error_handler();
+            $this->db->db_debug = $debug;
+            $this->db->query('DROP TRIGGER IF EXISTS bloquear_delete_anexo');
+        }
+    }
+
+    public function testDeleteCompartilhadoPreservaArquivoEConservaOutraLinha(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'compartilhado.txt', true);
+        $linha = $this->db->where('idAnexos', $anexo['id'])->get('anexos')->row();
+        $this->db->insert('anexos', ['os_id' => 4, 'anexo' => $linha->anexo, 'thumb' => $linha->thumb, 'path' => $linha->path]);
+        $outra = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+
+        $this->assertSame(200, $r['code']);
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertFileExists($anexo['thumb']);
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $outra)->count_all_results('anexos'));
+    }
+
+    public function testDeleteArquivoAusenteRemoveMetadado(): void
+    {
+        $this->db->insert('anexos', ['os_id' => 1, 'anexo' => 'nao-existe.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-1']);
+        $id = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $id]);
+
+        $this->assertSame(200, $r['code']);
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
+    }
+
+    public function testDeleteComPathInvalidoPreservaMetadado(): void
+    {
+        $fora = sys_get_temp_dir() . '/mapos-fora-' . bin2hex(random_bytes(4)) . '.txt';
+        file_put_contents($fora, 'fora');
+        $this->db->insert('anexos', ['os_id' => 1, 'anexo' => basename($fora), 'thumb' => '', 'path' => dirname($fora)]);
+        $id = (int) $this->db->insert_id();
+        try {
+            $r = $this->chamar('anexos_delete', [1, $id]);
+            $this->assertSame(500, $r['code']);
+            $this->assertFileExists($fora);
+            $this->assertSame(1, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
+        } finally {
+            @unlink($fora);
+        }
+    }
+
+    public function testDeleteComSymlinkPreservaAlvoEMetadado(): void
+    {
+        $alvo = $this->raiz . '/alvo.txt';
+        file_put_contents($alvo, 'alvo');
+        $rel = 'anexos/12-2026/OS-1';
+        $pasta = $this->raiz . '/' . $rel;
+        mkdir($pasta, 0750, true);
+        symlink($alvo, $pasta . '/link.txt');
+        $this->db->insert('anexos', ['os_id' => 1, 'anexo' => 'link.txt', 'thumb' => '', 'path' => $rel]);
+        $id = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $id]);
+
+        $this->assertSame(500, $r['code']);
+        $this->assertFileExists($alvo);
+        $this->assertTrue(is_link($pasta . '/link.txt'));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
+    }
+
+    public function testDeleteFalhaUnlinkAvisaERetemArquivo(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'sem-permissao.txt', true);
+        $pasta = dirname($anexo['arquivo']);
+        $thumbs = $pasta . '/thumbs';
+        chmod($pasta, 0500);
+        chmod($thumbs, 0500);
+        try {
+            $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+            $this->assertSame(500, $r['code']);
+            $this->assertFalse($r['data']['status']);
+            $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+            $this->assertFileExists($anexo['arquivo']);
+            $this->assertFileExists($anexo['thumb']);
+        } finally {
+            chmod($pasta, 0750);
+            chmod($thumbs, 0750);
+        }
+    }
 }

@@ -1470,26 +1470,245 @@ class OsController extends REST_Controller
         // metadado. A ausência/vínculo do anexo mantém o erro legado abaixo.
         $os = $this->osParaEditar($id, 'OS Faturada/Cancelada não pode ser alterada.', 'Ordem de serviço não encontrada.', true);
 
-        if (is_numeric($idAnexo) && ($file = $this->os_model->getAnexoDaOs((int) $os->idOs, (int) $idAnexo))) {
-            // Só apaga o que está dentro de STORAGE_PATH (ou da pasta antiga de anexos).
-            foreach (osArquivosDosAnexos([$file], FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos') as $arquivo) {
-                @unlink($arquivo);
+        $anexo = is_numeric($idAnexo) ? $this->os_model->getAnexoDaOs((int) $os->idOs, (int) $idAnexo) : null;
+        if (! $anexo) {
+            $this->response(['status' => false, 'message' => 'Erro ao tentar excluir anexo.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
+        $original = $this->classificarArquivoAnexo((string) $anexo->path, (string) $anexo->anexo, false);
+        $thumb = ((string) ($anexo->thumb ?? '')) !== ''
+            ? $this->classificarArquivoAnexo((string) $anexo->path, (string) $anexo->thumb, true)
+            : ['estado' => 'ausente'];
+
+        if ($original['estado'] === 'invalido' || $thumb['estado'] === 'invalido') {
+            $this->response(['status' => false, 'message' => 'O anexo aponta para um caminho inválido ou fora da área permitida. Nada foi removido.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
+        $compartilhado = $this->anexoCompartilhado((int) $anexo->idAnexos, (string) $anexo->path, (string) $anexo->anexo, (string) ($anexo->thumb ?? ''), $original, $thumb);
+        if ($compartilhado === null) {
+            $this->response(['status' => false, 'message' => 'Não foi possível verificar se o anexo é compartilhado. Nada foi removido.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
+        // DELETE específico desta OS e deste anexo, com resultado confirmado.
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $removeu = $this->db->where('idAnexos', (int) $anexo->idAnexos)->where('os_id', (int) $os->idOs)->delete('anexos');
+            $afetadas = (int) $this->db->affected_rows();
+        } catch (Throwable $e) {
+            $removeu = false;
+            $afetadas = 0;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+
+        if ($removeu !== true || $afetadas !== 1) {
+            $this->response(['status' => false, 'message' => 'Não foi possível confirmar a exclusão do anexo. O metadado e os arquivos foram preservados.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
+        if ($compartilhado) {
+            $this->log_app('Metadado de anexo excluído; conteúdo compartilhado preservado. ID (OS): ' . $id);
+            $this->response(['status' => true, 'message' => 'Anexo excluído com sucesso!'], REST_Controller::HTTP_OK);
+            return;
+        }
+
+        $falhas = [];
+        foreach ([$original, $thumb] as $info) {
+            if ($info['estado'] !== 'arquivo') {
+                continue;
             }
-
-            if ($this->os_model->delete('anexos', 'idAnexos', (int) $idAnexo)) {
-                $this->log_app('Removeu anexo de uma OS. ID (OS): ' . $id);
-
-                $this->response([
-                    'status' => true,
-                    'message' => 'Anexo excluído com sucesso!',
-                ], REST_Controller::HTTP_OK);
+            if (! $this->removerArquivoAnexo($info)) {
+                $falhas[] = $this->referenciaAnexo($info);
             }
         }
 
-        $this->response([
-            'status' => false,
-            'message' => 'Erro ao tentar excluir anexo.',
-        ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+        if ($falhas !== []) {
+            log_message('error', 'Anexo excluído do banco, conteúdo retido: ' . implode('; ', $falhas) . '. ID (OS): ' . $id);
+            $this->log_app('Removeu metadado de anexo; conteúdo retido para verificação. ID (OS): ' . $id);
+            $this->response(['status' => false, 'message' => 'O metadado foi excluído, mas o conteúdo não pôde ser removido. O arquivo ficou retido para verificação.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
+        $this->log_app('Removeu anexo de uma OS. ID (OS): ' . $id);
+        $this->response(['status' => true, 'message' => 'Anexo excluído com sucesso!'], REST_Controller::HTTP_OK);
+    }
+
+    /**
+     * Resolve o arquivo do anexo sem seguir symlink e sem sair da raiz de
+     * armazenamento ou da raiz legada de anexos. Distingue ausente de inválido.
+     *
+     * @return array{estado: string, caminho?: string, dev?: int, ino?: int, relativo?: string}
+     */
+    private function classificarArquivoAnexo(string $pasta, string $nome, bool $miniatura): array
+    {
+        $pasta = trim(str_replace('\\', '/', $pasta));
+        $nome = trim($nome);
+        if ($pasta === '' || $nome === '' || basename($nome) !== $nome || in_array('..', explode('/', $pasta), true)) {
+            return ['estado' => 'invalido'];
+        }
+
+        $sufixo = $pasta . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
+
+        if (armazenamentoCaminhoAbsoluto($pasta)) {
+            foreach ([armazenamentoRaiz(), FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos'] as $raiz) {
+                $raizReal = realpath($raiz);
+                if ($raizReal !== false && str_starts_with($pasta, $raizReal . DIRECTORY_SEPARATOR)) {
+                    $relativo = substr($pasta, strlen($raizReal) + 1) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
+                    $resultado = $this->validarArquivoAnexo($raizReal . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizReal);
+                    if ($resultado['estado'] !== 'invalido') {
+                        return $resultado;
+                    }
+                }
+            }
+
+            return ['estado' => 'invalido'];
+        }
+
+        if (str_starts_with($pasta, 'assets/anexos/')) {
+            $raizLegado = realpath(FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos');
+            if ($raizLegado !== false) {
+                $relativo = substr($pasta, strlen('assets/anexos/')) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
+                $resultado = $this->validarArquivoAnexo($raizLegado . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizLegado);
+                if ($resultado['estado'] !== 'invalido') {
+                    return $resultado;
+                }
+            }
+
+            return ['estado' => 'invalido'];
+        }
+
+        $raiz = realpath(armazenamentoRaiz());
+        if ($raiz === false || ! is_dir($raiz)) {
+            return ['estado' => 'invalido'];
+        }
+
+        $resultado = $this->validarArquivoAnexo($raiz . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sufixo), $raiz);
+        if ($resultado['estado'] === 'arquivo') {
+            $resultado['relativo'] = $sufixo;
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Valida cada componente do caminho dentro da raiz; ausente só quando o pai
+     * é um diretório real e pesquisável. Symlink, não-diretório, caminho
+     * externo ou erro de stat são inválidos.
+     *
+     * @return array{estado: string, caminho?: string, dev?: int, ino?: int}
+     */
+    private function validarArquivoAnexo(string $candidato, string $raizReal): array
+    {
+        $raiz = rtrim($raizReal, DIRECTORY_SEPARATOR);
+        $partes = explode(DIRECTORY_SEPARATOR, substr($candidato, strlen($raiz) + 1));
+        $atual = $raiz;
+        $ultimo = array_pop($partes);
+        foreach ($partes as $parte) {
+            if ($parte === '') {
+                return ['estado' => 'invalido'];
+            }
+            $atual .= DIRECTORY_SEPARATOR . $parte;
+            $st = @lstat($atual);
+            if ($st === false) {
+                return ['estado' => 'ausente'];
+            }
+            if (is_link($atual) || (($st['mode'] & 0170000) !== 0040000)) {
+                return ['estado' => 'invalido'];
+            }
+            $real = realpath($atual);
+            if ($real === false || ! str_starts_with($real, $raiz . DIRECTORY_SEPARATOR)) {
+                return ['estado' => 'invalido'];
+            }
+            $atual = $real;
+        }
+
+        if ($ultimo === '') {
+            return ['estado' => 'invalido'];
+        }
+
+        $arquivo = $atual . DIRECTORY_SEPARATOR . $ultimo;
+        $st = @lstat($arquivo);
+        if ($st === false) {
+            return ['estado' => 'ausente'];
+        }
+        if (is_link($arquivo) || (($st['mode'] & 0170000) !== 0100000)) {
+            return ['estado' => 'invalido'];
+        }
+        $real = realpath($arquivo);
+        if ($real === false || ! str_starts_with($real, $raiz . DIRECTORY_SEPARATOR)) {
+            return ['estado' => 'invalido'];
+        }
+
+        return ['estado' => 'arquivo', 'caminho' => $real, 'dev' => $st['dev'], 'ino' => $st['ino']];
+    }
+
+    /**
+     * true = compartilhado; false = exclusivo; null = consulta incerta.
+     * Hard link (nlink > 1) e outra linha da tabela anexos contam como shared.
+     */
+    private function anexoCompartilhado(int $idAnexo, string $pasta, string $anexo, string $thumb, array $original, array $thumbInfo): ?bool
+    {
+        foreach ([$original, $thumbInfo] as $info) {
+            if ($info['estado'] !== 'arquivo') {
+                continue;
+            }
+            $st = @lstat((string) $info['caminho']);
+            if (! is_array($st)) {
+                return null;
+            }
+            if ((int) $st['nlink'] > 1) {
+                return true;
+            }
+        }
+
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $this->db->select('idAnexos')->where('idAnexos !=', $idAnexo)->where('path', $pasta);
+            $this->db->group_start()->where('anexo', $anexo);
+            if ($thumb !== '') {
+                $this->db->or_where('thumb', $thumb);
+            }
+            $this->db->group_end()->limit(1);
+            $consulta = $this->db->get('anexos');
+        } catch (Throwable $e) {
+            return null;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+
+        if ($consulta === false || ! is_object($consulta)) {
+            return null;
+        }
+
+        return $consulta->num_rows() > 0;
+    }
+
+    /** Remove o arquivo somente com a identidade dev/ino revalidada. */
+    private function removerArquivoAnexo(array $info): bool
+    {
+        $arquivo = (string) ($info['caminho'] ?? '');
+        $st = @lstat($arquivo);
+        if (! is_array($st)
+            || (($st['mode'] & 0170000) !== 0100000)
+            || $st['dev'] !== ($info['dev'] ?? null)
+            || $st['ino'] !== ($info['ino'] ?? null)) {
+            return false;
+        }
+
+        return @unlink($arquivo);
+    }
+
+    /** Referência sanitizada para log de reconciliação. */
+    private function referenciaAnexo(array $info): string
+    {
+        $relativo = (string) ($info['relativo'] ?? 'ND');
+
+        return $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);
     }
 
     /**

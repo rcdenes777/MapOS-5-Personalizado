@@ -109,11 +109,27 @@ class ServicosController extends REST_Controller
         ];
 
         if ($this->servicos_model->add('servicos', $data)) {
+            // ACH-036: o id recém-inserido identifica a linha. A busca textual
+            // por descrição podia devolver outra linha ou nenhuma (201 com
+            // result:null); o id é lido na mesma conexão, imediatamente.
+            $servico = $this->servicos_model->getById((int) $this->db->insert_id());
+
+            if (! $servico) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Serviço cadastrado, mas não foi possível lê-lo. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Serviço adicionado com sucesso!',
-                'result' => $this->servicos_model->get('servicos', '*', "descricao = '{$data['descricao']}'", 1, 0, true),
+                'result' => $servico,
             ], REST_Controller::HTTP_CREATED);
+
+            return;
         }
 
         $this->response([

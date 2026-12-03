@@ -118,7 +118,10 @@ class ProdutosController extends REST_Controller
         }
 
         $data = [
-            'codDeBarra' => $this->post('codDeBarra', true),
+            // ACH-018: codDeBarra é NOT NULL no MySQL e opcional no formulário;
+            // ausente/null vira string vazia (o valor informado, inclusive "0",
+            // é preservado).
+            'codDeBarra' => $this->post('codDeBarra', true) ?? '',
             'descricao' => $this->post('descricao', true),
             'unidade' => $this->post('unidade', true),
             'precoCompra' => $precoCompra,

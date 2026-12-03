@@ -237,6 +237,45 @@ final class ApiCatalogoPutValidacaoTest extends MaposTestCase
         return ApiEnvelope::capturar(fn () => $this->servicos->index_post());
     }
 
+    public function testPostDeProdutoSemCodigoDeBarrasGravaVazio(): void
+    {
+        $antes = (int) $this->db->count_all('produtos');
+
+        $semCodigo = $this->produtoPayload(['estoque' => 0, 'precoVenda' => '0']);
+        unset($semCodigo['codDeBarra']);
+
+        $resposta = $this->chamarProdutoPost($semCodigo);
+
+        $this->assertSame(201, $resposta['code']);
+        $this->assertSame($antes + 1, (int) $this->db->count_all('produtos'));
+        $linha = $this->db->order_by('idProdutos', 'DESC')->get('produtos')->row_array();
+        $this->assertSame('', $linha['codDeBarra'], 'Ausente deve virar string vazia, não NULL');
+
+        $comCodigo = $this->produtoPayload(['codDeBarra' => '0']);
+        $this->assertSame(201, $this->chamarProdutoPost($comCodigo)['code']);
+        $ultima = $this->db->order_by('idProdutos', 'DESC')->get('produtos')->row_array();
+        $this->assertSame('0', $ultima['codDeBarra'], 'Código "0" informado não pode virar vazio');
+    }
+
+    public function testPostDeServicoDevolveOIdInseridoComDescricoesRepetidas(): void
+    {
+        $descricao = "DESCRICAO repetida O'Brien";
+        $primeiro = $this->chamarServicoPost(['nome' => 'Servico A', 'preco' => '1.00', 'descricao' => $descricao]);
+        $segundo = $this->chamarServicoPost(['nome' => 'Servico B', 'preco' => '2.00', 'descricao' => $descricao]);
+
+        $this->assertSame(201, $primeiro['code']);
+        $this->assertSame(201, $segundo['code']);
+        $this->assertNotSame($primeiro['data']['result']['idServicos'], $segundo['data']['result']['idServicos']);
+        $this->assertSame('Servico A', $primeiro['data']['result']['nome']);
+        $this->assertSame('Servico B', $segundo['data']['result']['nome']);
+        $this->assertSame('2.00', $segundo['data']['result']['preco']);
+
+        // Cada resposta aponta para a própria linha recém-inserida.
+        $linhaPrimeiro = $this->db->get_where('servicos', ['idServicos' => $primeiro['data']['result']['idServicos']])->row_array();
+        $this->assertSame('Servico A', $linhaPrimeiro['nome']);
+        $this->assertSame($descricao, $linhaPrimeiro['descricao']);
+    }
+
     public function testGuardasDePermissaoEExistenciaPreservadas(): void
     {
         $this->produtos->permission->pode = false;

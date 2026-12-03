@@ -118,7 +118,8 @@ class ProdutosController extends REST_Controller
         }
 
         $data = [
-            // ACH-018: codDeBarra é NOT NULL no MySQL e opcional no formulário;
+            // Achado adicional (cadastro de catálogo, sem ID na revisão): codDeBarra é
+            // NOT NULL no MySQL e opcional no formulário;
             // ausente/null vira string vazia (o valor informado, inclusive "0",
             // é preservado).
             'codDeBarra' => $this->post('codDeBarra', true) ?? '',

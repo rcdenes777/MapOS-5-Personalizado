@@ -2339,6 +2339,24 @@ abstract class REST_Controller extends CI_Controller
             ], self::HTTP_FORBIDDEN);
         }
 
+        // ACH-030B: grupo desativado e exigência de 2FA sem cadastro valem aqui
+        // também — a mesma regra da sessão do painel (Mapos_model::estadoDaSessao).
+        $this->load->model('Mapos_model');
+        $estado = $this->Mapos_model->estadoDaSessao((int) $decodedToken->data->uid);
+        if ($estado === null || ! $estado['grupo_ativo']) {
+            $this->response([
+                'status' => false,
+                'message' => 'Faça o login novamente!',
+            ], self::HTTP_FORBIDDEN);
+        }
+        if ($estado['exige_2fa_cadastro']) {
+            $this->response([
+                'status' => false,
+                'message' => 'O seu grupo de permissão exige a autenticação em dois fatores. Ative em Meu perfil, no painel, para usar a API.',
+                'two_factor_setup_required' => true,
+            ], self::HTTP_FORBIDDEN);
+        }
+
         $this->user->level = $this->user->usuario->permissoes_id;
 
         return $this->user;

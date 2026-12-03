@@ -20,11 +20,14 @@ require $raiz . '/tests/bootstrap.php';
 require_once APPPATH . 'libraries/Refresh_token.php';
 require_once APPPATH . 'libraries/Authorization_Token.php';
 require_once APPPATH . 'models/Usuarios_model.php';
+require_once APPPATH . 'models/Mapos_model.php';
 require_once APPPATH . 'controllers/api/v1/OsController.php';
 require_once __DIR__ . '/ApiEnvelope.php';
 
 $chave = 'chave-de-teste-com-mais-de-32-caracteres!!';
-$arquivo = tempnam(sys_get_temp_dir(), 'mapos-operador-') . '.sqlite';
+$vazio = tempnam(sys_get_temp_dir(), 'mapos-operador-');
+@unlink($vazio); // tempnam cria o arquivo; o SQLite quer o caminho livre
+$arquivo = $vazio . '.sqlite';
 $db = DB([
     'dsn' => '', 'hostname' => '', 'username' => '', 'password' => '',
     'database' => $arquivo, 'dbdriver' => 'sqlite3', 'dbprefix' => '',
@@ -66,6 +69,9 @@ $db->query('CREATE TABLE api_refresh_tokens (id INTEGER PRIMARY KEY AUTOINCREMEN
     familia CHAR(32) NOT NULL, token_hash CHAR(64) NOT NULL, criado_em DATETIME NOT NULL, expira_em DATETIME NOT NULL,
     usado_em DATETIME NULL, revogado_em DATETIME NULL, ip VARCHAR(45) NULL, user_agent VARCHAR(255) NULL)');
 
+$db->query("CREATE TABLE permissoes (idPermissao INTEGER PRIMARY KEY, nome TEXT, permissoes TEXT, situacao INTEGER DEFAULT 1, exigir_2fa INTEGER DEFAULT 0)");
+$db->query("INSERT INTO permissoes (idPermissao, nome, permissoes, situacao, exigir_2fa) VALUES (2, 'Operador', '{}', 1, 0)");
+
 $expira = $modo === 'vencida' ? '2026-01-01 00:00:00' : '2030-01-01 00:00:00';
 $situacao = $modo === 'desativada' ? 0 : 1;
 $db->query("INSERT INTO usuarios (idUsuarios, nome, email, situacao, permissoes_id, dataExpiracao, token_versao)
@@ -94,9 +100,11 @@ $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
 
 $usuarios = (new ReflectionClass(Usuarios_model::class))->newInstanceWithoutConstructor();
 $usuarios->db = $db;
+$mapos = (new ReflectionClass(Mapos_model::class))->newInstanceWithoutConstructor();
+$mapos->db = $db;
 $renovacao = new Refresh_token(['db' => $db]);
 
-$controlador = new class($db, $autenticacao, $renovacao, $usuarios) extends OsController {
+$controlador = new class($db, $autenticacao, $renovacao, $usuarios, $mapos) extends OsController {
     public $db;
 
     public $CI;
@@ -115,9 +123,11 @@ $controlador = new class($db, $autenticacao, $renovacao, $usuarios) extends OsCo
 
     public $Usuarios_model;
 
+    public $Mapos_model;
+
     public $permission;
 
-    public function __construct($db, $autenticacao, $renovacao, $usuarios)
+    public function __construct($db, $autenticacao, $renovacao, $usuarios, $mapos)
     {
         $this->db = $db;
         $this->input = new class() {
@@ -146,6 +156,7 @@ $controlador = new class($db, $autenticacao, $renovacao, $usuarios) extends OsCo
         $this->authorization_token = $autenticacao;
         $this->refresh_token = $renovacao;
         $this->Usuarios_model = $usuarios;
+        $this->Mapos_model = $mapos;
     }
 
     public function __destruct()
@@ -159,7 +170,7 @@ $controlador = new class($db, $autenticacao, $renovacao, $usuarios) extends OsCo
 };
 
 $antes = (array) $db->get_where('usuarios', ['idUsuarios' => 1])->row_array();
-$familiasAntes = (int) $db->count_all('api_refresh_tokens');
+$familiasAntes = (array) $db->select('id, familia, revogado_em')->get('api_refresh_tokens')->result_array();
 
 $resultado = ['aceito' => false, 'code' => 0, 'message' => ''];
 try {
@@ -170,7 +181,8 @@ try {
 }
 
 $resultado['alterou'] = $antes !== (array) $db->get_where('usuarios', ['idUsuarios' => 1])->row_array();
-$resultado['revogou'] = $familiasAntes !== (int) $db->count_all('api_refresh_tokens');
+// Revogação é UPDATE de revogado_em; contar linhas não provaria nada.
+$resultado['revogou'] = $familiasAntes !== (array) $db->select('id, familia, revogado_em')->get('api_refresh_tokens')->result_array();
 
 echo json_encode($resultado, JSON_THROW_ON_ERROR), PHP_EOL;
 

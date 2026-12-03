@@ -302,6 +302,16 @@ class UsuariosController extends REST_Controller
                 ], REST_Controller::HTTP_UNAUTHORIZED);
             }
 
+            // ACH-030B: grupo desativado não emite token (mesma resposta genérica
+            // da conta expirada/credencial inválida).
+            if (! $this->Mapos_model->grupoAtivo((int) $user->permissoes_id)) {
+                $this->limite_login->registrarSucesso('usuario', $email);
+                $this->response([
+                    'status' => false,
+                    'message' => 'Os dados de acesso estão incorretos!',
+                ], REST_Controller::HTTP_UNAUTHORIZED);
+            }
+
             // 2FA (#2876): com ele ativo a senha sozinha não gera token; o contador de falhas só zera com o código certo.
             $this->conferirDoisFatores($user, $email, $ip);
             $this->limite_login->registrarSucesso('usuario', $email);
@@ -386,8 +396,16 @@ class UsuariosController extends REST_Controller
         $girado = $this->refresh_token->girar($refreshToken, $this->input->ip_address(), $this->input->user_agent());
 
         $usuario = $girado['ok'] ? $this->usuarios_model->getById($girado['usuario_id']) : null;
-        // Usuário removido, desativado ou com a conta expirada: a sessão acaba aqui.
-        if ($girado['ok'] && (empty($usuario) || (int) $usuario->situacao !== 1 || $this->chk_date($usuario->dataExpiracao))) {
+        // Usuário removido, desativado, expirado, com grupo desativado ou sem o
+        // 2FA que o grupo passou a exigir: a sessão acaba aqui (ACH-030B).
+        $grupoInativo = false;
+        $falta2fa = false;
+        if ($girado['ok'] && ! empty($usuario)) {
+            $this->load->model('Mapos_model');
+            $grupoInativo = ! $this->Mapos_model->grupoAtivo((int) $usuario->permissoes_id);
+            $falta2fa = empty($usuario->totp_ativado_em ?? null) && $this->Mapos_model->grupoExige2fa((int) $usuario->permissoes_id);
+        }
+        if ($girado['ok'] && (empty($usuario) || (int) $usuario->situacao !== 1 || $this->chk_date($usuario->dataExpiracao) || $grupoInativo || $falta2fa)) {
             $this->refresh_token->revogarDoUsuario((int) $girado['usuario_id']);
             $girado = ['ok' => false];
         }

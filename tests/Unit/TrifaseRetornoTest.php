@@ -6,6 +6,7 @@ require_once APPPATH . 'models/Trifase_financeiro_model.php';
 require_once APPPATH . 'database/migrations/20261102010000_trifase_equipamentos.php';
 require_once APPPATH . 'database/migrations/20261102030000_trifase_atendimentos.php';
 require_once APPPATH . 'database/migrations/20261102040000_trifase_retornos.php';
+require_once APPPATH . 'database/migrations/20261103010000_trifase_equipamento_correcoes.php';
 require_once BASEPATH . 'database/DB_forge.php';
 require_once BASEPATH . 'database/drivers/sqlite3/sqlite3_forge.php';
 
@@ -125,6 +126,49 @@ final class TrifaseRetornoTest extends MaposTestCase
         $this->assertSame(0, (int) $this->tecnico->conclusao($id)->garantia_dias);
         $this->assertCount(2, $this->modelo->historicoUnidade(1));
     }
+    public function testReferenciaComHistoricoIlegivelFalhaSemEscrever(): void
+    {
+        $saudavel = $this->modelo->referencia(1);
+        $this->assertSame(1, (int) $saudavel['anterior']->idOs);
+        $this->assertSame(1, (int) $saudavel['origem']->idOs);
+        $this->assertSame(90, (int) $saudavel['prazo']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $saudavel['vencimento']);
+
+        if (! $this->db->table_exists('trifase_equipamento_correcoes')) {
+            $migracao = new class() extends Migration_trifase_equipamento_correcoes {
+                public object $dbforge;
+            };
+            $migracao->db = $this->db;
+            $migracao->dbforge = new CI_DB_sqlite3_forge($this->db);
+            $migracao->up();
+        }
+        $tabelas = ['os', 'trifase_os_equipamentos', 'trifase_equipamento_correcoes', 'trifase_garantia_retornos'];
+        $contagem = [];
+        foreach ($tabelas as $tabela) {
+            $contagem[$tabela] = $this->db->table_exists($tabela) ? (int) $this->db->count_all($tabela) : 0;
+        }
+        $os = $this->db->where('idOs', 1)->get('os')->row_array();
+        $this->db->insert('trifase_equipamento_correcoes', [
+            'os_id' => 1, 'usuario_id' => 7, 'antes' => '{}', 'depois' => '{malformed',
+            'motivo' => 'Histórico ilegível', 'criado_em' => '2026-11-06 10:00:00',
+            'operacao' => 'HISTORICO_ILEGIVEL_004', 'payload_hash' => hash('sha256', 'historico-ilegivel-004'),
+        ]);
+
+        try {
+            $this->modelo->referencia(1);
+            $this->fail('Referência com histórico ilegível foi aceita.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('não pode ser lido', $e->getMessage());
+        }
+
+        foreach ($tabelas as $tabela) {
+            $esperado = $contagem[$tabela] + ($tabela === 'trifase_equipamento_correcoes' ? 1 : 0);
+            $this->assertSame($esperado, (int) $this->db->count_all($tabela), 'sem escrita em ' . $tabela);
+        }
+        $this->assertEquals($os, $this->db->where('idOs', 1)->get('os')->row_array());
+        $this->assertSame(1, (int) $this->db->count_all('trifase_os_equipamentos'));
+    }
+
     public function testItensEEstadoDaEntradaSaoOpcionaisNoRetorno(): void
     {
         $origem = $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row_array();

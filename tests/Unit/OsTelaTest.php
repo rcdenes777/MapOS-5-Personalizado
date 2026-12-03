@@ -1320,4 +1320,191 @@ final class OsTelaTest extends MaposTestCase
         $this->assertSame(['descricao', 'vencimento'], array_keys($corpo['erros']));
         $this->assertSame(0, (int) $this->db->query('SELECT COUNT(*) AS n FROM lancamentos')->row()->n);
     }
+
+    public function testExcluirAnexoFalhaDbPreservaOriginalEThumb(): void
+    {
+        $env = $_ENV;
+        $root = sys_get_temp_dir() . '/mapos-web-anexo-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($root, 0700));
+        $dir = $root . '/anexos/12-2026/OS-1';
+        $debug = $this->db->db_debug;
+        try {
+            $_ENV['STORAGE_PATH'] = $root;
+            unset($_ENV['TRIFASE_FINANCEIRO_ENABLED'], $_ENV['TRIFASE_ESTOQUE_ENABLED']);
+            $this->criarBanco();
+            $this->db->query('CREATE TABLE anexos (idAnexos INTEGER PRIMARY KEY, os_id INTEGER, anexo TEXT, thumb TEXT, path TEXT, url TEXT)');
+            $this->assertTrue(mkdir($dir . '/thumbs', 0750, true));
+            $original = $dir . '/laudo.txt';
+            $thumb = $dir . '/thumbs/thumb_laudo.txt';
+            file_put_contents($original, 'original sintetico');
+            file_put_contents($thumb, 'thumb sintetica');
+            $h1 = hash_file('sha256', $original);
+            $h2 = hash_file('sha256', $thumb);
+            $this->assertTrue($this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'thumb' => 'thumb_laudo.txt', 'path' => 'anexos/12-2026/OS-1', 'url' => '']));
+            $this->assertTrue($this->db->query("CREATE TRIGGER bloquear_web BEFORE DELETE ON anexos BEGIN SELECT RAISE(ABORT, 'bloqueio sintetico'); END"));
+            $this->db->db_debug = false;
+            set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+            try {
+                $c = $this->controller($this->model(), ['idOs' => '1', 'idItem' => '1']);
+                $this->comoTecnico($c);
+                $c->excluirAnexo();
+            } finally {
+                restore_error_handler();
+            }
+            [$status, $body] = $this->resposta($c);
+            $this->assertSame(500, $status);
+            $this->assertFalse($body['result']);
+            $this->assertSame(1, (int) $this->db->where('idAnexos', 1)->where('os_id', 1)->count_all_results('anexos'));
+            $this->assertFileExists($original);
+            $this->assertFileExists($thumb);
+            $this->assertSame($h1, hash_file('sha256', $original));
+            $this->assertSame($h2, hash_file('sha256', $thumb));
+            $this->assertSame([], $c->partes);
+        } finally {
+            $this->db->db_debug = $debug;
+            foreach ([$dir . '/thumbs/thumb_laudo.txt', $dir . '/laudo.txt'] as $p) {
+                if (is_file($p)) {
+                    unlink($p);
+                }
+            }
+            foreach ([$dir . '/thumbs', $dir, dirname($dir), $root . '/anexos', $root] as $p) {
+                if (is_dir($p)) {
+                    rmdir($p);
+                }
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirAnexoSucessoRemoveAlvoEPreservaVizinho(): void
+    {
+        $env = $_ENV;
+        $root = sys_get_temp_dir() . '/mapos-web-anexo-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($root, 0700));
+        $dir = $root . '/anexos/12-2026/OS-1';
+        try {
+            $_ENV['STORAGE_PATH'] = $root;
+            unset($_ENV['TRIFASE_FINANCEIRO_ENABLED'], $_ENV['TRIFASE_ESTOQUE_ENABLED']);
+            $this->criarBanco();
+            $this->db->query('CREATE TABLE anexos (idAnexos INTEGER PRIMARY KEY, os_id INTEGER, anexo TEXT, thumb TEXT, path TEXT, url TEXT)');
+            $this->assertTrue(mkdir($dir . '/thumbs', 0750, true));
+            file_put_contents($dir . '/laudo.txt', 'original sintetico');
+            file_put_contents($dir . '/thumbs/thumb_laudo.txt', 'thumb sintetica');
+            file_put_contents($dir . '/vizinho.txt', 'vizinho sintetico');
+            $hv = hash_file('sha256', $dir . '/vizinho.txt');
+            $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'thumb' => 'thumb_laudo.txt', 'path' => 'anexos/12-2026/OS-1', 'url' => '']);
+            $this->db->insert('anexos', ['idAnexos' => 7, 'os_id' => 1, 'anexo' => 'vizinho.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-1', 'url' => '']);
+
+            $c = $this->controller($this->model(), ['idOs' => '1', 'idItem' => '1']);
+            $this->comoTecnico($c);
+            $c->excluirAnexo();
+            [$status, $body] = $this->resposta($c);
+
+            $this->assertSame(200, $status);
+            $this->assertTrue($body['result']);
+            $this->assertSame(0, (int) $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+            $this->assertFileDoesNotExist($dir . '/laudo.txt');
+            $this->assertFileDoesNotExist($dir . '/thumbs/thumb_laudo.txt');
+            $this->assertSame(1, (int) $this->db->where('idAnexos', 7)->count_all_results('anexos'));
+            $this->assertSame($hv, hash_file('sha256', $dir . '/vizinho.txt'));
+            $this->assertSame(['abas', 'anexos'], $c->partes);
+        } finally {
+            foreach ([$dir . '/vizinho.txt', $dir . '/thumbs/thumb_laudo.txt', $dir . '/laudo.txt'] as $p) {
+                if (is_file($p)) {
+                    unlink($p);
+                }
+            }
+            foreach ([$dir . '/thumbs', $dir, dirname($dir), $root . '/anexos', $root] as $p) {
+                if (is_dir($p)) {
+                    rmdir($p);
+                }
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirAnexoCompartilhadoPreservaArquivos(): void
+    {
+        $env = $_ENV;
+        $root = sys_get_temp_dir() . '/mapos-web-anexo-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($root, 0700));
+        $dir = $root . '/anexos/12-2026/OS-1';
+        try {
+            $_ENV['STORAGE_PATH'] = $root;
+            unset($_ENV['TRIFASE_FINANCEIRO_ENABLED'], $_ENV['TRIFASE_ESTOQUE_ENABLED']);
+            $this->criarBanco();
+            $this->db->query('CREATE TABLE anexos (idAnexos INTEGER PRIMARY KEY, os_id INTEGER, anexo TEXT, thumb TEXT, path TEXT, url TEXT)');
+            $this->assertTrue(mkdir($dir . '/thumbs', 0750, true));
+            file_put_contents($dir . '/laudo.txt', 'original compartilhado');
+            file_put_contents($dir . '/thumbs/thumb_laudo.txt', 'thumb compartilhada');
+            $h1 = hash_file('sha256', $dir . '/laudo.txt');
+            $h2 = hash_file('sha256', $dir . '/thumbs/thumb_laudo.txt');
+            $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'thumb' => 'thumb_laudo.txt', 'path' => 'anexos/12-2026/OS-1', 'url' => '']);
+            $this->db->insert('anexos', ['idAnexos' => 6, 'os_id' => 2, 'anexo' => 'sub/laudo.txt', 'thumb' => 'sub/thumb_laudo.txt', 'path' => $dir, 'url' => '']);
+
+            $c = $this->controller($this->model(), ['idOs' => '1', 'idItem' => '1']);
+            $this->comoTecnico($c);
+            $c->excluirAnexo();
+            [$status, $body] = $this->resposta($c);
+
+            $this->assertSame(200, $status);
+            $this->assertTrue($body['result']);
+            $this->assertSame(0, (int) $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+            $this->assertSame(1, (int) $this->db->where('idAnexos', 6)->count_all_results('anexos'));
+            $this->assertSame($h1, hash_file('sha256', $dir . '/laudo.txt'));
+            $this->assertSame($h2, hash_file('sha256', $dir . '/thumbs/thumb_laudo.txt'));
+        } finally {
+            foreach ([$dir . '/thumbs/thumb_laudo.txt', $dir . '/laudo.txt'] as $p) {
+                if (is_file($p)) {
+                    unlink($p);
+                }
+            }
+            foreach ([$dir . '/thumbs', $dir, dirname($dir), $root . '/anexos', $root] as $p) {
+                if (is_dir($p)) {
+                    rmdir($p);
+                }
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirAnexoGuardaSemPermissaoEOutraOs(): void
+    {
+        $env = $_ENV;
+        $root = sys_get_temp_dir() . '/mapos-web-anexo-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($root, 0700));
+        $dir = $root . '/anexos/12-2026/OS-1';
+        try {
+            $_ENV['STORAGE_PATH'] = $root;
+            unset($_ENV['TRIFASE_FINANCEIRO_ENABLED'], $_ENV['TRIFASE_ESTOQUE_ENABLED']);
+            $this->criarBanco();
+            $this->db->query('CREATE TABLE anexos (idAnexos INTEGER PRIMARY KEY, os_id INTEGER, anexo TEXT, thumb TEXT, path TEXT, url TEXT)');
+            $this->assertTrue(mkdir($dir . '/thumbs', 0750, true));
+            file_put_contents($dir . '/laudo.txt', 'original');
+            $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-1', 'url' => '']);
+            $h1 = hash_file('sha256', $dir . '/laudo.txt');
+
+            $semPermissao = $this->controller($this->model(), ['idOs' => '1', 'idItem' => '1'], false);
+            $semPermissao->excluirAnexo();
+            $this->assertSame(403, $this->resposta($semPermissao)[0]);
+            $this->assertSame($h1, hash_file('sha256', $dir . '/laudo.txt'));
+
+            $outraOs = $this->controller($this->model(), ['idOs' => '2', 'idItem' => '1']);
+            $this->comoTecnico($outraOs);
+            $outraOs->excluirAnexo();
+            $this->assertSame(404, $this->resposta($outraOs)[0]);
+            $this->assertSame(1, (int) $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+            $this->assertSame($h1, hash_file('sha256', $dir . '/laudo.txt'));
+        } finally {
+            if (is_file($dir . '/laudo.txt')) {
+                unlink($dir . '/laudo.txt');
+            }
+            foreach ([$dir . '/thumbs', $dir, dirname($dir), $root . '/anexos', $root] as $p) {
+                if (is_dir($p)) {
+                    rmdir($p);
+                }
+            }
+            $_ENV = $env;
+        }
+    }
 }

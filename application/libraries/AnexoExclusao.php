@@ -62,7 +62,7 @@ class AnexoExclusao
      * DELETE condicionado ao snapshot exato (id, OS, path, anexo, thumb) e ao
      * resultado confirmado da query. Não confirma zero por leitura posterior.
      */
-    public function removerRegistro(object $snapshot, int $osId): bool
+    private function removerRegistro(object $snapshot, int $osId): bool
     {
         $debugAnterior = $this->db->db_debug;
         try {

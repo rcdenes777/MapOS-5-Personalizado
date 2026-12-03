@@ -1486,27 +1486,14 @@ class OsController extends REST_Controller
             return;
         }
 
-        $compartilhado = $this->anexoCompartilhado((int) $anexo->idAnexos, (string) $anexo->path, (string) $anexo->anexo, (string) ($anexo->thumb ?? ''), $original, $thumb);
+        $compartilhado = $this->anexoCompartilhado((int) $anexo->idAnexos, $anexo, $original, $thumb);
         if ($compartilhado === null) {
             $this->response(['status' => false, 'message' => 'Não foi possível verificar se o anexo é compartilhado. Nada foi removido.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
             return;
         }
 
-        // DELETE específico desta OS e deste anexo, com resultado confirmado.
-        $debugAnterior = $this->db->db_debug;
-        try {
-            $this->db->db_debug = false;
-            $removeu = $this->db->where('idAnexos', (int) $anexo->idAnexos)->where('os_id', (int) $os->idOs)->delete('anexos');
-            $afetadas = (int) $this->db->affected_rows();
-        } catch (Throwable $e) {
-            $removeu = false;
-            $afetadas = 0;
-        } finally {
-            $this->db->db_debug = $debugAnterior;
-        }
-
-        if ($removeu !== true || $afetadas !== 1) {
-            $this->response(['status' => false, 'message' => 'Não foi possível confirmar a exclusão do anexo. O metadado e os arquivos foram preservados.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+        if (! $this->removerRegistroAnexo($anexo, (int) $os->idOs)) {
+            $this->response(['status' => false, 'message' => 'Não foi possível confirmar a exclusão do anexo. O metadado pode ter sido excluído; os arquivos não foram removidos e precisam de verificação.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -1527,7 +1514,8 @@ class OsController extends REST_Controller
         }
 
         if ($falhas !== []) {
-            log_message('error', 'Anexo excluído do banco, conteúdo retido: ' . implode('; ', $falhas) . '. ID (OS): ' . $id);
+            $referencias = 'anexo=' . (int) $anexo->idAnexos . ' os=' . (int) $os->idOs . ' retidos=' . implode('; ', $falhas);
+            log_message('error', 'Anexo excluído do banco, conteúdo retido: ' . $referencias);
             $this->log_app('Removeu metadado de anexo; conteúdo retido para verificação. ID (OS): ' . $id);
             $this->response(['status' => false, 'message' => 'O metadado foi excluído, mas o conteúdo não pôde ser removido. O arquivo ficou retido para verificação.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
             return;
@@ -1538,31 +1526,72 @@ class OsController extends REST_Controller
     }
 
     /**
-     * Resolve o arquivo do anexo sem seguir symlink e sem sair da raiz de
-     * armazenamento ou da raiz legada de anexos. Distingue ausente de inválido.
+     * DELETE condicionado ao snapshot exato (id, OS, path, anexo, thumb) e ao
+     * resultado confirmado da query. Não confirma zero por leitura posterior.
+     */
+    private function removerRegistroAnexo(object $snapshot, int $osId): bool
+    {
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $this->db->where('idAnexos', (int) $snapshot->idAnexos)->where('os_id', $osId);
+            foreach (['path', 'anexo', 'thumb'] as $coluna) {
+                $valor = $snapshot->$coluna ?? null;
+                if ($valor === null) {
+                    $this->db->where($coluna, null);
+                } elseif ($this->db->dbdriver === 'mysqli') {
+                    $this->db->where('CAST(' . $coluna . ' AS BINARY) = ' . $this->db->escape((string) $valor), null, false);
+                } else {
+                    $this->db->where($coluna, $valor);
+                }
+            }
+            $removeu = $this->db->delete('anexos');
+            $afetadas = (int) $this->db->affected_rows();
+        } catch (Throwable $e) {
+            return false;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+
+        return $removeu === true && $afetadas === 1;
+    }
+
+    /**
+     * Resolve o arquivo do anexo sem seguir symlink e restrito a
+     * STORAGE_PATH/anexos ou à raiz legada assets/anexos. Distingue ausente
+     * comprovado de inválido/incerto.
      *
-     * @return array{estado: string, caminho?: string, dev?: int, ino?: int, relativo?: string}
+     * @return array{estado: string, caminho?: string, dev?: int, ino?: int, relativo?: string, rotulo?: string}
      */
     private function classificarArquivoAnexo(string $pasta, string $nome, bool $miniatura): array
     {
-        $pasta = trim(str_replace('\\', '/', $pasta));
-        $nome = trim($nome);
-        if ($pasta === '' || $nome === '' || basename($nome) !== $nome || in_array('..', explode('/', $pasta), true)) {
+        $pasta = rtrim(str_replace('\\', '/', $pasta), '/');
+        if ($nome === '' || $pasta === '' || basename($nome) !== $nome || str_contains($nome, "\0")
+            || in_array('..', explode('/', $pasta), true) || str_contains($pasta, "\0")) {
             return ['estado' => 'invalido'];
         }
 
         $sufixo = $pasta . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
 
         if (armazenamentoCaminhoAbsoluto($pasta)) {
-            foreach ([armazenamentoRaiz(), FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos'] as $raiz) {
+            foreach ([[armazenamentoRaiz(), 'storage'], [FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos', 'legado']] as [$raiz, $rotulo]) {
                 $raizReal = realpath($raiz);
-                if ($raizReal !== false && str_starts_with($pasta, $raizReal . DIRECTORY_SEPARATOR)) {
-                    $relativo = substr($pasta, strlen($raizReal) + 1) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
-                    $resultado = $this->validarArquivoAnexo($raizReal . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizReal);
-                    if ($resultado['estado'] !== 'invalido') {
-                        return $resultado;
-                    }
+                if ($raizReal === false || ! str_starts_with($pasta, $raizReal . DIRECTORY_SEPARATOR)) {
+                    continue;
                 }
+                $relativo = substr($pasta, strlen($raizReal) + 1) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
+                if (! $this->relativoAnexoPermitido($relativo, $rotulo)) {
+                    return ['estado' => 'invalido'];
+                }
+                $resultado = $this->validarArquivoAnexo($raizReal . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizReal);
+                if ($resultado['estado'] === 'arquivo') {
+                    $resultado['relativo'] = $relativo;
+                    $resultado['rotulo'] = $rotulo;
+
+                    return $resultado;
+                }
+
+                return $resultado;
             }
 
             return ['estado' => 'invalido'];
@@ -1570,14 +1599,20 @@ class OsController extends REST_Controller
 
         if (str_starts_with($pasta, 'assets/anexos/')) {
             $raizLegado = realpath(FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos');
-            if ($raizLegado !== false) {
-                $relativo = substr($pasta, strlen('assets/anexos/')) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
-                $resultado = $this->validarArquivoAnexo($raizLegado . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizLegado);
-                if ($resultado['estado'] !== 'invalido') {
-                    return $resultado;
-                }
+            if ($raizLegado === false) {
+                return ['estado' => 'invalido'];
+            }
+            $relativo = substr($pasta, strlen('assets/anexos/')) . '/' . ($miniatura ? 'thumbs/' : '') . $nome;
+            $resultado = $this->validarArquivoAnexo($raizLegado . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativo), $raizLegado);
+            if ($resultado['estado'] === 'arquivo') {
+                $resultado['relativo'] = $relativo;
+                $resultado['rotulo'] = 'legado';
             }
 
+            return $resultado;
+        }
+
+        if (! $this->relativoAnexoPermitido($sufixo, 'storage')) {
             return ['estado' => 'invalido'];
         }
 
@@ -1589,15 +1624,25 @@ class OsController extends REST_Controller
         $resultado = $this->validarArquivoAnexo($raiz . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sufixo), $raiz);
         if ($resultado['estado'] === 'arquivo') {
             $resultado['relativo'] = $sufixo;
+            $resultado['rotulo'] = 'storage';
         }
 
         return $resultado;
     }
 
+    /** Só a subárvore anexos é aceita; o legado exige assets/anexos. */
+    private function relativoAnexoPermitido(string $relativo, string $rotulo): bool
+    {
+        if ($rotulo === 'legado') {
+            return $relativo !== '' && ! str_starts_with($relativo, '/');
+        }
+
+        return $relativo === 'anexos' || str_starts_with($relativo, 'anexos/');
+    }
+
     /**
-     * Valida cada componente do caminho dentro da raiz; ausente só quando o pai
-     * é um diretório real e pesquisável. Symlink, não-diretório, caminho
-     * externo ou erro de stat são inválidos.
+     * Valida cada componente do caminho dentro da raiz. Ausente só quando o pai
+     * é um diretório real, pesquisável e a listagem prova a ausência exata.
      *
      * @return array{estado: string, caminho?: string, dev?: int, ino?: int}
      */
@@ -1612,9 +1657,10 @@ class OsController extends REST_Controller
                 return ['estado' => 'invalido'];
             }
             $atual .= DIRECTORY_SEPARATOR . $parte;
+            clearstatcache(true, $atual);
             $st = @lstat($atual);
             if ($st === false) {
-                return ['estado' => 'ausente'];
+                return $this->ausenciaComprovadaAnexo(dirname($atual), basename($atual)) ? ['estado' => 'ausente'] : ['estado' => 'invalido'];
             }
             if (is_link($atual) || (($st['mode'] & 0170000) !== 0040000)) {
                 return ['estado' => 'invalido'];
@@ -1631,9 +1677,10 @@ class OsController extends REST_Controller
         }
 
         $arquivo = $atual . DIRECTORY_SEPARATOR . $ultimo;
+        clearstatcache(true, $arquivo);
         $st = @lstat($arquivo);
         if ($st === false) {
-            return ['estado' => 'ausente'];
+            return $this->ausenciaComprovadaAnexo($atual, $ultimo) ? ['estado' => 'ausente'] : ['estado' => 'invalido'];
         }
         if (is_link($arquivo) || (($st['mode'] & 0170000) !== 0100000)) {
             return ['estado' => 'invalido'];
@@ -1646,16 +1693,30 @@ class OsController extends REST_Controller
         return ['estado' => 'arquivo', 'caminho' => $real, 'dev' => $st['dev'], 'ino' => $st['ino']];
     }
 
+    /** Ausência comprovada só com pai real, pesquisável e listagem bem-sucedida. */
+    private function ausenciaComprovadaAnexo(string $pai, string $nome): bool
+    {
+        clearstatcache(true, $pai);
+        if (! is_dir($pai) || ! is_executable($pai) || is_link($pai)) {
+            return false;
+        }
+        $nomes = @scandir($pai);
+
+        return is_array($nomes) && ! in_array($nome, $nomes, true);
+    }
+
     /**
      * true = compartilhado; false = exclusivo; null = consulta incerta.
-     * Hard link (nlink > 1) e outra linha da tabela anexos contam como shared.
+     * Procura os dois nomes em anexo/thumb de qualquer outra linha,
+     * independentemente do path (alias conservador, sem perda).
      */
-    private function anexoCompartilhado(int $idAnexo, string $pasta, string $anexo, string $thumb, array $original, array $thumbInfo): ?bool
+    private function anexoCompartilhado(int $idAnexo, object $anexo, array $original, array $thumb): ?bool
     {
-        foreach ([$original, $thumbInfo] as $info) {
+        foreach ([$original, $thumb] as $info) {
             if ($info['estado'] !== 'arquivo') {
                 continue;
             }
+            clearstatcache(true, (string) $info['caminho']);
             $st = @lstat((string) $info['caminho']);
             if (! is_array($st)) {
                 return null;
@@ -1665,13 +1726,29 @@ class OsController extends REST_Controller
             }
         }
 
+        $nomes = [];
+        foreach ([$anexo->anexo ?? '', $anexo->thumb ?? ''] as $valor) {
+            $nome = basename((string) $valor);
+            if ($nome !== '' && $nome !== '.' && $nome !== '..') {
+                $nomes[$nome] = true;
+            }
+        }
+        if ($nomes === []) {
+            return false;
+        }
+
         $debugAnterior = $this->db->db_debug;
         try {
             $this->db->db_debug = false;
-            $this->db->select('idAnexos')->where('idAnexos !=', $idAnexo)->where('path', $pasta);
-            $this->db->group_start()->where('anexo', $anexo);
-            if ($thumb !== '') {
-                $this->db->or_where('thumb', $thumb);
+            $this->db->select('idAnexos')->where('idAnexos !=', $idAnexo)->group_start();
+            $indice = 0;
+            foreach (array_keys($nomes) as $nome) {
+                if ($indice === 0) {
+                    $this->db->where('anexo', $nome)->or_where('thumb', $nome);
+                } else {
+                    $this->db->or_where('anexo', $nome)->or_where('thumb', $nome);
+                }
+                $indice++;
             }
             $this->db->group_end()->limit(1);
             $consulta = $this->db->get('anexos');
@@ -1688,10 +1765,11 @@ class OsController extends REST_Controller
         return $consulta->num_rows() > 0;
     }
 
-    /** Remove o arquivo somente com a identidade dev/ino revalidada. */
+    /** Remove o arquivo somente com identidade dev/ino e caminho revalidados. */
     private function removerArquivoAnexo(array $info): bool
     {
         $arquivo = (string) ($info['caminho'] ?? '');
+        clearstatcache(true, $arquivo);
         $st = @lstat($arquivo);
         if (! is_array($st)
             || (($st['mode'] & 0170000) !== 0100000)
@@ -1703,12 +1781,16 @@ class OsController extends REST_Controller
         return @unlink($arquivo);
     }
 
-    /** Referência sanitizada para log de reconciliação. */
+    /** Referência sanitizada: rótulo de raiz + relativo validado. */
     private function referenciaAnexo(array $info): string
     {
-        $relativo = (string) ($info['relativo'] ?? 'ND');
+        $relativo = (string) ($info['relativo'] ?? '');
+        $rotulo = (string) ($info['rotulo'] ?? '');
+        if ($relativo === '' || $rotulo === '') {
+            return 'referencia=indisponivel';
+        }
 
-        return $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);
+        return $rotulo . ':' . $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);
     }
 
     /**

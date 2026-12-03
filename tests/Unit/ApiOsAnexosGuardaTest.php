@@ -474,4 +474,94 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
             chmod($thumbs, 0750);
         }
     }
+
+    public function testRemoverRegistroAnexoCondicionaAoSnapshot(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'snapshot.txt', true);
+        $snapshot = $this->db->where('idAnexos', $anexo['id'])->get('anexos')->row();
+        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+            $this->markTestSkipped('Método novo; interface do candidato.');
+        }
+        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+
+        $this->assertTrue($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+    }
+
+    public function testRemoverRegistroAnexoPathAlteradoPreserva(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'path-snap.txt', false);
+        $snapshot = $this->db->where('idAnexos', $anexo['id'])->get('anexos')->row();
+        $this->db->where('idAnexos', $anexo['id'])->update('anexos', ['path' => strtoupper((string) $snapshot->path)]);
+        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+            $this->markTestSkipped('Método novo; interface do candidato.');
+        }
+        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+
+        $this->assertFalse($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+    }
+
+    public function testRemoverRegistroAnexoThumbNuloNaoConfundeComVazio(): void
+    {
+        $this->db->insert('anexos', ['os_id' => 1, 'anexo' => 'sem-thumb.txt', 'thumb' => null, 'path' => 'anexos/12-2026/OS-1']);
+        $id = (int) $this->db->insert_id();
+        $snapshot = $this->db->where('idAnexos', $id)->get('anexos')->row();
+        $this->db->where('idAnexos', $id)->update('anexos', ['thumb' => '']);
+        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+            $this->markTestSkipped('Método novo; interface do candidato.');
+        }
+        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+
+        $this->assertFalse($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
+    }
+
+    public function testDeleteComAliasAbsolutoPreservaArquivo(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'alias.txt', true);
+        $this->db->insert('anexos', ['os_id' => 4, 'anexo' => 'alias.txt', 'thumb' => 'thumb_alias.txt', 'path' => dirname($anexo['arquivo'])]);
+        $outra = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+
+        $this->assertSame(200, $r['code']);
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertFileExists($anexo['thumb']);
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $outra)->count_all_results('anexos'));
+    }
+
+    public function testDeleteForaDaSubarvoreAnexosPreserva(): void
+    {
+        $dir = $this->raiz . '/documentos';
+        mkdir($dir, 0750);
+        file_put_contents($dir . '/fora.txt', 'fora');
+        $this->db->insert('anexos', ['os_id' => 1, 'anexo' => 'fora.txt', 'thumb' => '', 'path' => 'documentos']);
+        $id = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $id]);
+
+        $this->assertSame(500, $r['code']);
+        $this->assertFileExists($dir . '/fora.txt');
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
+    }
+
+    public function testDeleteComPaiSemPermissaoPreserva(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'sem-leitura.txt', true);
+        $pasta = dirname($anexo['arquivo']);
+        $hash = hash_file('sha256', $anexo['arquivo']);
+        chmod($pasta, 0000);
+        try {
+            $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+            $this->assertSame(500, $r['code']);
+        } finally {
+            chmod($pasta, 0750);
+        }
+
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertSame($hash, hash_file('sha256', $anexo['arquivo']));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+    }
 }

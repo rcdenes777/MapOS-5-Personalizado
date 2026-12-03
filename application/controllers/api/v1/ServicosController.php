@@ -124,15 +124,22 @@ class ServicosController extends REST_Controller
 
         $inputData = json_decode(trim(file_get_contents('php://input')));
 
-        if (! $this->put('nome', true) || ! $this->put('preco', true)) {
+        $precoInformado = $this->put('preco');
+        if (! $this->put('nome', true) || $precoInformado === null || (is_string($precoInformado) && trim($precoInformado) === '')) {
             $this->response([
                 'status' => false,
                 'message' => 'Preencha todos os campos obrigatórios!',
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
-        $preco = $this->put('preco', true);
-        $preco = str_replace(',', '', $preco);
+        // ACH-035: mesmo formato e faixa do produto; zero é válido.
+        $preco = precoMonetarioDaApi($precoInformado);
+        if ($preco === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um preço válido (até 99999999.99, com ponto decimal).',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
 
         $data = [
             'nome' => $this->put('nome', true),

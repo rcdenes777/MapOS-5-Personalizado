@@ -212,3 +212,58 @@ if (! function_exists('usuarioApiGravarEdicao')) {
         return true;
     }
 }
+
+if (! function_exists('precoMonetarioDaApi')) {
+    /**
+     * Preço no formato documentado da API: ponto decimal e ponto como
+     * separador de milhar via vírgula ("1,234.56"). Devolve o valor
+     * normalizado com duas casas ou null quando o formato está fora da
+     * política (negativo, mais de duas casas, agrupamento inválido, fora da
+     * faixa de 99999999.99). Não arredonda.
+     */
+    function precoMonetarioDaApi($valor): ?string
+    {
+        if (! is_string($valor) && ! is_int($valor) && ! is_float($valor)) {
+            return null;
+        }
+
+        $texto = str_replace(['R$', ' ', "\u{00A0}"], '', trim((string) $valor));
+        if ($texto === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/', $texto)) {
+            // Milhar explícito e bem agrupado: só aí a vírgula é removida.
+            $texto = str_replace(',', '', $texto);
+        } elseif (! preg_match('/^\d+(\.\d{1,2})?$/', $texto)) {
+            return null;
+        }
+
+        $inteiros = explode('.', $texto)[0];
+        if (strlen(ltrim($inteiros, '0')) > 8) {
+            return null;
+        }
+
+        return number_format((float) $texto, 2, '.', '');
+    }
+}
+
+if (! function_exists('estoqueInteiroDaApi')) {
+    /**
+     * Estoque no formato da API: inteiro, não negativo, até o limite do
+     * formulário (99999999). Devolve null para fracionário, negativo, texto
+     * ou tipo não escalar.
+     */
+    function estoqueInteiroDaApi($valor, int $limite = 99999999): ?int
+    {
+        if (is_int($valor)) {
+            $numero = $valor;
+        } elseif (is_string($valor) && preg_match('/^\d+$/', trim($valor))) {
+            $numero = (int) trim($valor);
+        } else {
+            return null;
+        }
+
+        return ($numero >= 0 && $numero <= $limite) ? $numero : null;
+    }
+}

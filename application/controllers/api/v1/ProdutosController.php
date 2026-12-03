@@ -140,25 +140,59 @@ class ProdutosController extends REST_Controller
         }
 
         $precoCompra = $this->custoDaRequisicao($this->put());
-        if (! $this->put('descricao', true) ||
-        ! $this->put('unidade', true) ||
-        ! $this->put('precoVenda', true) ||
-        ! $this->put('estoque', true)) {
+        if (! $this->put('descricao', true) || ! $this->put('unidade', true)) {
             $this->response([
                 'status' => false,
                 'message' => 'Preencha todos os campos obrigatórios!',
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
-        $precoVenda = $this->put('precoVenda', true);
-        $precoVenda = str_replace(',', '', $precoVenda);
+        // ACH-035: zero é valor válido (antes a checagem de truthiness o
+        // recusava), e o formato precisa respeitar a política da API.
+        $precoInformado = $this->put('precoVenda');
+        if ($precoInformado === null || (is_string($precoInformado) && trim($precoInformado) === '')) {
+            $this->response([
+                'status' => false,
+                'message' => 'Preencha todos os campos obrigatórios!',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
+
+        $precoVenda = precoMonetarioDaApi($precoInformado);
+        if ($precoVenda === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um preço de venda válido (até 99999999.99, com ponto decimal).',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
+
+        $estoqueInformado = $this->put('estoque');
+        $estoque = estoqueInteiroDaApi($estoqueInformado);
+        if ($estoque === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um estoque inteiro, de 0 a 99999999.',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
+
+        $estoqueMinimoInformado = $this->put('estoqueMinimo');
+        $estoqueMinimo = 0;
+        if ($estoqueMinimoInformado !== null && $estoqueMinimoInformado !== '') {
+            $estoqueMinimo = estoqueInteiroDaApi($estoqueMinimoInformado);
+            if ($estoqueMinimo === null) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Informe um estoque mínimo inteiro, de 0 a 99999999.',
+                ], REST_Controller::HTTP_BAD_REQUEST);
+            }
+        }
+
         $data = [
             'codDeBarra' => $this->put('codDeBarra', true) ?: 0,
             'descricao' => $this->put('descricao', true),
             'unidade' => $this->put('unidade', true),
             'precoVenda' => $precoVenda,
-            'estoque' => $this->put('estoque', true),
-            'estoqueMinimo' => $this->put('estoqueMinimo', true) ?: 0,
+            'estoque' => $estoque,
+            'estoqueMinimo' => $estoqueMinimo,
             'saida' => $this->put('saida', true) ?: 0,
             'entrada' => $this->put('entrada', true) ?: 0
         ];

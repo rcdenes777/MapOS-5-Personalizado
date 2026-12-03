@@ -375,6 +375,15 @@ class OsController extends REST_Controller
             $this->response(['status' => false, 'message' => 'Concilie o faturamento antigo antes de alterar esta OS.'], 409);
         }
 
+        // Editabilidade legada (control_editos) antes de qualquer efeito: OS
+        // faturada/cancelada no legado não muda por edição de cabeçalho
+        // (ACH-031). O caminho financeiro e o de OS gerida já responderam 409.
+        if (! $this->isEditable((int) $id)) {
+            $this->response(['status' => false, 'message' => 'Esta OS está faturada ou cancelada e não pode mais ser alterada.'], REST_Controller::HTTP_FORBIDDEN);
+
+            return;
+        }
+
         $_POST = (array) json_decode(file_get_contents('php://input'), true);
 
         if (! isset($_POST['dataInicial']) ||
@@ -422,7 +431,9 @@ class OsController extends REST_Controller
             'status' => $this->put('status', true),
             'observacoes' => $this->put('observacoes', true),
             'laudoTecnico' => $this->put('laudoTecnico', true),
-            'faturado' => 0,
+            // Edição de cabeçalho não reabre nem refatura a OS: preserva o
+            // valor gravado (o caminho financeiro tem operações próprias).
+            'faturado' => (int) $os->faturado,
         ];
 
         if (! trifaseEquipamentoClienteValido($this->db, (int) $id, (int) $data['clientes_id'])) {

@@ -564,4 +564,48 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         $this->assertSame($hash, hash_file('sha256', $anexo['arquivo']));
         $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
     }
+
+    public function testDeleteComAliasBasenameEmOutraRowPreserva(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'alias.txt', true);
+        $this->db->insert('anexos', [
+            'os_id' => 4,
+            'anexo' => 'sub/alias.txt',
+            'thumb' => 'sub/thumb_alias.txt',
+            'path' => dirname($anexo['arquivo']),
+        ]);
+        $outra = (int) $this->db->insert_id();
+
+        $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+
+        $this->assertSame(200, $r['code']);
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertFileExists($anexo['thumb']);
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $outra)->count_all_results('anexos'));
+    }
+
+    public function testDeleteComArquivoCaseOnlyPreserva(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'Laudo.txt', false);
+        $this->db->where('idAnexos', $anexo['id'])->update('anexos', ['anexo' => 'laudo.txt']);
+
+        $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+
+        $this->assertSame(500, $r['code']);
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+    }
+
+    public function testDeleteComHardlinkPreserva(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'hardlink.txt', false);
+        $this->assertTrue(link($anexo['arquivo'], $anexo['arquivo'] . '.hard'));
+
+        $r = $this->chamar('anexos_delete', [1, $anexo['id']]);
+
+        $this->assertSame(200, $r['code']);
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
+    }
 }

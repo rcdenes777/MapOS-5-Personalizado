@@ -1587,6 +1587,9 @@ class OsController extends REST_Controller
                 if ($resultado['estado'] === 'arquivo') {
                     $resultado['relativo'] = $relativo;
                     $resultado['rotulo'] = $rotulo;
+                    $resultado['pasta'] = $pasta;
+                    $resultado['nome'] = $nome;
+                    $resultado['miniatura'] = $miniatura;
 
                     return $resultado;
                 }
@@ -1607,6 +1610,9 @@ class OsController extends REST_Controller
             if ($resultado['estado'] === 'arquivo') {
                 $resultado['relativo'] = $relativo;
                 $resultado['rotulo'] = 'legado';
+                $resultado['pasta'] = $pasta;
+                $resultado['nome'] = $nome;
+                $resultado['miniatura'] = $miniatura;
             }
 
             return $resultado;
@@ -1625,6 +1631,9 @@ class OsController extends REST_Controller
         if ($resultado['estado'] === 'arquivo') {
             $resultado['relativo'] = $sufixo;
             $resultado['rotulo'] = 'storage';
+            $resultado['pasta'] = $pasta;
+            $resultado['nome'] = $nome;
+            $resultado['miniatura'] = $miniatura;
         }
 
         return $resultado;
@@ -1701,8 +1710,16 @@ class OsController extends REST_Controller
             return false;
         }
         $nomes = @scandir($pai);
+        if (! is_array($nomes)) {
+            return false;
+        }
+        foreach ($nomes as $item) {
+            if ($item === $nome || strcasecmp($item, $nome) === 0) {
+                return false;
+            }
+        }
 
-        return is_array($nomes) && ! in_array($nome, $nomes, true);
+        return true;
     }
 
     /**
@@ -1748,6 +1765,8 @@ class OsController extends REST_Controller
                 } else {
                     $this->db->or_where('anexo', $nome)->or_where('thumb', $nome);
                 }
+                // O helper antigo aplica basename em outra row (ex.: sub/alias.txt).
+                $this->db->or_like('anexo', '/' . $nome, 'before')->or_like('thumb', '/' . $nome, 'before');
                 $indice++;
             }
             $this->db->group_end()->limit(1);
@@ -1768,13 +1787,26 @@ class OsController extends REST_Controller
     /** Remove o arquivo somente com identidade dev/ino e caminho revalidados. */
     private function removerArquivoAnexo(array $info): bool
     {
-        $arquivo = (string) ($info['caminho'] ?? '');
+        $revalidado = $this->classificarArquivoAnexo(
+            (string) ($info['pasta'] ?? ''),
+            (string) ($info['nome'] ?? ''),
+            (bool) ($info['miniatura'] ?? false)
+        );
+        if ($revalidado['estado'] !== 'arquivo'
+            || $revalidado['caminho'] !== ($info['caminho'] ?? null)
+            || $revalidado['dev'] !== ($info['dev'] ?? null)
+            || $revalidado['ino'] !== ($info['ino'] ?? null)) {
+            return false;
+        }
+
+        $arquivo = (string) $revalidado['caminho'];
         clearstatcache(true, $arquivo);
         $st = @lstat($arquivo);
         if (! is_array($st)
             || (($st['mode'] & 0170000) !== 0100000)
-            || $st['dev'] !== ($info['dev'] ?? null)
-            || $st['ino'] !== ($info['ino'] ?? null)) {
+            || (int) $st['nlink'] > 1
+            || $st['dev'] !== $info['dev']
+            || $st['ino'] !== $info['ino']) {
             return false;
         }
 

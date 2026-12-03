@@ -4,7 +4,10 @@ if (! defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 
-require APPPATH . 'libraries/REST_Controller.php';
+// require_once: outros controllers de API carregam o mesmo arquivo no processo
+// (testes e execuções encadeadas); require simples redefinia as classes Format
+// e REST_Controller.
+require_once APPPATH . 'libraries/REST_Controller.php';
 
 class ServicosController extends REST_Controller
 {

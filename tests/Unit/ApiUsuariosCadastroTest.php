@@ -25,10 +25,13 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
 
     private mixed $chaveAnterior;
 
+    private array $postAnterior = [];
+
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->postAnterior = $_POST;
         $this->chaveAnterior = $_ENV['APP_ENCRYPTION_KEY'] ?? null;
         $_ENV['APP_ENCRYPTION_KEY'] ??= 'chave-de-teste';
 
@@ -59,6 +62,10 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
             public array $entrada = [];
 
             public bool $validacaoOk = true;
+
+            public int $nivel = PERMISSAO_ADMIN;
+
+            public int $idUsuario = 2;
 
             public function __construct($usuarios, $permissoes, $db)
             {
@@ -102,7 +109,7 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
 
             public function logged_user($reGenToken = false)
             {
-                return (object) ['level' => PERMISSAO_ADMIN, 'usuario' => (object) ['idUsuarios' => 1, 'nome' => 'Teste']];
+                return (object) ['level' => $this->nivel, 'usuario' => (object) ['idUsuarios' => $this->idUsuario, 'nome' => 'Teste']];
             }
 
             public function post($key = null, $xss_clean = null)
@@ -114,6 +121,8 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
 
     protected function tearDown(): void
     {
+        // O handler reescreve $_POST a partir do corpo da requisição.
+        $_POST = $this->postAnterior;
         if ($this->chaveAnterior === null) {
             unset($_ENV['APP_ENCRYPTION_KEY']);
         }
@@ -159,6 +168,21 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
         $this->assertSame(500, $resposta['code']);
         $this->assertFalse($resposta['data']['status']);
         $this->assertSame('Não foi possível adicionar o Usuário.', $resposta['data']['message']);
+        $this->assertSame(0, (int) $this->db->count_all('usuarios'));
+    }
+
+    public function testGrupoAtivoNaoDelegavelResponde403SemEscrita(): void
+    {
+        // Operador não-admin no grupo 5, que só vê clientes; alvo no grupo 3,
+        // que exclui clientes: o alvo tem código que o operador não possui.
+        $this->db->query("INSERT INTO permissoes (idPermissao, nome, situacao, permissoes) VALUES (5, 'Operador', 1, '{\"vCliente\":true}'), (3, 'Alvo', 1, '{\"dCliente\":true}')");
+        $this->controller->nivel = 5;
+        $this->controller->idUsuario = 2;
+
+        $resposta = $this->chamar(['permissoes_id' => '3']);
+
+        $this->assertSame(403, $resposta['code']);
+        $this->assertFalse($resposta['data']['status']);
         $this->assertSame(0, (int) $this->db->count_all('usuarios'));
     }
 

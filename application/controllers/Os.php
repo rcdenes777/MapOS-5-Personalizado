@@ -1825,12 +1825,27 @@ class Os extends MY_Controller
             return;
         }
 
-        foreach (osArquivosDosAnexos([$anexo], FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos') as $arquivo) {
-            @unlink($arquivo);
-        }
+        require_once APPPATH . 'libraries/AnexoExclusao.php';
+        $resultado = (new AnexoExclusao($this->db))->excluir($anexo, $idOs);
 
-        if (! $this->os_model->delete('anexos', 'idAnexos', $idAnexo)) {
-            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível excluir o anexo. Tente de novo.']);
+        if ($resultado['estado'] === 'invalido') {
+            $this->responderJson(500, ['result' => false, 'message' => 'O anexo aponta para um caminho inválido ou fora da área permitida. Nada foi removido.']);
+
+            return;
+        }
+        if ($resultado['estado'] === 'shared_incerto') {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível verificar se o anexo é compartilhado. Nada foi removido.']);
+
+            return;
+        }
+        if ($resultado['estado'] === 'delete_incerto') {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível confirmar a exclusão do anexo. O metadado pode ter sido excluído; os arquivos não foram removidos e precisam de verificação.']);
+
+            return;
+        }
+        if ($resultado['estado'] === 'retencao') {
+            log_message('error', 'Anexo excluído do banco, conteúdo retido: anexo=' . (int) $anexo->idAnexos . ' os=' . $idOs . ' retidos=' . implode('; ', $resultado['refs']));
+            $this->responderJson(500, ['result' => false, 'message' => 'O metadado foi excluído, mas o conteúdo não pôde ser removido. O arquivo ficou retido para verificação.']);
 
             return;
         }

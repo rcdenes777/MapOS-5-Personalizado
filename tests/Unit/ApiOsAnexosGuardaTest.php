@@ -7,6 +7,7 @@ require_once APPPATH . 'helpers/armazenamento_helper.php';
 require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
 require_once APPPATH . 'helpers/trifase_estoque_helper.php';
 require_once APPPATH . 'controllers/api/v1/OsController.php';
+require_once APPPATH . 'libraries/AnexoExclusao.php';
 require_once __DIR__ . '/../Support/ApiEnvelope.php';
 
 /**
@@ -479,12 +480,12 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
     {
         $anexo = $this->anexoDeTeste(1, 'snapshot.txt', true);
         $snapshot = $this->db->where('idAnexos', $anexo['id'])->get('anexos')->row();
-        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+        if (! method_exists(AnexoExclusao::class, 'removerRegistro')) {
             $this->markTestSkipped('Método novo; interface do candidato.');
         }
-        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+        $metodo = new ReflectionMethod(AnexoExclusao::class, 'removerRegistro');
 
-        $this->assertTrue($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertTrue($metodo->invoke(new AnexoExclusao($this->db), $snapshot, 1));
         $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
     }
 
@@ -493,12 +494,12 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         $anexo = $this->anexoDeTeste(1, 'path-snap.txt', false);
         $snapshot = $this->db->where('idAnexos', $anexo['id'])->get('anexos')->row();
         $this->db->where('idAnexos', $anexo['id'])->update('anexos', ['path' => strtoupper((string) $snapshot->path)]);
-        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+        if (! method_exists(AnexoExclusao::class, 'removerRegistro')) {
             $this->markTestSkipped('Método novo; interface do candidato.');
         }
-        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+        $metodo = new ReflectionMethod(AnexoExclusao::class, 'removerRegistro');
 
-        $this->assertFalse($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertFalse($metodo->invoke(new AnexoExclusao($this->db), $snapshot, 1));
         $this->assertSame(1, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
     }
 
@@ -508,12 +509,12 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         $id = (int) $this->db->insert_id();
         $snapshot = $this->db->where('idAnexos', $id)->get('anexos')->row();
         $this->db->where('idAnexos', $id)->update('anexos', ['thumb' => '']);
-        if (! method_exists(OsController::class, 'removerRegistroAnexo')) {
+        if (! method_exists(AnexoExclusao::class, 'removerRegistro')) {
             $this->markTestSkipped('Método novo; interface do candidato.');
         }
-        $metodo = new ReflectionMethod(OsController::class, 'removerRegistroAnexo');
+        $metodo = new ReflectionMethod(AnexoExclusao::class, 'removerRegistro');
 
-        $this->assertFalse($metodo->invoke($this->controller, $snapshot, 1));
+        $this->assertFalse($metodo->invoke(new AnexoExclusao($this->db), $snapshot, 1));
         $this->assertSame(1, (int) $this->db->where('idAnexos', $id)->count_all_results('anexos'));
     }
 

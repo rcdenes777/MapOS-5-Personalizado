@@ -121,6 +121,42 @@ final class OsListagemTest extends MaposTestCase
         $this->assertSame('', $porId[2]->selo_garantia);
     }
 
+    public function testUltimaCorrecaoInvalidaMantemOsSemRecuperarSeloAnterior(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $this->db->where('idOs', 1)->update('os', ['idOs' => 701]);
+        $this->db->where('idOs', 4)->update('os', ['idOs' => 702]);
+        $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (701, ?), (2, ?), (3, ?)', ['retrato-antigo', 'retrato-saudavel', 'so-retrato']);
+        foreach ([[1, 701, '{"selo":"historico-antigo"}'], [2, 701, '{invalido'], [3, 2, '{invalido'], [4, 2, '{"selo":"0041"}']] as $evento) {
+            $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (?, ?, ?)', $evento);
+        }
+
+        $linhas = $model->listar([], 10, 0, null, true);
+        $this->assertSame([702, 701, 3, 2], $this->ids($linhas));
+        $this->assertSame(4, $model->contar([], null, true));
+        $porId = array_column($linhas, null, 'idOs');
+        $this->assertNull($porId[701]->selo_garantia);
+        $this->assertEquals(1, $porId[701]->selo_garantia_indisponivel);
+        $this->assertSame('0041', $porId[2]->selo_garantia);
+        $this->assertEquals(0, $porId[2]->selo_garantia_indisponivel);
+        $this->assertSame('so-retrato', $porId[3]->selo_garantia);
+        $this->assertEquals(0, $porId[3]->selo_garantia_indisponivel);
+
+        foreach ([
+            [['pesquisa' => 'retrato-antigo'], []], [['pesquisa' => 'historico-antigo'], []],
+            [['pesquisa' => 'Ana Souza'], [701, 3]], [['pesquisa' => '701'], [701]],
+            [['pesquisa' => '0041'], [2]], [['pesquisa' => '701', 'status' => 'Cancelado'], []],
+            [['pesquisa' => 'Ana Souza', 'de' => '2026-10-01'], [701]],
+        ] as [$filtros, $ids]) {
+            $this->assertSame($ids, $this->ids($model->listar($filtros, 10, 0, null, true)));
+            $this->assertSame(count($ids), $model->contar($filtros, null, true));
+        }
+        $semSelo = $model->listar(['pesquisa' => '701'], 10, 0);
+        $this->assertSame([701], $this->ids($semSelo));
+        $this->assertObjectNotHasProperty('selo_garantia_indisponivel', $semSelo[0]);
+    }
+
     public function testCorrecaoOrfaNaoApareceNemEntraNaBusca(): void
     {
         $model = $this->model();

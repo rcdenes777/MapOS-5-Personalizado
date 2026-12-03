@@ -274,6 +274,33 @@ final class TrifaseOsListagemViewTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('contextosDaListagem')]
+    public function testSeloIndisponivelDiferenciaRegistroCorrompidoDeSeloVazio(array $opcoes, string $contexto): void
+    {
+        $linhas = [];
+        foreach ([[null, 1], [null, 0], ['', 0], ['0041', 0]] as $i => [$selo, $indisponivel]) {
+            $linhas[] = (object) [
+                'idOs' => $i + 1, 'nomeCliente' => 'Cliente de teste', 'clientes_id' => 1,
+                'descricaoProduto' => 'Placa', 'responsavel' => 'Técnico',
+                'dataInicial' => '2026-11-02', 'dataFinal' => '2026-11-06',
+                'status' => 'Finalizado', 'faturado' => 0, 'total' => 0,
+                'selo_garantia' => $selo, 'selo_garantia_indisponivel' => $indisponivel,
+            ];
+        }
+        $html = $this->renderizar([], [], $opcoes + ['results' => $linhas]);
+        $this->assertStringContainsString($contexto, $html);
+        $this->assertSame(['Selo indisponível', '—', '—', '0041'], $this->celulas($html, 'Num. Garantia'));
+    }
+
+    public static function contextosDaListagem(): array
+    {
+        return [
+            'operacional' => [['contextoFinanceiro' => false], 'action="' . site_url('os') . '"'],
+            'financeiro' => [['filtros' => ['pendencia' => 'todas']], 'Ver histórico'],
+            'historico' => [['filtros' => ['pendencia' => 'nenhuma']], 'Histórico — casos sem pendência'],
+        ];
+    }
+
     private function renderizar(array $resumos, array $os = [], array $opcoes = []): string
     {
         $dados = array_replace([

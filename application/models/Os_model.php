@@ -132,9 +132,10 @@ class Os_model extends CI_Model
         if (trifaseEntregaConsultaDisponivel($this->db)) {
             $this->db->select('(SELECT e.entregue_em FROM trifase_entregas_estado s JOIN trifase_entregas_eventos e ON e.id = s.evento_id AND e.os_id = s.os_id WHERE s.os_id = os.idOs) AS entregue_em', false);
         }
-        $selo = $this->expressaoSeloGarantia($seloGarantia);
+        [$selo, $indisponivel] = $this->expressoesSeloGarantia($seloGarantia);
         if ($selo !== null) {
             $this->db->select($selo . ' AS selo_garantia', false);
+            $this->db->select($indisponivel . ' AS selo_garantia_indisponivel', false);
         }
         $this->aplicarFiltros($filtros, $statusVisiveis, $selo);
 
@@ -155,26 +156,35 @@ class Os_model extends CI_Model
     /** Total da listagem com os mesmos filtros de listar(). */
     public function contar(array $filtros, ?array $statusVisiveis = null, bool $seloGarantia = false): int
     {
-        $this->aplicarFiltros($filtros, $statusVisiveis, $this->expressaoSeloGarantia($seloGarantia));
+        [$selo] = $this->expressoesSeloGarantia($seloGarantia);
+        $this->aplicarFiltros($filtros, $statusVisiveis, $selo);
 
         return (int) $this->db->count_all_results();
     }
 
-    /** Uma linha por OS: retrato por chave primária e correção mais recente por id. */
-    private function expressaoSeloGarantia(bool $habilitado): ?string
+    /**
+     * Uma linha por OS: retrato por chave primária e correção mais recente por id.
+     *
+     * @return array{0: string, 1: string}|array{0: null, 1: null} Selo e indicador de indisponibilidade
+     */
+    private function expressoesSeloGarantia(bool $habilitado): array
     {
         if (! $habilitado || ! $this->db->table_exists('trifase_os_equipamentos')) {
-            return null;
+            return [null, null];
         }
 
         $this->db->join('trifase_os_equipamentos selo_retrato', 'selo_retrato.os_id = os.idOs', 'left');
         if (! $this->db->table_exists('trifase_equipamento_correcoes')) {
-            return '(selo_retrato.selo)';
+            return ['(selo_retrato.selo)', '0'];
         }
 
         $this->db->join('trifase_equipamento_correcoes selo_correcao', 'selo_correcao.os_id = selo_retrato.os_id AND selo_correcao.id = (SELECT MAX(sc.id) FROM trifase_equipamento_correcoes sc WHERE sc.os_id = selo_retrato.os_id)', 'left', false);
-        $extraido = "JSON_EXTRACT(selo_correcao.depois, '$.selo')";
-        $tipo = "JSON_TYPE(selo_correcao.depois, '$.selo')";
+        // Protege o argumento das funções JSON, sem depender da ordem dos predicados.
+        $valido = 'JSON_VALID(selo_correcao.depois) = 1';
+        $documento = "(CASE WHEN {$valido} THEN selo_correcao.depois ELSE '{}' END)";
+        $indisponivel = '(selo_correcao.id IS NOT NULL AND COALESCE(JSON_VALID(selo_correcao.depois), 0) = 0)';
+        $extraido = "JSON_EXTRACT({$documento}, '$.selo')";
+        $tipo = "JSON_TYPE({$documento}, '$.selo')";
         if ($this->db->dbdriver !== 'sqlite3') {
             $tipo = "JSON_TYPE({$extraido})";
             // JSON null em MySQL vira o texto "null" com JSON_UNQUOTE; o
@@ -182,7 +192,9 @@ class Os_model extends CI_Model
             $extraido = "(CASE WHEN {$tipo} = 'NULL' THEN NULL ELSE JSON_UNQUOTE({$extraido}) END)";
         }
 
-        return "(CASE WHEN {$tipo} IS NOT NULL THEN {$extraido} ELSE selo_retrato.selo END)";
+        $selo = "(CASE WHEN {$indisponivel} THEN NULL WHEN {$tipo} IS NOT NULL THEN {$extraido} ELSE selo_retrato.selo END)";
+
+        return [$selo, $indisponivel];
     }
 
     /**

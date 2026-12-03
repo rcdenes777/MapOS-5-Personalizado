@@ -25,20 +25,11 @@ final class ArquivosExclusaoTest extends MaposTestCase
     {
         $r = $this->executar('sucesso');
         $this->assertFalse($r['existe']);
+        $this->assertFalse($r['estado_existe']);
         $this->assertSame(1, $r['deletes']);
         $this->assertSame('vizinho preservado', $r['vizinho']);
         $this->assertNotEmpty($r['sucesso']);
         $this->assertSame(0, $r['quarentena']);
-    }
-
-    public function testFalhaNoDeleteRestauraArquivo(): void
-    {
-        $r = $this->executar('delete-falha');
-        $this->assertTrue($r['existe']);
-        $this->assertSame(1, $r['deletes']);
-        $this->assertNotEmpty($r['erro']);
-        $this->assertSame(0, $r['quarentena']);
-        $this->assertSame('vizinho preservado', $r['vizinho']);
     }
 
     public function testArquivoCompartilhadoPreservaConteudo(): void
@@ -58,19 +49,28 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $this->assertSame('externo preservado', $r['externo']);
     }
 
+    public function testAncestralSymlinkNaoSaiDaRaiz(): void
+    {
+        $r = $this->executar('ancestral-symlink');
+        $this->assertSame(0, $r['deletes']);
+        $this->assertNotEmpty($r['erro']);
+        $this->assertTrue($r['externo_arquivos']);
+    }
+
     public function testSymlinkNaoApagaAlvo(): void
     {
         $r = $this->executar('symlink');
         $this->assertSame(0, $r['deletes']);
         $this->assertNotEmpty($r['erro']);
         $this->assertSame('vizinho preservado', $r['vizinho']);
-        $this->assertTrue($r['symlink']);
+        $this->assertTrue($r['link']);
     }
 
     public function testArquivoAusenteRemoveSoMetadado(): void
     {
         $r = $this->executar('ausente');
         $this->assertSame(1, $r['deletes']);
+        $this->assertFalse($r['estado_existe']);
         $this->assertNotEmpty($r['sucesso']);
         $this->assertSame(0, $r['quarentena']);
     }
@@ -84,22 +84,45 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $this->assertSame(0, $r['quarentena']);
     }
 
-    public function testFalhaNaRemocaoFinalMantemQuarentena(): void
+    public function testDeleteFalsePreservaQuarentenaSemRestaurar(): void
+    {
+        $r = $this->executar('delete-falha');
+        $this->assertFalse($r['existe']);
+        $this->assertSame(1, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertSame(1, $r['quarentena']);
+        $this->assertNotEmpty($r['erro']);
+    }
+
+    public function testDeleteComExcecaoPreservaQuarentena(): void
+    {
+        $r = $this->executar('delete-excecao');
+        $this->assertFalse($r['existe']);
+        $this->assertSame(1, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertSame(1, $r['quarentena']);
+        $this->assertNotEmpty($r['erro']);
+    }
+
+    public function testDeleteSemLinhaAfetadaEIncertoSemProva(): void
+    {
+        $r = $this->executar('delete-0rows');
+        $this->assertFalse($r['existe']);
+        $this->assertSame(1, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertSame(1, $r['quarentena']);
+        $this->assertNotEmpty($r['erro']);
+    }
+
+    public function testFalhaNaRemocaoFinalNaoInformaSucesso(): void
     {
         $r = $this->executar('unlink-falha');
         $this->assertFalse($r['existe']);
+        $this->assertFalse($r['estado_existe']);
         $this->assertSame(1, $r['deletes']);
         $this->assertSame(1, $r['quarentena']);
-        $this->assertNotEmpty($r['sucesso']);
-    }
-
-    public function testRecuperaQuarentenaDeExecucaoInterrompida(): void
-    {
-        $r = $this->executar('quarentena-recuperacao');
-        $this->assertFalse($r['existe']);
-        $this->assertSame(1, $r['deletes']);
-        $this->assertSame(0, $r['quarentena']);
-        $this->assertNotEmpty($r['sucesso']);
+        $this->assertNotEmpty($r['erro']);
+        $this->assertNull($r['sucesso']);
     }
 
     public function testFalhaNoRenameParaQuarentenaPreservaRegistro(): void
@@ -107,18 +130,17 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $r = $this->executar('rename-falha');
         $this->assertTrue($r['existe']);
         $this->assertSame(0, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
         $this->assertNotEmpty($r['erro']);
-        $this->assertSame(0, $r['quarentena']);
-        $this->assertSame('vizinho preservado', $r['vizinho']);
     }
 
-    public function testExcecaoNoDeleteRestauraArquivo(): void
+    public function testQuarentenaSemVinculoNaoRestauraNemExclui(): void
     {
-        $r = $this->executar('delete-excecao');
-        $this->assertTrue($r['existe']);
-        $this->assertSame(1, $r['deletes']);
+        $r = $this->executar('quarentena-existente');
+        $this->assertFalse($r['existe']);
+        $this->assertSame(0, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertSame(1, $r['quarentena']);
         $this->assertNotEmpty($r['erro']);
-        $this->assertSame(0, $r['quarentena']);
-        $this->assertSame('vizinho preservado', $r['vizinho']);
     }
 }

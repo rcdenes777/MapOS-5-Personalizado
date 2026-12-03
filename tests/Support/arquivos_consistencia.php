@@ -128,8 +128,12 @@ $controller->db = new class($cenario) {
     }
     public function count_all_results($table)
     {
-        // O driver devolve 0 quando o SELECT falha com db_debug desligado; o
-        // candidato não pode confundir isso com "sem referências".
+        if ($this->cenario === 'consulta-falha') {
+            // CI 3.1.13: query() devolve FALSE e count_all_results() chama
+            // num_rows() nesse retorno; o catch anterior preservava o arquivo.
+            throw new Error('Call to a member function num_rows() on bool');
+        }
+
         return $this->cenario === 'referenciado' ? 1 : 0;
     }
     public function get($table)

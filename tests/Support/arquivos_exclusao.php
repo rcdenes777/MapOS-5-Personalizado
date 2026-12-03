@@ -29,9 +29,29 @@ if (! function_exists('log_info')) {
     {
     }
 }
+if (! function_exists('removerArvore021r2')) {
+    function removerArvore021r2(string $dir): void
+    {
+        if (is_link($dir) || is_file($dir)) {
+            unlink($dir);
+
+            return;
+        }
+        if (! is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            removerArvore021r2($dir . DIRECTORY_SEPARATOR . $item);
+        }
+        rmdir($dir);
+    }
+}
 
 $id = 7;
-$root = sys_get_temp_dir() . '/mapos-021r-' . bin2hex(random_bytes(8));
+$root = sys_get_temp_dir() . '/mapos-021r2-' . bin2hex(random_bytes(8));
 mkdir($root, 0700, true);
 $_ENV['STORAGE_PATH'] = $root;
 
@@ -40,33 +60,44 @@ $relativo = 'arquivos/' . date('d-m-Y') . '/' . $pasta . '/novo.txt';
 $arquivo = $root . '/' . $relativo;
 $vizinho = $root . '/vizinho.txt';
 $externo = $root . '-externo.txt';
+$externoArquivos = $root . '-externo-arquivos';
+$estado = new stdClass();
+$estado->existe = true;
+
 file_put_contents($vizinho, 'vizinho preservado');
 file_put_contents($externo, 'externo preservado');
 
-if ($cenario !== 'ausente' && $cenario !== 'quarentena-recuperacao') {
-    mkdir(dirname($arquivo), 0700, true);
-    file_put_contents($arquivo, 'conteudo sintetico');
+$caminhoBanco = $relativo;
+switch ($cenario) {
+    case 'ausente':
+    case 'quarentena-existente':
+        break;
+    case 'externo':
+        $caminhoBanco = $externo;
+        break;
+    case 'ancestral-symlink':
+        mkdir($externoArquivos . '/arquivos/' . date('d-m-Y') . '/' . $pasta, 0700, true);
+        file_put_contents($externoArquivos . '/arquivos/' . date('d-m-Y') . '/' . $pasta . '/novo.txt', 'conteudo sintetico');
+        symlink($externoArquivos . '/arquivos', $root . '/arquivos');
+        break;
+    case 'symlink':
+        mkdir(dirname($arquivo), 0700, true);
+        symlink($vizinho, $arquivo);
+        break;
+    case 'rename-falha':
+        mkdir(dirname($arquivo), 0700, true);
+        file_put_contents($arquivo, 'conteudo sintetico');
+        file_put_contents($root . '/.quarentena', 'bloqueio');
+        break;
+    default:
+        mkdir(dirname($arquivo), 0700, true);
+        file_put_contents($arquivo, 'conteudo sintetico');
+        break;
 }
 
-if ($cenario === 'symlink') {
-    unlink($arquivo);
-    symlink($vizinho, $arquivo);
-}
-
-if ($cenario === 'quarentena-recuperacao') {
+if ($cenario === 'quarentena-existente') {
     mkdir($root . '/.quarentena', 0700, true);
     file_put_contents($root . '/.quarentena/' . $id . '-abcdef-novo.txt', 'conteudo sintetico');
-}
-
-// Pasta de quarentena bloqueada por um arquivo homônimo: o rename não pode
-// acontecer e o registro/arquivo precisam ser preservados.
-if ($cenario === 'rename-falha') {
-    file_put_contents($root . '/.quarentena', 'bloqueio');
-}
-
-$caminhoBanco = $relativo;
-if ($cenario === 'externo') {
-    $caminhoBanco = $externo;
 }
 
 $controller = new class($cenario) extends Arquivos {
@@ -88,12 +119,16 @@ $controller = new class($cenario) extends Arquivos {
         return parent::removerQuarentena($quarentena);
     }
 };
-$controller->arquivos_model = new class($caminhoBanco) {
-    public function __construct(private string $caminho)
+$controller->arquivos_model = new class($caminhoBanco, $estado) {
+    public function __construct(private string $caminho, private stdClass $estado)
     {
     }
     public function getById($id)
     {
+        if (! $this->estado->existe) {
+            return null;
+        }
+
         return (object) ['idDocumentos' => (int) $id, 'path' => $this->caminho, 'file' => basename($this->caminho), 'documento' => 'Teste'];
     }
 };
@@ -126,14 +161,17 @@ $controller->permission = new class() {
         return true;
     }
 };
-$controller->db = new class($cenario) {
+$controller->db = new class($cenario, $estado) {
     public bool $db_debug = true;
     public string $dbdriver = 'mysqli';
     public int $deletes = 0;
+    private int $afetadas = 0;
     private string $cenario;
-    public function __construct($cenario)
+    private stdClass $estado;
+    public function __construct($cenario, stdClass $estado)
     {
         $this->cenario = $cenario;
+        $this->estado = $estado;
     }
     public function select($campos)
     {
@@ -182,8 +220,24 @@ $controller->db = new class($cenario) {
         if ($this->cenario === 'delete-excecao') {
             throw new RuntimeException('falha sintetica no DELETE');
         }
+        if ($this->cenario === 'delete-falha') {
+            $this->afetadas = 0;
 
-        return $this->cenario !== 'delete-falha';
+            return false;
+        }
+        if ($this->cenario === 'delete-0rows') {
+            $this->afetadas = 0;
+
+            return true;
+        }
+        $this->afetadas = 1;
+        $this->estado->existe = false;
+
+        return true;
+    }
+    public function affected_rows()
+    {
+        return $this->afetadas;
     }
 };
 
@@ -199,48 +253,23 @@ try {
         glob($root . '/.quarentena/*') ?: [],
         static fn (string $q): bool => basename($q) !== 'index.html'
     ));
+    $alvoExterno = $externoArquivos . '/arquivos/' . date('d-m-Y') . '/' . $pasta . '/novo.txt';
     echo json_encode([
         'existe' => is_file($arquivo),
-        'symlink' => is_link($arquivo),
+        'link' => is_link($arquivo),
         'vizinho' => file_get_contents($vizinho),
         'externo' => file_get_contents($externo),
+        'externo_arquivos' => file_exists($alvoExterno),
         'deletes' => $controller->db->deletes,
+        'estado_existe' => $estado->existe,
         'erro' => $controller->session->flash['error'] ?? null,
         'sucesso' => $controller->session->flash['success'] ?? null,
         'quarentena' => count($quarentena),
     ], JSON_THROW_ON_ERROR), PHP_EOL;
 } finally {
-    if (is_dir($root . '/.quarentena')) {
-        foreach (glob($root . '/.quarentena/*') ?: [] as $q) {
-            unlink($q);
-        }
-        rmdir($root . '/.quarentena');
-    }
-    if (is_file($root . '/.quarentena')) {
-        unlink($root . '/.quarentena');
-    }
-    if (is_file($arquivo)) {
-        unlink($arquivo);
-    }
-    if (is_link($arquivo)) {
-        unlink($arquivo);
-    }
-    if (is_file($vizinho)) {
-        unlink($vizinho);
-    }
+    removerArvore021r2($root);
+    removerArvore021r2($externoArquivos);
     if (is_file($externo)) {
         unlink($externo);
     }
-    $dir = dirname($arquivo);
-    if (is_dir($dir)) {
-        rmdir($dir);
-    }
-    $dia = dirname($dir);
-    if (is_dir($dia)) {
-        rmdir($dia);
-    }
-    if (is_dir($root . '/arquivos')) {
-        rmdir($root . '/arquivos');
-    }
-    rmdir($root);
 }

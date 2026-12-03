@@ -140,12 +140,37 @@ class ServicosController extends REST_Controller
             'preco' => $preco,
         ];
 
+        // A edição é um UPDATE: sem a linha, o Query Builder ainda devolve true.
+        if (! $this->servicos_model->getById($id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Serviço não encontrado.',
+            ], REST_Controller::HTTP_NOT_FOUND);
+
+            return;
+        }
+
         if ($this->servicos_model->edit('servicos', $data, 'idServicos', $id)) {
+            // Um único readback: a resposta nunca promete sucesso sem a linha.
+            /** @var object|null $servico */
+            $servico = $this->servicos_model->getById($id);
+
+            if (! $servico) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Serviço não encontrado.',
+                ], REST_Controller::HTTP_NOT_FOUND);
+
+                return;
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Serviço editado com sucesso!',
-                'result' => $this->servicos_model->getById($id),
+                'result' => $servico,
             ], REST_Controller::HTTP_OK);
+
+            return;
         }
 
         $this->response([

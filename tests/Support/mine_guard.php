@@ -47,9 +47,18 @@ if ($cenario === 'cliente-removido') {
 if ($cenario === 'sessao-sem-versao') {
     unset($sessao['cliente_token_versao']);
 }
-if ($cenario === 'sem-coluna') {
+if ($cenario === 'sem-coluna' || $cenario === 'sem-coluna-removido') {
     $db->query('ALTER TABLE clientes DROP COLUMN token_versao');
     unset($sessao['cliente_token_versao']);
+}
+if ($cenario === 'sem-coluna-removido') {
+    $db->where('idClientes', 1)->delete('clientes');
+}
+if ($cenario === 'versao-nula') {
+    $db->where('idClientes', 1)->update('clientes', ['token_versao' => null]);
+}
+if ($cenario === 'db-incompleto') {
+    $db = new stdClass();
 }
 
 $controlador = new class($db, $sessao) extends Mine {
@@ -99,6 +108,8 @@ try {
 } catch (RuntimeException $e) {
     $resultado['redirect'] = $e->getMessage();
     $resultado['sessao'] = $controlador->session->userdata();
+} catch (Error $e) {
+    $resultado['erro_db'] = true;
 }
 
 echo json_encode($resultado, JSON_THROW_ON_ERROR), PHP_EOL;

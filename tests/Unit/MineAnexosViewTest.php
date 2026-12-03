@@ -43,17 +43,33 @@ final class MineAnexosViewTest extends \PHPUnit\Framework\TestCase
             }
         };
         $mine->db = new class() {
+            private string $table = '';
+            public function field_exists($field, $table)
+            {
+                return true;
+            }
+            public function select($fields)
+            {
+                return $this;
+            }
+            public function limit($limit)
+            {
+                return $this;
+            }
             public function where($key, $value)
             {
                 return $this;
             }
-            public function get($table, $limit)
+            public function get($table, $limit = null)
             {
+                $this->table = $table;
                 return $this;
             }
             public function row()
             {
-                return (object) ['idAnexos' => 8, 'os_id' => 10];
+                return $this->table === 'clientes'
+                    ? (object) ['idClientes' => 1, 'token_versao' => 1]
+                    : (object) ['idAnexos' => 8, 'os_id' => 10];
             }
         };
         $mine->load = new class() {

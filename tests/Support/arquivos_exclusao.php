@@ -104,7 +104,7 @@ switch ($cenario) {
         break;
 }
 
-if (in_array($cenario, ['quarentena-existente', 'externo-inexistente'], true)) {
+if (in_array($cenario, ['quarentena-existente', 'externo-inexistente', 'quarentena-com-arquivo'], true)) {
     mkdir($root . '/.quarentena', 0700, true);
     file_put_contents($root . '/.quarentena/' . $id . '-abcdef-novo.txt', 'conteudo sintetico');
 }

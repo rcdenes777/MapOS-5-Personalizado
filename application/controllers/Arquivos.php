@@ -229,7 +229,7 @@ class Arquivos extends MY_Controller
         } finally {
             $this->db->db_debug = $debugAnterior;
         }
-        if ($consulta === false || ! is_object($consulta) || $consulta->num_rows() > 0) {
+        if ($consulta === false || ! is_object($consulta) || $consulta->num_rows() !== 0) {
             return false;
         }
         if (! @unlink($arquivo)) {
@@ -279,6 +279,8 @@ class Arquivos extends MY_Controller
         $id = (int) $id;
         $retorno = site_url('arquivos') . listagemQuery(listagemFiltros(self::FILTROS, $this->input->get()));
         $caminhoBanco = (string) ($file->path ?? '');
+        // NULL não é equivalente a '': o DELETE precisa usar IS NULL.
+        $caminhoExclusao = $file->path === null ? null : (string) $file->path;
         $classificacao = $this->classificarArquivoExclusao($caminhoBanco);
 
         if ($classificacao['estado'] === 'invalido') {
@@ -288,15 +290,14 @@ class Arquivos extends MY_Controller
 
         $arquivo = $classificacao['caminho'] ?? null;
 
-        if ($arquivo === null) {
-            // Ausência comprovada. Se existe quarentena deste id, o vínculo não
-            // está demonstrado: não apagar o metadado e instruir a recuperação.
-            if ($this->quarentenaComId($id) > 0) {
-                $this->session->set_flashdata('error', 'Há conteúdo em quarentena para este registro. Recupere-o manualmente antes de excluir; o registro foi preservado.');
-                redirect($retorno);
-            }
+        // Uma quarentena anterior ou inspeção inconclusiva bloqueia qualquer nova exclusão.
+        if ($this->quarentenaComId($id) !== 0) {
+            $this->session->set_flashdata('error', 'Quarentena existente ou não verificável. O registro foi preservado; contate o administrador.');
+            redirect($retorno);
+        }
 
-            $resultado = $this->removerRegistro($id);
+        if ($arquivo === null) {
+            $resultado = $this->removerRegistro($id, $caminhoExclusao);
             if ($resultado === 'confirmado') {
                 log_info('Removeu um arquivo sem conteúdo local. ID: ' . $id);
                 $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
@@ -314,7 +315,7 @@ class Arquivos extends MY_Controller
         if ($compartilhado) {
             // O conteúdo continua referenciado por outro registro ou por outro
             // link; remove só o metadado e nunca o arquivo.
-            $resultado = $this->removerRegistro($id);
+            $resultado = $this->removerRegistro($id, $caminhoExclusao);
             if ($resultado === 'confirmado') {
                 log_message('info', 'Registro de arquivo excluído; arquivo compartilhado preservado. ID: ' . $id);
                 $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
@@ -335,7 +336,7 @@ class Arquivos extends MY_Controller
 
         log_message('error', 'Arquivo em quarentena antes da exclusão. ID: ' . $id . '; ' . $this->referenciaReconciliacao($quarentena));
 
-        $resultado = $this->removerRegistro($id);
+        $resultado = $this->removerRegistro($id, $caminhoExclusao);
         if ($resultado !== 'confirmado') {
             // DELETE false, exceção ou verdadeiro sem linha afetada e leitura
             // inconclusiva: commit ambíguo. Não restaurar nem apagar de novo;
@@ -453,13 +454,13 @@ class Arquivos extends MY_Controller
     private function ausenciaComprovada(string $caminho): bool
     {
         $pai = dirname($caminho);
-        $erro = error_get_last();
-
-        if ($erro !== null && preg_match('/No such file or directory/i', (string) $erro['message'])) {
-            return true;
+        // Uma listagem bem-sucedida do pai distingue ausência de falha de stat.
+        if (! is_dir($pai) || ! is_executable($pai) || is_link($pai)) {
+            return false;
         }
+        $nomes = @scandir($pai);
 
-        return is_dir($pai) && is_executable($pai) && ! file_exists($caminho);
+        return is_array($nomes) && ! in_array(basename($caminho), $nomes, true);
     }
 
     /**
@@ -502,12 +503,18 @@ class Arquivos extends MY_Controller
      *
      * @return 'confirmado'|'incerto'
      */
-    private function removerRegistro(int $id): string
+    private function removerRegistro(int $id, ?string $caminhoBanco): string
     {
         $debugAnterior = $this->db->db_debug;
         try {
             $this->db->db_debug = false;
-            $ok = $this->db->where('idDocumentos', $id)->delete('documentos');
+            $this->db->where('idDocumentos', $id);
+            if ($caminhoBanco === null) {
+                $this->db->where('path', null);
+            } else {
+                $this->db->where('path', $caminhoBanco);
+            }
+            $ok = $this->db->delete('documentos');
             $afetadas = (int) $this->db->affected_rows();
         } catch (Throwable $e) {
             return 'incerto';
@@ -548,31 +555,27 @@ class Arquivos extends MY_Controller
     }
 
     /** Quantos arquivos deste id existem na quarentena, sem restaurar nada. */
-    private function quarentenaComId(int $id): int
+    private function quarentenaComId(int $id): ?int
     {
         $original = armazenamentoRaiz() . DIRECTORY_SEPARATOR . '.quarentena';
         if (is_link($original)) {
-            return 0;
+            return null;
         }
-        $pasta = realpath($original);
-        if ($pasta === false || ! is_dir($pasta)) {
-            return 0;
+        if (! is_dir($original)) {
+            return $this->ausenciaComprovada($original) ? 0 : null;
         }
-
-        $total = 0;
-        foreach (glob($pasta . DIRECTORY_SEPARATOR . $id . '-*') ?: [] as $item) {
-            if (is_file($item) && ! is_link($item)) {
-                $total++;
-            }
+        $nomes = @scandir($original);
+        if (! is_array($nomes)) {
+            return null;
         }
 
-        return $total;
+        return count(array_filter($nomes, static fn (string $nome): bool => str_starts_with($nome, $id . '-')));
     }
 
     /**
      * Movimenta para uma quarentena validada: diretório real sob a raiz, sem
      * symlink, no mesmo dispositivo do arquivo, nome novo (sem clobber) e
-     * identidade dev/ino conferida após o rename. Sem fallback de cópia.
+     * identidade dev/ino conferida após o vínculo. Sem fallback de cópia.
      */
     private function moverParaQuarentena(int $id, string $arquivo): ?string
     {
@@ -610,19 +613,26 @@ class Arquivos extends MY_Controller
         if (! @link($arquivo, $destino)) {
             return null;
         }
-        if (! @unlink($arquivo)) {
-            @unlink($destino);
+        clearstatcache(true, $arquivo);
+        clearstatcache(true, $destino);
+        $movido = @lstat($destino);
+        $origemAtual = @lstat($arquivo);
+        if (! is_array($movido)
+            || ($movido['mode'] & 0170000) !== 0100000
+            || $movido['dev'] !== $statArquivo['dev']
+            || $movido['ino'] !== $statArquivo['ino']
+            || ! is_array($origemAtual)
+            || ($origemAtual['mode'] & 0170000) !== 0100000
+            || $origemAtual['dev'] !== $statArquivo['dev']
+            || $origemAtual['ino'] !== $statArquivo['ino']) {
+            log_message('error', 'Identidade divergente após o vínculo para quarentena; conteúdo preservado em ' . $this->referenciaReconciliacao($destino));
 
             return null;
         }
 
-        $movido = @lstat($destino);
-        if (! is_array($movido)
-            || ($movido['mode'] & 0170000) !== 0100000
-            || $movido['dev'] !== $statArquivo['dev']
-            || $movido['ino'] !== $statArquivo['ino']) {
-            log_message('error', 'Identidade divergente após o rename para quarentena; conteúdo preservado em ' . $this->referenciaReconciliacao($destino));
-
+        if (! @unlink($arquivo)) {
+            // Preserve ambos os nomes para reconciliação em caso de incerteza.
+            log_message('error', 'Origem não removida após vínculo de quarentena. ' . $this->referenciaReconciliacao($destino));
             return null;
         }
 
@@ -645,6 +655,10 @@ class Arquivos extends MY_Controller
         $relativo = preg_replace('/[\x00-\x1F\x7F]+/', '', str_replace('\\', '/', trim($relativo)));
         if ($relativo === null || $relativo === '') {
             return 'relativo=ND';
+        }
+
+        if (armazenamentoCaminhoAbsoluto($relativo)) {
+            $relativo = armazenamentoRelativo($relativo) ?? ('nao-resolvido-' . substr(hash('sha256', $relativo), 0, 16));
         }
 
         return 'relativo=' . $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);

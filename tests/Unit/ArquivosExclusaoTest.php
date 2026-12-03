@@ -161,4 +161,14 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $this->assertTrue($r['estado_existe']);
         $this->assertNotEmpty($r['erro']);
     }
+
+    public function testQuarentenaPreviaComArquivoPresenteBloqueia(): void
+    {
+        $r = $this->executar('quarentena-com-arquivo');
+        $this->assertTrue($r['existe']);
+        $this->assertSame(0, $r['deletes']);
+        $this->assertSame(1, $r['quarentena']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertNotEmpty($r['erro']);
+    }
 }

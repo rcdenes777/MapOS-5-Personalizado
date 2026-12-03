@@ -31,11 +31,11 @@ final class ArquivosExclusaoDbTest extends MaposTestCase
         return $c;
     }
 
-    private function remover(object $c, int $id): string
+    private function remover(object $c, int $id, ?string $path = 'arquivos/x/novo.txt'): string
     {
         $metodo = new ReflectionMethod(Arquivos::class, 'removerRegistro');
 
-        return $metodo->invoke($c, $id);
+        return $metodo->invoke($c, $id, $path);
     }
 
     public function testDeleteComLinhaAfetadaConfirma(): void
@@ -43,6 +43,22 @@ final class ArquivosExclusaoDbTest extends MaposTestCase
         $db = $this->banco();
         $db->insert('documentos', ['idDocumentos' => 7, 'path' => 'arquivos/x/novo.txt', 'file' => 'novo.txt']);
         $this->assertSame('confirmado', $this->remover($this->controlador($db), 7));
+        $this->assertSame(0, (int) $db->count_all_results('documentos'));
+    }
+
+    public function testCaminhoAlteradoPreservaRegistro(): void
+    {
+        $db = $this->banco();
+        $db->insert('documentos', ['idDocumentos' => 7, 'path' => 'arquivos/outro.txt', 'file' => 'outro.txt']);
+        $this->assertSame('incerto', $this->remover($this->controlador($db), 7));
+        $this->assertSame('arquivos/outro.txt', $db->where('idDocumentos', 7)->get('documentos')->row()->path);
+    }
+
+    public function testDeleteComPathNuloConfirma(): void
+    {
+        $db = $this->banco();
+        $db->insert('documentos', ['idDocumentos' => 7, 'path' => null, 'file' => null]);
+        $this->assertSame('confirmado', $this->remover($this->controlador($db), 7, null));
         $this->assertSame(0, (int) $db->count_all_results('documentos'));
     }
 

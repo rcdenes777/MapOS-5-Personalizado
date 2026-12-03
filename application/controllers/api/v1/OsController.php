@@ -996,7 +996,19 @@ class OsController extends REST_Controller
         ];
 
         if ($this->os_model->add('servicos_os', $data)) {
-            $lastServicoOs = $this->Api_model->lastRow('servicos_os', 'idServicos_os');
+            // Identidade da inclusão: o id gerado nesta conexão, lido pela OS.
+            // O maior id global pode ser de outra OS (ACH-033).
+            $idServicoOs = (int) $this->db->insert_id();
+            $lastServicoOs = $this->os_model->getServicoDaOs((int) $id, $idServicoOs);
+
+            if ($lastServicoOs === null) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível adicionar o Serviço. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
+            }
 
             $this->load->model('servicos_model');
 
@@ -1223,7 +1235,19 @@ class OsController extends REST_Controller
         ];
 
         if ($this->os_model->add('anotacoes_os', $data)) {
-            $lastAnotacao = $this->Api_model->lastRow('anotacoes_os', 'idAnotacoes');
+            // Mesmo critério do serviço: id desta inclusão, escopado à OS.
+            $idAnotacao = (int) $this->db->insert_id();
+            $lastAnotacao = $this->os_model->getAnotacaoDaOs((int) $id, $idAnotacao);
+
+            if ($lastAnotacao === null) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível adicionar Anotação. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
+            }
+
             $this->log_app('Adicionou anotação a uma OS. ID (OS): ' . $id);
 
             $result = [

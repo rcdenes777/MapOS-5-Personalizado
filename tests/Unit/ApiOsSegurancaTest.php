@@ -1,6 +1,8 @@
 <?php
 
 require_once APPPATH . 'models/Os_model.php';
+require_once APPPATH . 'models/Api_model.php';
+require_once APPPATH . 'models/Servicos_model.php';
 require_once APPPATH . 'models/Produtos_model.php';
 require_once APPPATH . 'helpers/api_helper.php';
 require_once APPPATH . 'controllers/api/v1/OsController.php';
@@ -82,6 +84,10 @@ final class ApiOsSegurancaTest extends MaposTestCase
             public $db;
 
             public $produtos_model;
+
+            public $servicos_model;
+
+            public $Api_model;
 
             public $load;
 
@@ -783,6 +789,109 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $this->assertSame(135.0, (float) $os->valor_desconto);
         $this->assertEquals(10, $os->desconto);
         $this->assertSame('porcento', $os->tipo_desconto);
+    }
+
+
+    public function testServicoPostRespondePelaPropriaLinhaMesmoComOutraInclusaoVisivel(): void
+    {
+        $this->harnessServico();
+        $this->controller->Api_model = $this->apiComInclusaoAlheia('servicos_os');
+
+        $resposta = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '2']);
+
+        $this->assertSame(201, $resposta['code']);
+        $this->assertTrue($resposta['data']['status']);
+        $propria = $this->db->where('os_id', 1)->order_by('idServicos_os', 'DESC')->get('servicos_os')->row();
+        $this->assertEquals($propria->idServicos_os, $resposta['data']['result']['idServicos_os']);
+        $this->assertEquals(100, $resposta['data']['result']['subTotal']);
+        $this->assertSame('Troca', $resposta['data']['result']['servico']['nome']);
+    }
+
+    public function testAnotacaoPostRespondePelaPropriaLinhaMesmoComOutraInclusaoVisivel(): void
+    {
+        $this->harnessServico();
+        $this->controller->Api_model = $this->apiComInclusaoAlheia('anotacoes_os');
+
+        $resposta = $this->chamar('anotacoes_post', [1], ['anotacao' => 'Nota da OS 1']);
+
+        $this->assertSame(201, $resposta['code']);
+        $this->assertTrue($resposta['data']['status']);
+        $propria = $this->db->where('os_id', 1)->where('anotacao LIKE', '%Nota da OS 1%')->get('anotacoes_os')->row();
+        $this->assertNotNull($propria);
+        $this->assertEquals($propria->idAnotacoes, $resposta['data']['result']['idAnotacoes']);
+        $this->assertSame('Nota da OS 1', $resposta['data']['result']['anotacao']);
+    }
+
+    public function testInclusaoSequencialEmDuasOsPersisteCadaLinhaERespondeAUma(): void
+    {
+        $this->harnessServico();
+
+        $um = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '1']);
+        $dois = $this->chamar('servicos_post', [2], ['idServico' => '1', 'preco' => '60', 'quantidade' => '1']);
+
+        $this->assertSame(201, $um['code']);
+        $this->assertSame(201, $dois['code']);
+        $this->assertNotEquals($um['data']['result']['idServicos_os'], $dois['data']['result']['idServicos_os']);
+        $umOs = $this->db->where('os_id', 1)->order_by('idServicos_os', 'DESC')->get('servicos_os')->row();
+        $doisOs = $this->db->where('os_id', 2)->order_by('idServicos_os', 'DESC')->get('servicos_os')->row();
+        $this->assertEquals($umOs->idServicos_os, $um['data']['result']['idServicos_os']);
+        $this->assertEquals($doisOs->idServicos_os, $dois['data']['result']['idServicos_os']);
+        $this->assertEquals(50, $um['data']['result']['subTotal']);
+        $this->assertEquals(60, $dois['data']['result']['subTotal']);
+    }
+
+    public function testLeituraEscopadaNulaRespondeErroSemSucessoFalso(): void
+    {
+        $this->harnessServico();
+        $this->controller->os_model = new class($this->db) extends Os_model {
+            public function __construct(public $db)
+            {
+            }
+
+            public function getServicoDaOs(int $idOs, int $idItem): ?object
+            {
+                return null;
+            }
+        };
+
+        $resposta = $this->chamar('servicos_post', [1], ['idServico' => '1', 'preco' => '50', 'quantidade' => '1']);
+
+        $this->assertSame(500, $resposta['code']);
+        $this->assertFalse($resposta['data']['status']);
+    }
+
+    private function harnessServico(): void
+    {
+        $servicos = new Servicos_model();
+        $servicos->db = $this->db;
+        $this->controller->servicos_model = $servicos;
+    }
+
+    /**
+     * Simula a concorrência do ACH-033 no ponto exato do defeito: quando o
+     * readback global é tentado, outra inclusão (de outra OS, com id maior) já
+     * está visível. O id desta conexão não é adulterado.
+     */
+    private function apiComInclusaoAlheia(string $tabela): Api_model
+    {
+        $db = $this->db;
+
+        return new class($db, $tabela) extends Api_model {
+            public function __construct(public $db, private string $tabela)
+            {
+            }
+
+            public function lastRow($table, $idColumn)
+            {
+                if ($this->tabela === 'servicos_os') {
+                    $this->db->insert('servicos_os', ['os_id' => 2, 'servicos_id' => 1, 'quantidade' => 1, 'preco' => 99, 'subTotal' => 99]);
+                } else {
+                    $this->db->insert('anotacoes_os', ['anotacao' => 'inclusao de outra OS', 'data_hora' => date('Y-m-d H:i:s'), 'os_id' => 2]);
+                }
+
+                return parent::lastRow($table, $idColumn);
+            }
+        };
     }
 
 

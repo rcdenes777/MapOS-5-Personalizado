@@ -52,7 +52,9 @@ class Arquivos_model extends CI_Model
 
     public function add($table, $data)
     {
-        $this->db->insert($table, $data);
+        if (! $this->db->insert($table, $data)) {
+            return false;
+        }
         if ($this->db->affected_rows() == '1') {
             return true;
         }

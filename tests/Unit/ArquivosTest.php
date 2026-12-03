@@ -51,6 +51,20 @@ final class ArquivosTest extends MaposTestCase
         $this->assertSame(0, $model->contar(['pesquisa' => "x' OR '1'='1"]));
     }
 
+    public function testModelNaoReportaSucessoQuandoInsertFalha(): void
+    {
+        $this->db->query('CREATE TABLE documentos (idDocumentos INTEGER PRIMARY KEY, documento TEXT NOT NULL)');
+        $model = $this->makeInstance(Arquivos_model::class);
+        $this->setPrivateProperty($model, 'db', $this->db);
+        $this->db->db_debug = false;
+
+        // SQLite emite warning além de retornar false para a violação esperada.
+        $this->assertFalse(@$model->add('documentos', ['documento' => null]));
+        $this->assertSame(0, $this->db->count_all_results('documentos'));
+        $this->assertTrue($model->add('documentos', ['documento' => 'válido']));
+        $this->assertSame(1, $this->db->count_all_results('documentos'));
+    }
+
     public function testControllerSegueOsPadroes(): void
     {
         $codigo = (string) file_get_contents(APPPATH . 'controllers/Arquivos.php');

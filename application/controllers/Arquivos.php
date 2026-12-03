@@ -126,12 +126,41 @@ class Arquivos extends MY_Controller
                     } else {
                         $dados += [
                             'file' => $envio['file_name'],
-                            'path' => 'arquivos/' . date('d-m-Y') . '/' . $envio['file_name'],
+                            'path' => $envio['_storage_relativo'],
                             'url' => '',
                             'tamanho' => $envio['file_size'],
                             'tipo' => $envio['file_ext'],
                         ];
-                        $salvou = $this->arquivos_model->add('documentos', $dados) == true;
+                        // Desabilita somente durante o INSERT: db_debug faria o CI
+                        // encerrar a requisição antes de permitir reconciliação.
+                        $debugAnterior = $this->db->db_debug;
+                        $codigoErro = 0;
+                        try {
+                            $this->db->db_debug = false;
+                            $salvou = $this->arquivos_model->add('documentos', $dados) === true;
+                            if (! $salvou) {
+                                $codigoErro = (int) ($this->db->error()['code'] ?? 0);
+                            }
+                        } catch (Throwable $e) {
+                            // Exceção ou perda da conexão podem esconder commit.
+                            $salvou = false;
+                        } finally {
+                            $this->db->db_debug = $debugAnterior;
+                        }
+
+                        if (! $salvou) {
+                            // Apenas erros de restrição do servidor demonstram
+                            // que o INSERT individual não foi aplicado. Outros
+                            // resultados são ambíguos e preservam o arquivo.
+                            $falhaConfirmada = $this->db->dbdriver === 'mysqli'
+                                && in_array($codigoErro, [1048, 1062, 1406, 1452], true);
+                            if (! $falhaConfirmada || ! $this->compensarEnvio($envio)) {
+                                log_message('error', 'Arquivo de envio requer reconciliação. Referência SHA256: ' . hash('sha256', (string) $dados['path']));
+                                $erros['_geral'] = $falhaConfirmada
+                                    ? 'Não foi possível salvar e não foi possível remover o arquivo enviado. Contate o administrador.'
+                                    : 'Não foi possível confirmar o salvamento. O arquivo foi preservado para verificação; contate o administrador.';
+                            }
+                        }
                     }
                 } else {
                     $salvou = $this->arquivos_model->edit('documentos', $dados, 'idDocumentos', (int) $arquivo->idDocumentos) == true;
@@ -161,6 +190,50 @@ class Arquivos extends MY_Controller
         $this->data['view'] = 'arquivos/formulario';
 
         return $this->layout();
+    }
+
+    /** Compensa apenas o arquivo identificado dentro da pasta criada para este envio. */
+    private function compensarEnvio(array $envio): bool
+    {
+        $arquivo = (string) ($envio['full_path'] ?? '');
+        $pasta = (string) ($envio['_pasta_exclusiva'] ?? '');
+        $relativo = (string) ($envio['_storage_relativo'] ?? '');
+        $raiz = realpath(armazenamentoRaiz());
+        $pastaReal = realpath($pasta);
+        $stat = @lstat($arquivo);
+        if ($raiz === false || $pastaReal === false || is_link($pasta) || is_link($arquivo)
+            || ! str_starts_with($pastaReal, $raiz . DIRECTORY_SEPARATOR . 'arquivos' . DIRECTORY_SEPARATOR)
+            || ! preg_match('/^[a-f0-9]{32}$/', basename($pastaReal))
+            || $arquivo !== $pastaReal . DIRECTORY_SEPARATOR . basename($arquivo)
+            || armazenamentoRelativo($arquivo) !== $relativo
+            || ! is_file($arquivo) || ! is_array($stat)
+            || $stat['dev'] !== ($envio['_identidade_dev'] ?? null)
+            || $stat['ino'] !== ($envio['_identidade_ino'] ?? null)
+            || $stat['nlink'] !== 1) {
+            return false;
+        }
+
+        // Um caminho eventualmente já referenciado por outro documento nunca é
+        // removido; falha ou incerteza na consulta também preserva o arquivo.
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $referencias = $this->db->group_start()->where('path', $relativo)
+                ->or_where('path', $arquivo)->or_where('file', basename($arquivo))
+                ->group_end()->count_all_results('documentos');
+        } catch (Throwable $e) {
+            return false;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+        if ($referencias !== 0 || ! @unlink($arquivo)) {
+            return false;
+        }
+
+        // Só remove a pasta exclusiva se estiver vazia; nenhum vizinho é tocado.
+        @rmdir($pastaReal);
+
+        return true;
     }
 
     public function download($id = null)
@@ -226,29 +299,70 @@ class Arquivos extends MY_Controller
             redirect(base_url());
         }
 
-        $pasta = armazenamentoPasta('arquivos/' . date('d-m-Y'));
+        if (empty($_FILES['userfile']['name'])) {
+            return 'Escolha o arquivo.';
+        }
+
+        $baseArquivos = armazenamentoRaiz() . DIRECTORY_SEPARATOR . 'arquivos';
+        $dia = date('d-m-Y');
+        if (is_link($baseArquivos) || is_link($baseArquivos . DIRECTORY_SEPARATOR . $dia)) {
+            return 'Não foi possível preparar a pasta de arquivos no servidor.';
+        }
+        $pasta = armazenamentoPasta('arquivos/' . $dia);
         if ($pasta === null) {
             return 'Não foi possível criar a pasta de arquivos no servidor.';
         }
 
-        $config = armazenamentoConfigUpload($pasta, ['txt', 'jpg', 'jpeg', 'gif', 'png', 'pdf']);
+        // Diretório privado criado exclusivamente para este envio: o nome
+        // aleatório e mkdir exclusivo evitam compartilhar o arquivo com outro
+        // documento ou substituir um arquivo preexistente.
+        $raiz = realpath(armazenamentoRaiz());
+        $pastaReal = realpath($pasta);
+        if ($raiz === false || $pastaReal === false
+            || ! str_starts_with($pastaReal, $raiz . DIRECTORY_SEPARATOR . 'arquivos' . DIRECTORY_SEPARATOR)) {
+            return 'Não foi possível preparar a pasta de arquivos no servidor.';
+        }
+        try {
+            $exclusiva = $pastaReal . DIRECTORY_SEPARATOR . bin2hex(random_bytes(16));
+        } catch (Throwable $e) {
+            return 'Não foi possível preparar a pasta de arquivos no servidor.';
+        }
+        if (! @mkdir($exclusiva, 0750)) {
+            return 'Não foi possível preparar a pasta de arquivos no servidor.';
+        }
+
+        $config = armazenamentoConfigUpload($exclusiva, ['txt', 'jpg', 'jpeg', 'gif', 'png', 'pdf']);
         $config['max_width'] = '3000';
         $config['max_height'] = '2000';
 
         $this->load->library('upload', $config);
 
-        if (empty($_FILES['userfile']['name'])) {
-            return 'Escolha o arquivo.';
-        }
-
         if (! armazenamentoReceber($this->upload)) {
+            @rmdir($exclusiva);
+
             return 'Não foi possível enviar o arquivo. Use TXT, JPG, GIF, PNG ou PDF, de até ' . tamanhoDeArquivo(armazenamentoLimiteKb()) . ' (imagens de até 3000 × 2000 px).';
         }
 
         $dados = $this->upload->data();
         if (($erro = armazenamentoValidarEnvio($dados)) !== null) {
+            @rmdir($exclusiva);
+
             return $erro;
         }
+
+        $caminho = (string) ($dados['full_path'] ?? '');
+        $stat = @lstat($caminho);
+        $relativo = armazenamentoRelativo($caminho);
+        if ($relativo === null || ! is_array($stat) || is_link($caminho)
+            || dirname($caminho) !== $exclusiva || ! is_file($caminho)) {
+            log_message('error', 'Não foi possível verificar a identidade do arquivo recém-enviado.');
+
+            return 'Não foi possível verificar o arquivo enviado; contate o administrador.';
+        }
+        $dados['_storage_relativo'] = $relativo;
+        $dados['_pasta_exclusiva'] = $exclusiva;
+        $dados['_identidade_dev'] = $stat['dev'];
+        $dados['_identidade_ino'] = $stat['ino'];
 
         return $dados;
     }

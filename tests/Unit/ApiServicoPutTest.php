@@ -2,6 +2,7 @@
 
 require_once APPPATH . 'models/Servicos_model.php';
 require_once APPPATH . 'controllers/api/v1/ServicosController.php';
+require_once __DIR__ . '/../Support/ApiEnvelope.php';
 
 /**
  * ACH-047 no serviço: `PUT /api/v1/servicos/{id}` não pode responder 200 sem a
@@ -57,7 +58,7 @@ final class ApiServicoPutTest extends MaposTestCase
 
             public function response($data = null, $http_code = null, $continue = false)
             {
-                throw new RuntimeException(json_encode(['code' => $http_code, 'data' => $data], JSON_THROW_ON_ERROR));
+                throw new ApiEnvelope((int) $http_code, (array) $data);
             }
         };
     }
@@ -66,13 +67,7 @@ final class ApiServicoPutTest extends MaposTestCase
     {
         $controller = $this->controlador($modelo, $entrada, $autorizado);
 
-        try {
-            $controller->index_put($id);
-        } catch (RuntimeException $e) {
-            return json_decode($e->getMessage(), true, flags: JSON_THROW_ON_ERROR);
-        }
-
-        $this->fail('O controller deveria responder com envelope explícito.');
+        return ApiEnvelope::capturar(fn () => $controller->index_put($id));
     }
 
     private function modelo(): Servicos_model

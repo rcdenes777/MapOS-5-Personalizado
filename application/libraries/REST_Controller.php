@@ -2329,6 +2329,16 @@ abstract class REST_Controller extends CI_Controller
             ], self::HTTP_FORBIDDEN);
         }
 
+        // ACH-030A: conta com validade administrativa vencida não opera, mesmo
+        // com token ainda válido. Mesma regra do login, do refresh e da sessão
+        // do painel (contaExpirada, do general_helper autocarregado).
+        if (contaExpirada($this->user->usuario->dataExpiracao ?? null)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Faça o login novamente!',
+            ], self::HTTP_FORBIDDEN);
+        }
+
         $this->user->level = $this->user->usuario->permissoes_id;
 
         return $this->user;

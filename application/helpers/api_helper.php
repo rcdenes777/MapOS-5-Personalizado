@@ -227,8 +227,12 @@ if (! function_exists('precoMonetarioDaApi')) {
             return null;
         }
 
-        $texto = str_replace(['R$', ' ', "\u{00A0}"], '', trim((string) $valor));
-        if ($texto === '') {
+        $texto = trim((string) $valor);
+        // Só prefixo monetário e espaços periféricos; nada de espaço ou moeda
+        // no meio ("1 2", "1R$2").
+        $texto = preg_replace('/^R\$\s*/u', '', $texto);
+        $texto = trim((string) $texto);
+        if ($texto === '' || preg_match('/[\s\x{00A0}]/u', $texto)) {
             return null;
         }
 

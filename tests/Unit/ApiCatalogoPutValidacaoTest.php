@@ -49,6 +49,7 @@ final class ApiCatalogoPutValidacaoTest extends MaposTestCase
             public function __construct(public Produtos_model $modelo)
             {
                 $this->produtos_model = $modelo;
+                $this->db = $modelo->db;
                 $this->prepararPermissao();
             }
         };
@@ -62,6 +63,7 @@ final class ApiCatalogoPutValidacaoTest extends MaposTestCase
             public function __construct(public Servicos_model $modelo)
             {
                 $this->servicos_model = $modelo;
+                $this->db = $modelo->db;
                 $this->prepararPermissao();
             }
         };
@@ -163,6 +165,78 @@ final class ApiCatalogoPutValidacaoTest extends MaposTestCase
         $this->assertSame(400, $this->chamar($this->servicos, 1, ['nome' => 'Servico Um'])['code']);
     }
 
+    public function testPrecoNumericoZeroEFloatNoPut(): void
+    {
+        $this->assertSame(200, $this->chamar($this->produtos, 1, $this->produtoPayload(['precoVenda' => 0]))['code']);
+        $this->assertSame('0.00', $this->produto(1)['precoVenda']);
+
+        $this->assertSame(200, $this->chamar($this->produtos, 1, $this->produtoPayload(['precoVenda' => 10.5]))['code']);
+        $this->assertSame('10.50', $this->produto(1)['precoVenda']);
+
+        $this->assertSame(400, $this->chamar($this->produtos, 1, $this->produtoPayload(['precoVenda' => 10.555]))['code']);
+        $this->assertSame(400, $this->chamar($this->produtos, 1, $this->produtoPayload(['estoque' => 99999999.0]))['code']);
+        $this->assertSame(200, $this->chamar($this->produtos, 1, $this->produtoPayload(['estoque' => 99999999]))['code']);
+        $this->assertSame(99999999, (int) $this->produto(1)['estoque']);
+        $this->assertSame(400, $this->chamar($this->produtos, 1, $this->produtoPayload(['estoque' => 100000000]))['code']);
+    }
+
+    public function testMoedaEEspacosInternosSaoRejeitados(): void
+    {
+        $antes = $this->produto(1);
+
+        foreach (['1 2', '1R$2', '1 R$ 2', "10\u{00A0}50"] as $entrada) {
+            $this->assertSame(400, $this->chamar($this->produtos, 1, $this->produtoPayload(['precoVenda' => $entrada]))['code'], 'Formato malformado aceito: ' . $entrada);
+        }
+        $this->assertSame($antes, $this->produto(1), 'Rejeições não podem alterar o produto');
+
+        foreach (['R$ 1,234.56 ' => '1234.56', 'R$1,234.56' => '1234.56', ' 10.50 ' => '10.50'] as $entrada => $esperado) {
+            $this->assertSame(200, $this->chamar($this->produtos, 1, $this->produtoPayload(['precoVenda' => $entrada]))['code'], 'Prefixo/periféricos válidos recusados: ' . $entrada);
+            $this->assertSame($esperado, $this->produto(1)['precoVenda']);
+        }
+    }
+
+    public function testPostDeServicoValidaPreco(): void
+    {
+        $antes = (int) $this->db->count_all('servicos');
+
+        $this->assertSame(400, $this->chamarServicoPost(['nome' => 'Novo', 'preco' => 'abc', 'descricao' => 'Sintetica'])['code']);
+        $this->assertSame(400, $this->chamarServicoPost(['nome' => 'Novo', 'preco' => '-1', 'descricao' => 'Sintetica'])['code']);
+        $this->assertSame(400, $this->chamarServicoPost(['nome' => 'Novo', 'preco' => true, 'descricao' => 'Sintetica'])['code']);
+        $this->assertSame(400, $this->chamarServicoPost(['nome' => 'Novo', 'preco' => [1], 'descricao' => 'Sintetica'])['code']);
+        $this->assertSame($antes, (int) $this->db->count_all('servicos'), 'Preço inválido não pode inserir');
+
+        $resposta = $this->chamarServicoPost(['nome' => 'Servico Novo', 'preco' => '0', 'descricao' => 'Descricao sintetica unica']);
+        $this->assertSame(201, $resposta['code']);
+        $this->assertSame($antes + 1, (int) $this->db->count_all('servicos'));
+    }
+
+    public function testPostDeProdutoValidaEstoqueEPreco(): void
+    {
+        $antes = (int) $this->db->count_all('produtos');
+
+        $this->assertSame(400, $this->chamarProdutoPost($this->produtoPayload(['precoVenda' => 'x']))['code']);
+        $this->assertSame(400, $this->chamarProdutoPost($this->produtoPayload(['estoque' => '1.5']))['code']);
+        $this->assertSame($antes, (int) $this->db->count_all('produtos'));
+
+        $resposta = $this->chamarProdutoPost($this->produtoPayload(['estoque' => 0, 'precoVenda' => '0']));
+        $this->assertSame(201, $resposta['code']);
+        $this->assertSame($antes + 1, (int) $this->db->count_all('produtos'));
+    }
+
+    private function chamarProdutoPost(array $entrada): array
+    {
+        $this->produtos->entrada = $entrada;
+
+        return ApiEnvelope::capturar(fn () => $this->produtos->index_post());
+    }
+
+    private function chamarServicoPost(array $entrada): array
+    {
+        $this->servicos->entrada = $entrada;
+
+        return ApiEnvelope::capturar(fn () => $this->servicos->index_post());
+    }
+
     public function testGuardasDePermissaoEExistenciaPreservadas(): void
     {
         $this->produtos->permission->pode = false;
@@ -181,6 +255,8 @@ final class ApiCatalogoPutValidacaoTest extends MaposTestCase
 /** Comportamento comum dos dois controllers de catálogo no ensaio. */
 trait HarnessDeCatalogo
 {
+    public $db;
+
     public $produtos_model;
 
     public $servicos_model;
@@ -191,6 +267,41 @@ trait HarnessDeCatalogo
 
     public function prepararPermissao(): void
     {
+        // Seam declarado: a validação de formulário de produto/serviço é
+        // substituída por um aceite, porque o alvo aqui é a política de
+        // preço/estoque do handler, não as regras do CI.
+        $this->form_validation = new class() {
+            public function run($grupo = ''): bool
+            {
+                return true;
+            }
+
+            public function set_data(array $dados): void
+            {
+            }
+
+            public function set_rules($campo, $rotulo = '', $regras = ''): void
+            {
+            }
+        };
+        $this->load = new class($this) {
+            public function __construct(private object $dono)
+            {
+            }
+
+            public function library($nome, $config = null): void
+            {
+            }
+
+            public function helper($lista): void
+            {
+            }
+
+            public function model($nome): void
+            {
+            }
+        };
+
         $this->permission = new class() {
             public bool $pode = true;
 
@@ -210,7 +321,16 @@ trait HarnessDeCatalogo
         return (object) ['level' => 1, 'usuario' => (object) ['idUsuarios' => 1, 'nome' => 'Teste']];
     }
 
+    public $form_validation;
+
+    public $load;
+
     public function put($key = null, $xss_clean = null)
+    {
+        return $key === null ? $this->entrada : ($this->entrada[$key] ?? null);
+    }
+
+    public function post($key = null, $xss_clean = null)
     {
         return $key === null ? $this->entrada : ($this->entrada[$key] ?? null);
     }

@@ -88,16 +88,43 @@ class ProdutosController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
-        $precoVenda = $this->post('precoVenda', true);
-        $precoVenda = str_replace(',', '', $precoVenda);
+        // ACH-035: mesma política de preço/estoque da edição.
+        $precoVenda = precoMonetarioDaApi($this->post('precoVenda'));
+        if ($precoVenda === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um preço de venda válido (até 99999999.99, com ponto decimal).',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
+
+        $estoque = estoqueInteiroDaApi($this->post('estoque'));
+        if ($estoque === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um estoque inteiro, de 0 a 99999999.',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
+
+        $estoqueMinimo = 0;
+        $estoqueMinimoInformado = $this->post('estoqueMinimo');
+        if ($estoqueMinimoInformado !== null && $estoqueMinimoInformado !== '') {
+            $estoqueMinimo = estoqueInteiroDaApi($estoqueMinimoInformado);
+            if ($estoqueMinimo === null) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Informe um estoque mínimo inteiro, de 0 a 99999999.',
+                ], REST_Controller::HTTP_BAD_REQUEST);
+            }
+        }
+
         $data = [
             'codDeBarra' => $this->post('codDeBarra', true),
             'descricao' => $this->post('descricao', true),
             'unidade' => $this->post('unidade', true),
             'precoCompra' => $precoCompra,
             'precoVenda' => $precoVenda,
-            'estoque' => $this->post('estoque', true),
-            'estoqueMinimo' => $this->post('estoqueMinimo', true) ? $this->post('estoqueMinimo', true) : 0,
+            'estoque' => $estoque,
+            'estoqueMinimo' => $estoqueMinimo,
             'saida' => $this->post('saida', true) ? $this->post('saida', true) : 0,
             'entrada' => $this->post('entrada', true) ? $this->post('entrada', true) : 0,
         ];

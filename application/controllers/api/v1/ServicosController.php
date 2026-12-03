@@ -16,6 +16,17 @@ class ServicosController extends REST_Controller
         parent::__construct();
 
         $this->load->model('servicos_model');
+        $this->carregarDependenciasDaApi();
+    }
+
+    /**
+     * Helpers de que os endpoints desta API dependem. O autoload não carrega
+     * `api`; sem isto, um endpoint isolado (preço/estoque) quebraria ao chamar
+     * as funções do helper. Igual ao ProdutosController.
+     */
+    protected function carregarDependenciasDaApi(): void
+    {
+        $this->load->helper(['validation_helper', 'api']);
     }
 
     public function index_get($id = '')
@@ -82,8 +93,14 @@ class ServicosController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
-        $preco = $this->post('preco', true);
-        $preco = str_replace(',', '', $preco);
+        // ACH-035: mesma política de preço da edição.
+        $preco = precoMonetarioDaApi($this->post('preco'));
+        if ($preco === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Informe um preço válido (até 99999999.99, com ponto decimal).',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+        }
 
         $data = [
             'nome' => $this->post('nome', true),

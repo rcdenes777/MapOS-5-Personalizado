@@ -167,12 +167,34 @@ class ProdutosController extends REST_Controller
             $data['precoCompra'] = $precoCompra;
         }
 
+        // A edição é um UPDATE: sem a linha, o Query Builder ainda devolve true.
+        if ($this->produtos_model->getById($id) === null) {
+            $this->response([
+                'status' => false,
+                'message' => 'Produto não encontrado',
+            ], REST_Controller::HTTP_NOT_FOUND);
+
+            return;
+        }
+
         if ($this->produtos_model->edit('produtos', $data, 'idProdutos', $id)) {
+            $produto = $this->produtoParaResposta($id);
+            if ($produto === null) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Produto não encontrado',
+                ], REST_Controller::HTTP_NOT_FOUND);
+
+                return;
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Produto editado com sucesso!',
-                'result' => $this->produtoParaResposta($id),
+                'result' => $produto,
             ], REST_Controller::HTTP_OK);
+
+            return;
         }
 
         $this->response([

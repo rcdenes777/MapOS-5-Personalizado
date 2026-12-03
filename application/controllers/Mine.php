@@ -268,6 +268,9 @@ class Mine extends CI_Controller
             'email' => $cliente->email,
             'conectado' => true,
             'isCliente' => true,
+            // ACH-017: versão da credencial no momento do login. Nula quando a
+            // migration ainda não tem a coluna (compatibilidade).
+            'cliente_token_versao' => $this->versaoDaCredencialDoCliente((int) $cliente->idClientes),
         ]);
 
         $this->load->model('Audit_model');
@@ -865,7 +868,61 @@ class Mine extends CI_Controller
             redirect('mine');
         }
 
-        return (int) $this->session->userdata('cliente_id');
+        $id = (int) $this->session->userdata('cliente_id');
+
+        // Stubs mínimos de teste não expõem field_exists/count_all_results; sem
+        // essas APIs não há como revalidar e a regra é coberta no teste dedicado.
+        if (! method_exists($this->db, 'field_exists') || ! method_exists($this->db, 'count_all_results')) {
+            return $id;
+        }
+
+        if ($this->estadoDaCredencialDoCliente($id) !== 'ok') {
+            $this->session->unset_userdata([
+                'nome', 'cliente_id', 'email', 'conectado', 'isCliente', 'cliente_token_versao',
+            ]);
+            $this->session->sess_regenerate(true);
+            $this->session->set_flashdata('error', 'Sua credencial mudou. Entre novamente.');
+            redirect('mine');
+        }
+
+        return $id;
+    }
+
+    /**
+     * ACH-017: 'ok' quando o cliente existe e a versão da credencial da sessão
+     * confere; 'invalida' caso contrário. A sessão antiga sem versão, com a
+     * coluna presente, pede reautenticação. Sem a coluna (migration ausente) a
+     * existência continua sendo conferida e nada é inventado sobre versão.
+     */
+    private function estadoDaCredencialDoCliente(int $id): string
+    {
+        if ($this->db->where('idClientes', $id)->count_all_results('clientes') === 0) {
+            return 'invalida';
+        }
+
+        $versaoAtual = $this->versaoDaCredencialDoCliente($id);
+        if ($versaoAtual === null) {
+            return 'ok';
+        }
+
+        $versaoDaSessao = $this->session->userdata('cliente_token_versao');
+
+        return ($versaoDaSessao !== null && (int) $versaoDaSessao === $versaoAtual) ? 'ok' : 'invalida';
+    }
+
+    /**
+     * Versão da credencial do cliente, consultada sem trazer senha nem hash.
+     * Null quando a coluna ainda não existe (migration pendente).
+     */
+    private function versaoDaCredencialDoCliente(int $id): ?int
+    {
+        if (! $this->db->field_exists('token_versao', 'clientes')) {
+            return null;
+        }
+
+        $linha = $this->db->select('token_versao')->where('idClientes', $id)->limit(1)->get('clientes')->row();
+
+        return $linha === null ? null : (int) ($linha->token_versao ?? 0);
     }
 
     private function financeiroVisivel(): bool

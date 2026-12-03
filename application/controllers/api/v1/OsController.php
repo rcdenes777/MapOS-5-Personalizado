@@ -803,9 +803,14 @@ class OsController extends REST_Controller
         // Uma única unidade de trabalho: devolução de estoque, item e trio de
         // desconto da OS. A transação abre antes da primeira escrita alcançável
         // e qualquer falha reverte tudo antes de responder.
-        $transacaoAberta = $descontoGlobalDesatualizado || $diferenca < 0;
-        if ($transacaoAberta) {
-            $this->db->trans_begin();
+        $transacaoAberta = $descontoGlobalDesatualizado || $diferenca < 0 || $baixarEstoque;
+        if ($transacaoAberta && ! $this->iniciarTransacao()) {
+            $this->response([
+                'status' => false,
+                'message' => 'Não foi possível editar o Produto da OS. Avise ao Administrador.',
+            ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+            return;
         }
 
         if ($diferenca < 0) {
@@ -822,7 +827,17 @@ class OsController extends REST_Controller
             }
         }
 
-        if ($this->os_model->edit('produtos_os', $data, 'idProdutos_os', $idProdutos_os)) {
+        try {
+            $editou = $this->os_model->edit('produtos_os', $data, 'idProdutos_os', $idProdutos_os);
+        } catch (Throwable $e) {
+            if ($transacaoAberta) {
+                $this->db->trans_rollback();
+            }
+
+            throw $e;
+        }
+
+        if ($editou) {
             if ($baixarEstoque) {
                 try {
                     $this->movimentarEstoqueDoItem((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, $diferenca, '-');
@@ -1063,11 +1078,27 @@ class OsController extends REST_Controller
         }
 
         $descontoGlobalDesatualizado = $this->edicaoMudaTotalComercial($ddAntigo, (float) $subTotal);
-        if ($descontoGlobalDesatualizado) {
-            $this->db->trans_begin();
+        $transacaoAberta = $descontoGlobalDesatualizado;
+        if ($transacaoAberta && ! $this->iniciarTransacao()) {
+            $this->response([
+                'status' => false,
+                'message' => 'Não foi possível editar o Serviço da OS. Avise ao Administrador.',
+            ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+            return;
         }
 
-        if ($this->os_model->edit('servicos_os', $data, 'idServicos_os', $idServicos_os)) {
+        try {
+            $editou = $this->os_model->edit('servicos_os', $data, 'idServicos_os', $idServicos_os);
+        } catch (Throwable $e) {
+            if ($transacaoAberta) {
+                $this->db->trans_rollback();
+            }
+
+            throw $e;
+        }
+
+        if ($editou) {
             if ($descontoGlobalDesatualizado && ! $this->limparDescontoGlobal((int) $id)) {
                 $this->db->trans_rollback();
 
@@ -1101,7 +1132,7 @@ class OsController extends REST_Controller
             ], REST_Controller::HTTP_OK);
         }
 
-        if ($descontoGlobalDesatualizado) {
+        if ($transacaoAberta) {
             $this->db->trans_rollback();
         }
 
@@ -1676,6 +1707,12 @@ class OsController extends REST_Controller
             'usuario' => (int) $this->logged_user()->usuario->idUsuarios,
             'linha_os' => ['os_id' => $os, 'os_item_id' => $item],
         ]);
+    }
+
+    /** Ponto único de abertura de transação dos PUTs de item (seam testável). */
+    protected function iniciarTransacao(): bool
+    {
+        return (bool) $this->db->trans_begin();
     }
 
     /** Sem desconto global válido, a OS volta a valer a soma dos itens. */

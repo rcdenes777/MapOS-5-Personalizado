@@ -82,6 +82,8 @@ final class ApiOsSegurancaTest extends MaposTestCase
 
             public bool $falharLimpezaGlobal = false;
 
+            public bool $falharInicioTransacao = false;
+
             public array $configs = ['control_editos' => '0', 'control_estoque' => '0'];
 
             public function __construct($model, $permission, $db)
@@ -136,6 +138,11 @@ final class ApiOsSegurancaTest extends MaposTestCase
             protected function limparDescontoGlobal(int $idOs): bool
             {
                 return $this->falharLimpezaGlobal ? false : parent::limparDescontoGlobal($idOs);
+            }
+
+            protected function iniciarTransacao(): bool
+            {
+                return $this->falharInicioTransacao ? false : parent::iniciarTransacao();
             }
 
             public function get($key = null, $xss_clean = null)
@@ -499,9 +506,12 @@ final class ApiOsSegurancaTest extends MaposTestCase
         }
 
         $this->assertSame(500, $resposta['code']);
+        $this->assertFalse($resposta['data']['status']);
         $this->assertEquals(50, $this->db->get_where('servicos_os', ['idServicos_os' => 1])->row()->subTotal);
         $os = $this->db->get_where('os', ['idOs' => 1])->row();
         $this->assertSame(135.0, (float) $os->valor_desconto);
+        $this->assertEquals(10, $os->desconto);
+        $this->assertSame('porcento', $os->tipo_desconto);
         $this->assertSame(135.0, $this->totalCanonicoDaOs(1));
     }
 
@@ -537,6 +547,31 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
         $this->assertSame(150.0, $this->totalCanonicoDaOs(1));
     }
+
+    public function testInicioDeTransacaoFalhandoResponde500SemEscrita(): void
+    {
+        $this->descontoGlobalDaOs(1, 135);
+        $this->controller->falharInicioTransacao = true;
+
+        try {
+            $produto = $this->chamar('produtos_put', [1, 1], ['preco' => '200', 'quantidade' => '1']);
+            $servico = $this->chamar('servicos_put', [1, 1], ['preco' => '80', 'quantidade' => '1']);
+        } finally {
+            $this->controller->falharInicioTransacao = false;
+        }
+
+        foreach ([$produto, $servico] as $resposta) {
+            $this->assertSame(500, $resposta['code']);
+            $this->assertFalse($resposta['data']['status']);
+        }
+        $this->assertEquals(100, $this->db->get_where('produtos_os', ['idProdutos_os' => 1])->row()->subTotal);
+        $this->assertEquals(50, $this->db->get_where('servicos_os', ['idServicos_os' => 1])->row()->subTotal);
+        $os = $this->db->get_where('os', ['idOs' => 1])->row();
+        $this->assertSame(135.0, (float) $os->valor_desconto);
+        $this->assertEquals(10, $os->desconto);
+        $this->assertSame('porcento', $os->tipo_desconto);
+    }
+
 
     private function descontoGlobalDaOs(int $idOs, float $liquido): void
     {

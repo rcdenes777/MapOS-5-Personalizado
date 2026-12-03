@@ -161,16 +161,43 @@ class ClientesController extends REST_Controller
             'fornecedor' => $this->put('fornecedor', true) == true ? 1 : 0,
         ];
 
+        // A edição é um UPDATE: sem a linha, o Query Builder ainda devolve true.
+        // A existência é conferida antes de qualquer hash de senha e antes da
+        // revogação de tokens que acompanha a troca de senha.
+        if (! $this->clientes_model->getById($id)) {
+            $this->response([
+                'status' => false,
+                'message' => 'Cliente não encontrado.',
+            ], REST_Controller::HTTP_NOT_FOUND);
+
+            return;
+        }
+
         if ($this->put('senha')) {
             $data['senha'] = password_hash($this->put('senha', true), PASSWORD_DEFAULT);
         }
 
         if ($this->clientes_model->edit('clientes', $data, 'idClientes', $id) == true) {
+            // Um único readback: a resposta nunca promete sucesso sem a linha.
+            /** @var object|null $cliente */
+            $cliente = $this->clientes_model->getById($id);
+
+            if (! $cliente) {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Cliente não encontrado.',
+                ], REST_Controller::HTTP_NOT_FOUND);
+
+                return;
+            }
+
             $this->response([
                 'status' => true,
                 'message' => 'Cliente editado com sucesso!',
-                'result' => apiSemSenha($this->clientes_model->getById($id)),
+                'result' => apiSemSenha($cliente),
             ], REST_Controller::HTTP_OK);
+
+            return;
         }
 
         $this->response([

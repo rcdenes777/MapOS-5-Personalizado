@@ -1647,4 +1647,102 @@ final class OsTelaTest extends MaposTestCase
             $_ENV = $env;
         }
     }
+
+    public function testExcluirOsCommitFalsoPreservaTudo(): void
+    {
+        $env = $_ENV;
+        $debug = $this->db->db_debug;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->query('PRAGMA foreign_keys=ON');
+            $this->assertSame(1, (int) $this->db->query('PRAGMA foreign_keys')->row()->foreign_keys);
+            $this->db->query('CREATE TABLE lab_commit_guard (id INTEGER PRIMARY KEY, os_id INTEGER NOT NULL REFERENCES os(idOs) DEFERRABLE INITIALLY DEFERRED)');
+            $this->db->insert('lab_commit_guard', ['id' => 1, 'os_id' => 1]);
+            $this->db->db_debug = false;
+            set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+            try {
+                $GLOBALS['mapos_redirect'] = null;
+                $c = $this->controller($this->model(), ['id' => '1']);
+                $c->excluir();
+            } finally {
+                restore_error_handler();
+            }
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertArrayNotHasKey('success', $c->session->flash);
+            $this->assertSame(1, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(1, (int) $this->db->count_all('lab_commit_guard'));
+            $this->assertSame(3, (int) $this->db->where('os_id', 1)->count_all_results('anexos'));
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+            $this->assertSame($f['hash']['thumb'], hash_file('sha256', $f['dir'] . '/thumbs/thumb_alvo.txt'));
+            $this->assertSame($f['hash']['comp'], hash_file('sha256', $f['dir'] . '/compartilhado.txt'));
+        } finally {
+            $this->db->db_debug = $debug;
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsCobrancaCanceladaPreservadaNaFalhaESoRemovidaNoCommit(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->insert('cobrancas', ['idCobranca' => 1, 'os_id' => 1, 'status' => 'canceled']);
+            $this->db->where('idAnexos', 1)->update('anexos', ['path' => '../fora']);
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertSame(1, (int) $this->db->where('idCobranca', 1)->count_all_results('cobrancas'));
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+
+            $this->db->where('idAnexos', 1)->update('anexos', ['path' => $f['rel']]);
+            $GLOBALS['mapos_redirect'] = null;
+            $c2 = $this->controller($this->model(), ['id' => '1']);
+            $c2->excluir();
+            $this->assertArrayHasKey('success', $c2->session->flash);
+            $this->assertSame(0, (int) $this->db->where('idCobranca', 1)->count_all_results('cobrancas'));
+            $this->assertSame(0, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsComUnlinkNegadoPosCommitAvisaERetem(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            chmod($f['dir'], 0550);
+            chmod($f['dir'] . '/thumbs', 0550);
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertStringContainsString('retidos', $c->session->flash['error']);
+            $this->assertArrayNotHasKey('success', $c->session->flash);
+            $this->assertSame(0, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(0, (int) $this->db->where('os_id', 1)->count_all_results('anexos'));
+            $this->assertFileExists($f['dir'] . '/alvo.txt');
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+            $this->assertSame($f['hash']['comp'], hash_file('sha256', $f['dir'] . '/compartilhado.txt'));
+        } finally {
+            if (isset($f['dir']) && is_dir($f['dir'])) {
+                chmod($f['dir'], 0750);
+                chmod($f['dir'] . '/thumbs', 0750);
+            }
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
 }

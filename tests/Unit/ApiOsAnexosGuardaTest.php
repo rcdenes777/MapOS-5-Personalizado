@@ -609,4 +609,19 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         $this->assertFileExists($anexo['arquivo']);
         $this->assertSame(0, (int) $this->db->where('idAnexos', $anexo['id'])->count_all_results('anexos'));
     }
+
+    public function testFinalizarReconsultaSharedInseridoAposPlano(): void
+    {
+        $anexo = $this->anexoDeTeste(1, 'reconsulta.txt', false);
+        $servico = new AnexoExclusao($this->db);
+        $plano = $servico->planejarAnexos($this->db->where('idAnexos', $anexo['id'])->get('anexos')->result());
+        $this->assertTrue($plano['valido']);
+
+        $this->db->insert('anexos', ['os_id' => 9, 'anexo' => 'reconsulta.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-9']);
+        $final = $servico->finalizarAnexos($plano);
+
+        $this->assertFileExists($anexo['arquivo']);
+        $this->assertNotEmpty($final['compartilhados']);
+        $this->assertSame([], $final['retidos']);
+    }
 }

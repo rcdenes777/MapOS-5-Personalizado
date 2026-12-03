@@ -1187,7 +1187,7 @@ class Os extends MY_Controller
         $lock = null;
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'dOs')) {
             $this->session->set_flashdata('error', 'Você não tem permissão para excluir O.S.');
-            redirect(base_url());
+            return redirect(base_url());
         }
 
         $id = (int) $this->input->post('id');
@@ -1200,34 +1200,34 @@ class Os extends MY_Controller
         if ($this->db->table_exists('trifase_cancelamentos') && $this->db->where('os_id', $id)->count_all_results('trifase_cancelamentos')) {
             $this->session->set_flashdata('error', 'OS com histórico de cancelamento não pode ser excluída.');
             $lock?->finalizar(false);
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         if (trifaseAtendimentoDaOs($this->db, $id) !== null) {
             $this->session->set_flashdata('error', 'OS com conclusão técnica registrada não pode ser excluída.');
             $lock?->finalizar(false);
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         if (trifaseOrcamentoTemHistorico($this->db, $id)) {
             $this->session->set_flashdata('error', 'OS com histórico de orçamento não pode ser excluída.');
             $lock?->finalizar(false);
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         if (trifaseEquipamentoDaOs($this->db, $id) !== null) {
             $this->session->set_flashdata('error', 'OS com histórico de unidade identificada não pode ser excluída.');
             $lock?->finalizar(false);
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         if (trifaseEntregaTemHistorico($this->db, $id)) {
             $this->session->set_flashdata('error', 'OS com histórico de entrega não pode ser excluída.');
             $lock?->finalizar(false);
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         if (trifaseFinanceiroOsGerida($this->db, $id)) {
             $this->session->set_flashdata('error', 'OS com histórico financeiro Trifase não pode ser excluída.');
             if ($lock !== null) {
                 $lock->finalizar(false);
             }
-            redirect('os/visualizar/' . $id);
+            return redirect('os/visualizar/' . $id);
         }
         // Volta para a listagem com os mesmos filtros (só os permitidos).
         $listagem = site_url('os/gerenciar') . listagemQuery($this->filtrosDaListagem());
@@ -1240,20 +1240,16 @@ class Os extends MY_Controller
                 if ($lock !== null) {
                     $lock->finalizar(false);
                 }
-                redirect($listagem);
+                return redirect($listagem);
             }
         }
 
-        if (isset($os->idCobranca) != null) {
-            if ($os->status == 'canceled') {
-                $this->os_model->delete('cobrancas', 'os_id', $id);
-            } else {
-                $this->session->set_flashdata('error', 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!');
-                if ($lock !== null) {
-                    $lock->finalizar(false);
-                }
-                redirect($listagem);
+        if (isset($os->idCobranca) && $os->status != 'canceled') {
+            $this->session->set_flashdata('error', 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!');
+            if ($lock !== null) {
+                $lock->finalizar(false);
             }
+            return redirect($listagem);
         }
 
         $osStockRefund = $this->os_model->getById($id);
@@ -1263,57 +1259,72 @@ class Os extends MY_Controller
             if ($lock !== null) {
                 $lock->finalizar(false);
             }
-            redirect($listagem);
-        }
-
-        // Plano imutável dos anexos ANTES de qualquer mutação. Caminho inválido
-        // ou referência incerta aborta sem tocar em estoque, OS ou fatura.
-        require_once APPPATH . 'libraries/AnexoExclusao.php';
-        $servicoAnexos = new AnexoExclusao($this->db);
-        $planoAnexos = $servicoAnexos->planejarAnexos($this->os_model->getAnexos($id));
-        if (! $planoAnexos['valido']) {
-            $this->session->set_flashdata('error', 'A OS tem anexo com caminho inválido ou referência incerta: nada foi excluído.');
-            if ($lock !== null) {
-                $lock->finalizar(false);
-            }
             return redirect($listagem);
         }
 
+        // Legado sem lock condicional: transação própria verificada; o lock já abriu a sua.
         $transLegado = $lock === null;
-        if ($transLegado) {
-            $this->db->trans_begin();
+        if ($transLegado && $this->db->trans_begin() !== true) {
+            $this->session->set_flashdata('error', 'Não foi possível iniciar a exclusão da OS. Nada foi excluído.');
+            return redirect($listagem);
         }
         $debugAnterior = $this->db->db_debug;
         $this->db->db_debug = false;
         $erroDb = false;
+        $erroMotivo = null;
+        $planoAnexos = null;
+        $servicoAnexos = null;
         try {
+            // Plano dentro da transação, antes de qualquer mutação.
+            $consultaAnexos = $this->db->where('os_id', $id)->get('anexos');
+            if ($consultaAnexos === false || ! is_object($consultaAnexos)) {
+                $erroMotivo = 'incerto';
+                throw new RuntimeException('Anexos não consultados.');
+            }
+            require_once APPPATH . 'libraries/AnexoExclusao.php';
+            $servicoAnexos = new AnexoExclusao($this->db);
+            $planoAnexos = $servicoAnexos->planejarAnexos($consultaAnexos->result());
+            if (! $planoAnexos['valido']) {
+                $erroMotivo = 'invalido';
+                throw new RuntimeException('Plano de anexos inválido.');
+            }
+
+            if (isset($os->idCobranca) && $os->status == 'canceled') {
+                if ($this->db->where('os_id', $id)->delete('cobrancas') === false) {
+                    throw new RuntimeException('Cobrança não removida.');
+                }
+            }
             if (strtolower($osStockRefund->status) != 'cancelado') {
                 $this->devolucaoEstoque($id);
             }
-            $this->db->where('os_id', $id)->delete('servicos_os');
-            $this->db->where('os_id', $id)->delete('produtos_os');
-            $this->db->where('os_id', $id)->delete('anexos');
-            $this->db->where('os_id', $id)->delete('anotacoes_os');
-            if ($this->os_model->historicoDisponivel()) {
-                $this->db->where('os_id', $id)->delete('os_historico');
+            foreach (['servicos_os', 'produtos_os', 'anexos', 'anotacoes_os'] as $tabela) {
+                if ($this->db->where('os_id', $id)->delete($tabela) === false) {
+                    throw new RuntimeException('Falha ao excluir ' . $tabela . '.');
+                }
+            }
+            if ($this->os_model->historicoDisponivel() && $this->db->where('os_id', $id)->delete('os_historico') === false) {
+                throw new RuntimeException('Falha ao excluir os_historico.');
             }
             $removeuOs = $this->db->where('idOs', $id)->delete('os');
             $afetadasOs = (int) $this->db->affected_rows();
             if ((int) $osStockRefund->faturado === 1) {
                 $this->os_model->excluirFatura($id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null);
             }
-            if ($transLegado) {
-                if ($this->db->trans_status() === false || $removeuOs !== true || $afetadasOs !== 1) {
-                    $this->db->trans_rollback();
-                    $erroDb = true;
-                } else {
-                    $this->db->trans_commit();
-                }
-            } else {
+            if ($removeuOs !== true || $afetadasOs !== 1 || $this->db->trans_status() === false) {
+                throw new RuntimeException('Exclusão não confirmada.');
+            }
+            if ($lock !== null) {
                 $lock->finalizar(true);
+            } elseif ($this->db->trans_commit() !== true) {
+                throw new RuntimeException('Commit não confirmado.');
             }
         } catch (Throwable $e) {
-            if ($transLegado) {
+            if ($lock !== null) {
+                try {
+                    $lock->finalizar(false);
+                } catch (Throwable $ignorado) {
+                }
+            } elseif ($transLegado) {
                 $this->db->trans_rollback();
             }
             $erroDb = true;
@@ -1321,13 +1332,20 @@ class Os extends MY_Controller
             $this->db->db_debug = $debugAnterior;
         }
         if ($erroDb) {
-            $this->session->set_flashdata('error', 'Não foi possível confirmar a exclusão da OS. Nada foi excluído.');
+            $mensagem = $erroMotivo === 'invalido'
+                ? 'A OS tem anexo com caminho inválido ou referência incerta: nada foi excluído.'
+                : 'Não foi possível confirmar a exclusão da OS. Os arquivos foram preservados; verifique os registros antes de tentar novamente.';
+            $this->session->set_flashdata('error', $mensagem);
             return redirect($listagem);
         }
 
-        // Só depois do commit confirmado remove conteúdos exclusivos; shared fica retido.
+        // Só depois do commit confirmado remove conteúdos exclusivos; shared é
+        // reconsultado no pós-commit e retido se ainda referenciado/incerto.
         $finalAnexos = $servicoAnexos->finalizarAnexos($planoAnexos);
         log_info('Removeu uma OS. ID: ' . $id);
+        if ($finalAnexos['compartilhados'] !== []) {
+            log_message('info', 'OS ' . $id . ' excluída; conteúdo compartilhado retido: ' . implode('; ', $finalAnexos['compartilhados']));
+        }
         if ($finalAnexos['retidos'] !== []) {
             log_message('error', 'OS ' . $id . ' excluída; conteúdo de anexo retido: ' . implode('; ', $finalAnexos['retidos']));
             $this->session->set_flashdata('error', 'OS excluída, mas ' . count($finalAnexos['retidos']) . ' conteúdo(s) de anexo ficaram retidos para verificação.');

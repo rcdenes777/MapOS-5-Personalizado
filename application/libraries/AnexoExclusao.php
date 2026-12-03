@@ -396,14 +396,27 @@ class AnexoExclusao
      * exclusivos. Falha de unlink fica retida e reportada; não há rollback FS.
      *
      * @param  array{arquivos?: list<array<string, mixed>>}  $plano
-     * @return array{removidos: int, retidos: list<string>}
+     * @return array{removidos: int, retidos: list<string>, compartilhados: list<string>}
      */
     public function finalizarAnexos(array $plano): array
     {
         $removidos = 0;
         $retidos = [];
+        $compartilhados = [];
         foreach ($plano['arquivos'] ?? [] as $info) {
+            // Shared já detectado no plano (inclusive dentro da mesma OS) é
+            // retido por definição; a reconsulta cobre novas referências.
             if (($info['compartilhado'] ?? false) === true) {
+                $compartilhados[] = $this->referenciaAnexo($info);
+                continue;
+            }
+            $remanescente = $this->referenciaRemanescente($info);
+            if ($remanescente === null) {
+                $retidos[] = $this->referenciaAnexo($info) . ' (incerto)';
+                continue;
+            }
+            if ($remanescente) {
+                $compartilhados[] = $this->referenciaAnexo($info);
                 continue;
             }
             if ($this->removerArquivoAnexo($info)) {
@@ -413,6 +426,28 @@ class AnexoExclusao
             }
         }
 
-        return ['removidos' => $removidos, 'retidos' => $retidos];
+        return ['removidos' => $removidos, 'retidos' => $retidos, 'compartilhados' => $compartilhados];
+    }
+
+    /** Reconsulta conservadora pós-commit: alguma row remanescente usa o nome? */
+    private function referenciaRemanescente(array $info): ?bool
+    {
+        $nome = basename((string) ($info['nome'] ?? ''));
+        if ($nome === '' || $nome === '.' || $nome === '..') {
+            return null;
+        }
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $this->db->select('idAnexos')->group_start()->where('anexo', $nome)->or_where('thumb', $nome)
+                ->or_like('anexo', '/' . $nome, 'before')->or_like('thumb', '/' . $nome, 'before')->group_end()->limit(1);
+            $consulta = $this->db->get('anexos');
+        } catch (Throwable $e) {
+            return null;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+
+        return $consulta === false || ! is_object($consulta) ? null : $consulta->num_rows() > 0;
     }
 }

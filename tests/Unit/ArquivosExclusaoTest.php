@@ -143,4 +143,22 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $this->assertSame(1, $r['quarentena']);
         $this->assertNotEmpty($r['erro']);
     }
+
+    public function testCaminhoExternoInexistenteComQuarentenaNaoExclui(): void
+    {
+        $r = $this->executar('externo-inexistente');
+        $this->assertSame(0, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertSame(1, $r['quarentena']);
+        $this->assertNotEmpty($r['erro']);
+    }
+
+    public function testQuarentenaSymlinkNaoAceitaMovimentacao(): void
+    {
+        $r = $this->executar('quarentena-symlink');
+        $this->assertTrue($r['existe']);
+        $this->assertSame(0, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertNotEmpty($r['erro']);
+    }
 }

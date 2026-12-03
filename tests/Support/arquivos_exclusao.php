@@ -75,6 +75,9 @@ switch ($cenario) {
     case 'externo':
         $caminhoBanco = $externo;
         break;
+    case 'externo-inexistente':
+        $caminhoBanco = $root . '-externo-inexistente.txt';
+        break;
     case 'ancestral-symlink':
         mkdir($externoArquivos . '/arquivos/' . date('d-m-Y') . '/' . $pasta, 0700, true);
         file_put_contents($externoArquivos . '/arquivos/' . date('d-m-Y') . '/' . $pasta . '/novo.txt', 'conteudo sintetico');
@@ -83,6 +86,12 @@ switch ($cenario) {
     case 'symlink':
         mkdir(dirname($arquivo), 0700, true);
         symlink($vizinho, $arquivo);
+        break;
+    case 'quarentena-symlink':
+        mkdir(dirname($arquivo), 0700, true);
+        file_put_contents($arquivo, 'conteudo sintetico');
+        mkdir($externoArquivos, 0700, true);
+        symlink($externoArquivos, $root . '/.quarentena');
         break;
     case 'rename-falha':
         mkdir(dirname($arquivo), 0700, true);
@@ -95,7 +104,7 @@ switch ($cenario) {
         break;
 }
 
-if ($cenario === 'quarentena-existente') {
+if (in_array($cenario, ['quarentena-existente', 'externo-inexistente'], true)) {
     mkdir($root . '/.quarentena', 0700, true);
     file_put_contents($root . '/.quarentena/' . $id . '-abcdef-novo.txt', 'conteudo sintetico');
 }

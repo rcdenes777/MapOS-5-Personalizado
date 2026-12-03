@@ -1345,14 +1345,13 @@ class OsController extends REST_Controller
             ], REST_Controller::HTTP_UNAUTHORIZED);
         }
 
-        if (! is_numeric($id) || ! $this->os_model->getById((int) $id)) {
-            $this->response([
-                'status' => false,
-                'message' => 'Ordem de serviço não encontrada.',
-            ], REST_Controller::HTTP_NOT_FOUND);
-        }
+        // Anexo é alteração técnica da OS: mesma guarda de editabilidade usada
+        // pelos itens e pela anotação, antes de criar pasta ou carregar upload
+        // (ACH-034). Não usa a sessão do painel, e sim a permissão JWT já
+        // conferida acima.
+        $os = $this->osParaEditar($id, 'OS Faturada/Cancelada não pode ser alterada.', 'Ordem de serviço não encontrada.', true);
 
-        $id = (int) $id;
+        $id = (int) $os->idOs;
 
         $this->load->library('upload');
         $this->load->library('image_lib');
@@ -1456,7 +1455,11 @@ class OsController extends REST_Controller
             ], REST_Controller::HTTP_UNAUTHORIZED);
         }
 
-        if (is_numeric($id) && is_numeric($idAnexo) && ($file = $this->os_model->getAnexoDaOs((int) $id, (int) $idAnexo))) {
+        // Mesma guarda técnica: recusa antes de apagar arquivo, miniatura ou
+        // metadado. A ausência/vínculo do anexo mantém o erro legado abaixo.
+        $os = $this->osParaEditar($id, 'OS Faturada/Cancelada não pode ser alterada.', 'Ordem de serviço não encontrada.', true);
+
+        if (is_numeric($idAnexo) && ($file = $this->os_model->getAnexoDaOs((int) $os->idOs, (int) $idAnexo))) {
             // Só apaga o que está dentro de STORAGE_PATH (ou da pasta antiga de anexos).
             foreach (osArquivosDosAnexos([$file], FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos') as $arquivo) {
                 @unlink($arquivo);

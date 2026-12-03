@@ -16,14 +16,14 @@ final class ApiClientePutTest extends MaposTestCase
     private function preparar(): void
     {
         $this->db->query('CREATE TABLE clientes (idClientes INTEGER PRIMARY KEY AUTOINCREMENT, nomeCliente TEXT, contato TEXT,
-            documento TEXT, telefone TEXT, celular TEXT, email TEXT, rua TEXT, numero TEXT, complemento TEXT, bairro TEXT,
-            cidade TEXT, estado TEXT, cep TEXT, fornecedor INTEGER, senha TEXT)');
-        $this->db->query("INSERT INTO clientes (idClientes, nomeCliente, contato, documento, telefone, celular, email, rua,
-            numero, complemento, bairro, cidade, estado, cep, fornecedor, senha) VALUES
-            (1, 'Cliente Um', 'Contato Um', '52998224725', '1133334444', '11999990000', 'um@example.test', 'Rua A',
+            documento TEXT, pessoa_fisica INTEGER DEFAULT 1, telefone TEXT, celular TEXT, email TEXT, rua TEXT, numero TEXT,
+            complemento TEXT, bairro TEXT, cidade TEXT, estado TEXT, cep TEXT, fornecedor INTEGER, senha TEXT)');
+        $this->db->query("INSERT INTO clientes (idClientes, nomeCliente, contato, documento, pessoa_fisica, telefone,
+            celular, email, rua, numero, complemento, bairro, cidade, estado, cep, fornecedor, senha) VALUES
+            (1, 'Cliente Um', 'Contato Um', '52998224725', 1, '1133334444', '11999990000', 'um@example.test', 'Rua A',
              '10', '', 'Centro', 'Sao Paulo', 'SP', '01001000', 0, 'hash-antigo'),
-            (2, 'Cliente Dois', 'Contato Dois', '11144477735', '1155556666', '11888880000', 'dois@example.test', 'Rua B',
-             '20', '', 'Centro', 'Sao Paulo', 'SP', '01001001', 0, 'hash-outro')");
+            (2, 'Cliente Dois', 'Contato Dois', '11222333000181', 0, '1155556666', '11888880000', 'dois@example.test',
+             'Rua B', '20', '', 'Centro', 'Sao Paulo', 'SP', '01001001', 0, 'hash-outro')");
     }
 
     private function linhas(): array
@@ -227,6 +227,58 @@ final class ApiClientePutTest extends MaposTestCase
 
         $this->assertSame(500, $resposta['code']);
         $this->assertFalse($resposta['data']['status']);
+    }
+
+    private function pessoaFisica(int $id): int
+    {
+        return (int) $this->db->select('pessoa_fisica')->get_where('clientes', ['idClientes' => $id])->row()->pessoa_fisica;
+    }
+
+    public function testCpfParaCnpjReclassificaEDocumentoPontuadoEhAceito(): void
+    {
+        $this->preparar();
+        $outroAntes = $this->db->get_where('clientes', ['idClientes' => 2])->row_array();
+
+        // CPF pontuado: 11 dígitos → pessoa física, formato persistido como veio.
+        $resposta = $this->chamar($this->modelo(), 1, array_replace($this->payload(), ['documento' => '529.982.247-25']));
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertSame(1, $this->pessoaFisica(1));
+        $this->assertSame('529.982.247-25', $resposta['data']['result']['documento'] ?? $this->db->select('documento')->get_where('clientes', ['idClientes' => 1])->row()->documento);
+        $this->assertSame($outroAntes, $this->db->get_where('clientes', ['idClientes' => 2])->row_array());
+
+        // CNPJ pontuado: 14 dígitos → pessoa jurídica.
+        $resposta = $this->chamar($this->modelo(), 1, array_replace($this->payload(), ['documento' => '11.222.333/0001-81']));
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertSame(0, $this->pessoaFisica(1));
+        $this->assertSame($outroAntes, $this->db->get_where('clientes', ['idClientes' => 2])->row_array());
+    }
+
+    public function testCnpjParaCpfReclassifica(): void
+    {
+        $this->preparar();
+        $this->assertSame(0, $this->pessoaFisica(2));
+
+        $resposta = $this->chamar($this->modelo(), 2, [
+            'nomeCliente' => 'Cliente Dois', 'documento' => '111.444.777-35', 'celular' => '11888880000',
+        ]);
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertSame(1, $this->pessoaFisica(2));
+        $this->assertSame(1, $this->pessoaFisica(1), 'O outro cliente não pode ser reclassificado');
+    }
+
+    public function testSemDocumentoPreservaClassificacao(): void
+    {
+        $this->preparar();
+        $payload = $this->payload();
+        unset($payload['documento']);
+
+        $resposta = $this->chamar($this->modelo(), 2, $payload);
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertSame(0, $this->pessoaFisica(2), 'Documento ausente não pode reclassificar');
     }
 
     public function testPermissaoEDocumentoInvalidoNaoEscrevem(): void

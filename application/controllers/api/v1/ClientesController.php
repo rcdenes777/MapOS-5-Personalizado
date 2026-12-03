@@ -161,6 +161,16 @@ class ClientesController extends REST_Controller
             'fornecedor' => $this->put('fornecedor', true) == true ? 1 : 0,
         ];
 
+        // ACH-029: a classificação acompanha o documento informado, com a
+        // mesma regra do cadastro e do formulário web (11 dígitos = CPF).
+        // Documento ausente ou vazio continua sem tocar na classificação.
+        $documentoInformado = (string) $this->put('documento', true);
+        if ($documentoInformado !== '') {
+            $somenteAlfanumerico = preg_replace('/[^A-Za-z0-9]/', '', $documentoInformado);
+
+            $data['pessoa_fisica'] = strlen($somenteAlfanumerico) === 11 ? 1 : 0;
+        }
+
         // A edição é um UPDATE: sem a linha, o Query Builder ainda devolve true.
         // A existência é conferida antes de qualquer hash de senha e antes da
         // revogação de tokens que acompanha a troca de senha.

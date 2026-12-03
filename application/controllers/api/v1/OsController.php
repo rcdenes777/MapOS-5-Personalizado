@@ -801,9 +801,33 @@ class OsController extends REST_Controller
         if ($diferenca < 0) {
             $this->produtoEstoque((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, -$diferenca, '+');
         }
+
+        // Mudar o total comercial invalida o desconto global, como no POST e no
+        // DELETE: item e desconto entram na mesma transação para não sobrar
+        // sucesso parcial.
+        $descontoGlobalDesatualizado = $this->edicaoMudaTotalComercial($ddAntigo, (float) $subTotal);
+        if ($descontoGlobalDesatualizado) {
+            $this->db->trans_begin();
+        }
+
         if ($this->os_model->edit('produtos_os', $data, 'idProdutos_os', $idProdutos_os)) {
             if ($baixarEstoque) {
                 $this->produtoEstoque((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, $diferenca, '-');
+            }
+
+            if ($descontoGlobalDesatualizado) {
+                if (! $this->limparDescontoGlobal((int) $id) || ! $this->db->trans_status()) {
+                    $this->db->trans_rollback();
+
+                    $this->response([
+                        'status' => false,
+                        'message' => 'Não foi possível editar o Produto da OS. Avise ao Administrador.',
+                    ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                    return;
+                }
+
+                $this->db->trans_commit();
             }
 
             $this->log_app("Atualizou a quantidade do produto id <b>{$ddAntigo->produtos_id}</b> na OS id <b>{$id}</b> de <b>{$ddAntigo->quantidade}</b> para <b>{$this->put('quantidade', true)}</b>");
@@ -815,6 +839,10 @@ class OsController extends REST_Controller
                 'message' => 'Produto da OS editado com sucesso!',
                 'result' => $data,
             ], REST_Controller::HTTP_OK);
+        }
+
+        if ($descontoGlobalDesatualizado) {
+            $this->db->trans_rollback();
         }
 
         $this->response([
@@ -1005,7 +1033,27 @@ class OsController extends REST_Controller
             $data += ['desconto' => 0, 'tipo_desconto' => null];
         }
 
+        $descontoGlobalDesatualizado = $this->edicaoMudaTotalComercial($ddAntigo, (float) $subTotal);
+        if ($descontoGlobalDesatualizado) {
+            $this->db->trans_begin();
+        }
+
         if ($this->os_model->edit('servicos_os', $data, 'idServicos_os', $idServicos_os)) {
+            if ($descontoGlobalDesatualizado) {
+                if (! $this->limparDescontoGlobal((int) $id) || ! $this->db->trans_status()) {
+                    $this->db->trans_rollback();
+
+                    $this->response([
+                        'status' => false,
+                        'message' => 'Não foi possível editar o Serviço da OS. Avise ao Administrador.',
+                    ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                    return;
+                }
+
+                $this->db->trans_commit();
+            }
+
             $this->log_app("Atualizou a quantidade do Serviço id <b>{$ddAntigo->servicos_id}</b> na OS id <b>{$id}</b> para <b>{$this->put('quantidade', true)}</b>");
 
             $data['idServicos_os'] = $idServicos_os;
@@ -1015,6 +1063,10 @@ class OsController extends REST_Controller
                 'message' => 'Serviço da OS editado com sucesso!',
                 'result' => $data,
             ], REST_Controller::HTTP_OK);
+        }
+
+        if ($descontoGlobalDesatualizado) {
+            $this->db->trans_rollback();
         }
 
         $this->response([
@@ -1556,5 +1608,26 @@ class OsController extends REST_Controller
         }
 
         return true;
+    }
+
+    /**
+     * A edição muda o total comercial efetivo quando preço/quantidade mudam o
+     * subtotal ou quando o desconto individual do item é zerado por ela.
+     */
+    private function edicaoMudaTotalComercial(object $itemAntigo, float $subTotalNovo): bool
+    {
+        $descontoIndividual = (float) ($itemAntigo->desconto ?? 0) > 0 || ($itemAntigo->tipo_desconto ?? null) !== null;
+
+        return $descontoIndividual || round($subTotalNovo, 2) !== round((float) ($itemAntigo->subTotal ?? 0), 2);
+    }
+
+    /** Sem desconto global válido, a OS volta a valer a soma dos itens. */
+    private function limparDescontoGlobal(int $idOs): bool
+    {
+        return (bool) $this->db->set('desconto', 0)
+            ->set('valor_desconto', 0)
+            ->set('tipo_desconto', null)
+            ->where('idOs', $idOs)
+            ->update('os');
     }
 }

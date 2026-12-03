@@ -395,6 +395,93 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $this->assertEquals(100, $this->db->get_where('produtos_os', ['idProdutos_os' => 1])->row()->preco);
     }
 
+    public function testPutDeItemInvalidaDescontoGlobalQuandoTotalMuda(): void
+    {
+        $this->descontoGlobalDaOs(1, 135);
+
+        $this->assertSame(200, $this->chamar('produtos_put', [1, 1], ['preco' => '200', 'quantidade' => '1'])['code']);
+
+        $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
+        $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->desconto);
+        $this->assertNull($this->db->get_where('os', ['idOs' => 1])->row()->tipo_desconto);
+        $item = $this->db->get_where('produtos_os', ['idProdutos_os' => 1])->row();
+        $this->assertEquals(200, $item->subTotal);
+        $this->assertSame(0.0, (float) $item->desconto);
+        $this->assertNull($item->tipo_desconto);
+        $this->assertSame(250.0, $this->totalCanonicoDaOs(1));
+    }
+
+    public function testPutDeServicoInvalidaDescontoGlobalETrataQuantidadeFracionaria(): void
+    {
+        $this->descontoGlobalDaOs(1, 135);
+
+        $this->assertSame(200, $this->chamar('servicos_put', [1, 1], ['preco' => '50', 'quantidade' => '1.5'])['code']);
+
+        $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
+        $this->assertEquals(75, $this->db->get_where('servicos_os', ['idServicos_os' => 1])->row()->subTotal);
+        $this->assertSame(175.0, $this->totalCanonicoDaOs(1));
+
+        $this->descontoGlobalDaOs(1, 100);
+        $this->assertSame(200, $this->chamar('servicos_put', [1, 1], ['preco' => '40', 'quantidade' => '1'])['code']);
+        $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
+        $this->assertSame(140.0, $this->totalCanonicoDaOs(1));
+    }
+
+    public function testPutNoOpPreservaDescontoGlobal(): void
+    {
+        $this->descontoGlobalDaOs(1, 135);
+
+        $this->assertSame(200, $this->chamar('produtos_put', [1, 1], ['preco' => '100', 'quantidade' => '1'])['code']);
+
+        $os = $this->db->get_where('os', ['idOs' => 1])->row();
+        $this->assertSame(135.0, (float) $os->valor_desconto);
+        $this->assertEquals(10, $os->desconto);
+        $this->assertSame('porcento', $os->tipo_desconto);
+
+        $this->assertSame(200, $this->chamar('servicos_put', [1, 1], ['preco' => '50', 'quantidade' => '1'])['code']);
+        $this->assertSame(135.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
+    }
+
+    public function testPutDeOutraOsNaoMexeNoDescontoGlobal(): void
+    {
+        $this->descontoGlobalDaOs(1, 135);
+        $this->descontoGlobalDaOs(2, 135);
+
+        $this->assertSame(404, $this->chamar('produtos_put', [2, 1], ['preco' => '200', 'quantidade' => '1'])['code']);
+        $this->controller->permission->pode = false;
+        $this->assertSame(401, $this->chamar('produtos_put', [1, 1], ['preco' => '200', 'quantidade' => '1'])['code']);
+        $this->controller->permission->pode = true;
+
+        foreach ([1, 2] as $idOs) {
+            $this->assertSame(135.0, (float) $this->db->get_where('os', ['idOs' => $idOs])->row()->valor_desconto);
+        }
+        $this->assertEquals(100, $this->db->get_where('produtos_os', ['idProdutos_os' => 1])->row()->subTotal);
+        $this->assertSame(135.0, $this->totalCanonicoDaOs(2));
+    }
+
+    private function descontoGlobalDaOs(int $idOs, float $liquido): void
+    {
+        $this->db->where('idOs', $idOs)->update('os', [
+            'desconto' => 10, 'valor_desconto' => $liquido, 'tipo_desconto' => 'porcento',
+        ]);
+    }
+
+    private function totalCanonicoDaOs(int $idOs): float
+    {
+        require_once APPPATH . 'helpers/os_helper.php';
+        $produtos = (float) $this->db->select_sum('subTotal')->where('os_id', $idOs)->get('produtos_os')->row()->subTotal;
+        $servicos = (float) $this->db->select_sum('subTotal')->where('os_id', $idOs)->get('servicos_os')->row()->subTotal;
+        $os = $this->db->get_where('os', ['idOs' => $idOs])->row();
+
+        return (float) osTotais(
+            $produtos,
+            $servicos,
+            (float) ($os->valor_desconto ?? 0),
+            $os->tipo_desconto ?? null,
+            (float) ($os->desconto ?? 0)
+        )['total'];
+    }
+
     public function testProdutoEServicoPrecisamExistirNoCadastro(): void
     {
         $this->assertSame(400, $this->chamar('produtos_post', [1], ['idProduto' => '99', 'preco' => '1', 'quantidade' => '1'])['code']);

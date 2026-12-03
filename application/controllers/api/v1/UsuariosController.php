@@ -398,14 +398,15 @@ class UsuariosController extends REST_Controller
         $usuario = $girado['ok'] ? $this->usuarios_model->getById($girado['usuario_id']) : null;
         // Usuário removido, desativado, expirado, com grupo desativado ou sem o
         // 2FA que o grupo passou a exigir: a sessão acaba aqui (ACH-030B).
-        $grupoInativo = false;
-        $falta2fa = false;
+        // A decisão de grupo/2FA vem de estadoDaSessao, que lê totp_ativado_em
+        // condicionalmente à migration — getById não traz esse campo.
+        $inelegivel = false;
         if ($girado['ok'] && ! empty($usuario)) {
             $this->load->model('Mapos_model');
-            $grupoInativo = ! $this->Mapos_model->grupoAtivo((int) $usuario->permissoes_id);
-            $falta2fa = empty($usuario->totp_ativado_em ?? null) && $this->Mapos_model->grupoExige2fa((int) $usuario->permissoes_id);
+            $estado = $this->Mapos_model->estadoDaSessao((int) $usuario->idUsuarios);
+            $inelegivel = $estado === null || ! $estado['grupo_ativo'] || $estado['exige_2fa_cadastro'];
         }
-        if ($girado['ok'] && (empty($usuario) || (int) $usuario->situacao !== 1 || $this->chk_date($usuario->dataExpiracao) || $grupoInativo || $falta2fa)) {
+        if ($girado['ok'] && (empty($usuario) || (int) $usuario->situacao !== 1 || $this->chk_date($usuario->dataExpiracao) || $inelegivel)) {
             $this->refresh_token->revogarDoUsuario((int) $girado['usuario_id']);
             $girado = ['ok' => false];
         }

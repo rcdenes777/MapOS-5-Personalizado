@@ -798,36 +798,65 @@ class OsController extends REST_Controller
 
         $diferenca = (int) $data['quantidade'] - (int) $ddAntigo->quantidade;
         $baixarEstoque = $diferenca > 0 && $this->validarBaixaEstoque();
-        if ($diferenca < 0) {
-            $this->produtoEstoque((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, -$diferenca, '+');
+        $descontoGlobalDesatualizado = $this->edicaoMudaTotalComercial($ddAntigo, (float) $subTotal);
+
+        // Uma única unidade de trabalho: devolução de estoque, item e trio de
+        // desconto da OS. A transação abre antes da primeira escrita alcançável
+        // e qualquer falha reverte tudo antes de responder.
+        $transacaoAberta = $descontoGlobalDesatualizado || $diferenca < 0;
+        if ($transacaoAberta) {
+            $this->db->trans_begin();
         }
 
-        // Mudar o total comercial invalida o desconto global, como no POST e no
-        // DELETE: item e desconto entram na mesma transação para não sobrar
-        // sucesso parcial.
-        $descontoGlobalDesatualizado = $this->edicaoMudaTotalComercial($ddAntigo, (float) $subTotal);
-        if ($descontoGlobalDesatualizado) {
-            $this->db->trans_begin();
+        if ($diferenca < 0) {
+            try {
+                $this->movimentarEstoqueDoItem((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, -$diferenca, '+');
+            } catch (DomainException $e) {
+                $this->db->trans_rollback();
+                $this->response(['status' => false, 'message' => $e->getMessage()], 422);
+                return;
+            } catch (RuntimeException $e) {
+                $this->db->trans_rollback();
+                $this->response(['status' => false, 'message' => 'Não foi possível conciliar o estoque.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+                return;
+            }
         }
 
         if ($this->os_model->edit('produtos_os', $data, 'idProdutos_os', $idProdutos_os)) {
             if ($baixarEstoque) {
-                $this->produtoEstoque((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, $diferenca, '-');
-            }
-
-            if ($descontoGlobalDesatualizado) {
-                if (! $this->limparDescontoGlobal((int) $id) || ! $this->db->trans_status()) {
+                try {
+                    $this->movimentarEstoqueDoItem((int) $id, (int) $idProdutos_os, (int) $ddAntigo->produtos_id, $diferenca, '-');
+                } catch (DomainException $e) {
                     $this->db->trans_rollback();
-
-                    $this->response([
-                        'status' => false,
-                        'message' => 'Não foi possível editar o Produto da OS. Avise ao Administrador.',
-                    ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
-
+                    $this->response(['status' => false, 'message' => $e->getMessage()], 422);
+                    return;
+                } catch (RuntimeException $e) {
+                    $this->db->trans_rollback();
+                    $this->response(['status' => false, 'message' => 'Não foi possível conciliar o estoque.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
                     return;
                 }
+            }
 
-                $this->db->trans_commit();
+            if ($descontoGlobalDesatualizado && ! $this->limparDescontoGlobal((int) $id)) {
+                $this->db->trans_rollback();
+
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível editar o Produto da OS. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
+            }
+
+            if ($transacaoAberta && (! $this->db->trans_status() || ! $this->db->trans_commit())) {
+                $this->db->trans_rollback();
+
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível editar o Produto da OS. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
             }
 
             $this->log_app("Atualizou a quantidade do produto id <b>{$ddAntigo->produtos_id}</b> na OS id <b>{$id}</b> de <b>{$ddAntigo->quantidade}</b> para <b>{$this->put('quantidade', true)}</b>");
@@ -841,7 +870,7 @@ class OsController extends REST_Controller
             ], REST_Controller::HTTP_OK);
         }
 
-        if ($descontoGlobalDesatualizado) {
+        if ($transacaoAberta) {
             $this->db->trans_rollback();
         }
 
@@ -1039,19 +1068,26 @@ class OsController extends REST_Controller
         }
 
         if ($this->os_model->edit('servicos_os', $data, 'idServicos_os', $idServicos_os)) {
-            if ($descontoGlobalDesatualizado) {
-                if (! $this->limparDescontoGlobal((int) $id) || ! $this->db->trans_status()) {
-                    $this->db->trans_rollback();
+            if ($descontoGlobalDesatualizado && ! $this->limparDescontoGlobal((int) $id)) {
+                $this->db->trans_rollback();
 
-                    $this->response([
-                        'status' => false,
-                        'message' => 'Não foi possível editar o Serviço da OS. Avise ao Administrador.',
-                    ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível editar o Serviço da OS. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
 
-                    return;
-                }
+                return;
+            }
 
-                $this->db->trans_commit();
+            if ($descontoGlobalDesatualizado && (! $this->db->trans_status() || ! $this->db->trans_commit())) {
+                $this->db->trans_rollback();
+
+                $this->response([
+                    'status' => false,
+                    'message' => 'Não foi possível editar o Serviço da OS. Avise ao Administrador.',
+                ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+
+                return;
             }
 
             $this->log_app("Atualizou a quantidade do Serviço id <b>{$ddAntigo->servicos_id}</b> na OS id <b>{$id}</b> para <b>{$this->put('quantidade', true)}</b>");
@@ -1621,8 +1657,29 @@ class OsController extends REST_Controller
         return $descontoIndividual || round($subTotalNovo, 2) !== round((float) ($itemAntigo->subTotal ?? 0), 2);
     }
 
+    /**
+     * Variante focal para o PUT: movimenta o estoque propagando o erro ao
+     * chamador, que reverte a transação antes de responder. Preserva os mesmos
+     * tipos de exceção do fluxo legado (DomainException 422, RuntimeException 500).
+     */
+    private function movimentarEstoqueDoItem(int $os, int $item, int $produto, int $quantidade, string $operacao): void
+    {
+        if ($operacao === '+' && ! trifaseRazaoEstoquePorLinhaDisponivel($this->db)) {
+            return;
+        }
+
+        $this->load->model('produtos_model');
+        $this->produtos_model->updateEstoque($produto, $quantidade, $operacao, [
+            'tipo' => $operacao === '+' ? 'os_devolucao' : 'os_saida',
+            'origem' => 'OS #' . $os,
+            'motivo' => 'Movimentação pela API da OS',
+            'usuario' => (int) $this->logged_user()->usuario->idUsuarios,
+            'linha_os' => ['os_id' => $os, 'os_item_id' => $item],
+        ]);
+    }
+
     /** Sem desconto global válido, a OS volta a valer a soma dos itens. */
-    private function limparDescontoGlobal(int $idOs): bool
+    protected function limparDescontoGlobal(int $idOs): bool
     {
         return (bool) $this->db->set('desconto', 0)
             ->set('valor_desconto', 0)

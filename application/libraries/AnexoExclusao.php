@@ -358,4 +358,61 @@ class AnexoExclusao
         return $rotulo . ':' . $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);
     }
 
+
+    /**
+     * Plano imutável da exclusão da OS inteira: valida todos os anexos antes de
+     * qualquer mutação de DB/FS. Arquivos compartilhados ficam retidos.
+     *
+     * @return array{valido: bool, motivo?: string, arquivos?: list<array<string, mixed>>}
+     */
+    public function planejarAnexos(array $anexos): array
+    {
+        $arquivos = [];
+        foreach ($anexos as $anexo) {
+            $original = $this->classificarArquivoAnexo((string) $anexo->path, (string) $anexo->anexo, false);
+            $thumb = ((string) ($anexo->thumb ?? '')) !== ''
+                ? $this->classificarArquivoAnexo((string) $anexo->path, (string) $anexo->thumb, true)
+                : ['estado' => 'ausente'];
+            if ($original['estado'] === 'invalido' || $thumb['estado'] === 'invalido') {
+                return ['valido' => false, 'motivo' => 'invalido'];
+            }
+            $compartilhado = $this->anexoCompartilhado((int) $anexo->idAnexos, $anexo, $original, $thumb);
+            if ($compartilhado === null) {
+                return ['valido' => false, 'motivo' => 'shared_incerto'];
+            }
+            foreach ([$original, $thumb] as $info) {
+                if ($info['estado'] === 'arquivo') {
+                    $info['compartilhado'] = $compartilhado;
+                    $arquivos[] = $info;
+                }
+            }
+        }
+
+        return ['valido' => true, 'arquivos' => $arquivos];
+    }
+
+    /**
+     * Finalização pós-commit: revalida identidade/nlink e remove só conteúdos
+     * exclusivos. Falha de unlink fica retida e reportada; não há rollback FS.
+     *
+     * @param  array{arquivos?: list<array<string, mixed>>}  $plano
+     * @return array{removidos: int, retidos: list<string>}
+     */
+    public function finalizarAnexos(array $plano): array
+    {
+        $removidos = 0;
+        $retidos = [];
+        foreach ($plano['arquivos'] ?? [] as $info) {
+            if (($info['compartilhado'] ?? false) === true) {
+                continue;
+            }
+            if ($this->removerArquivoAnexo($info)) {
+                $removidos++;
+            } else {
+                $retidos[] = $this->referenciaAnexo($info);
+            }
+        }
+
+        return ['removidos' => $removidos, 'retidos' => $retidos];
+    }
 }

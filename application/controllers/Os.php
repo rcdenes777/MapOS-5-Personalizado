@@ -1266,35 +1266,75 @@ class Os extends MY_Controller
             redirect($listagem);
         }
 
-        //Verifica para poder fazer a devolução do produto para o estoque caso OS seja excluida.
-        if (strtolower($osStockRefund->status) != 'cancelado') {
-            $this->devolucaoEstoque($id);
+        // Plano imutável dos anexos ANTES de qualquer mutação. Caminho inválido
+        // ou referência incerta aborta sem tocar em estoque, OS ou fatura.
+        require_once APPPATH . 'libraries/AnexoExclusao.php';
+        $servicoAnexos = new AnexoExclusao($this->db);
+        $planoAnexos = $servicoAnexos->planejarAnexos($this->os_model->getAnexos($id));
+        if (! $planoAnexos['valido']) {
+            $this->session->set_flashdata('error', 'A OS tem anexo com caminho inválido ou referência incerta: nada foi excluído.');
+            if ($lock !== null) {
+                $lock->finalizar(false);
+            }
+            return redirect($listagem);
         }
 
-        // Os arquivos dos anexos saem do disco junto com os registros (só os que
-        // ficam dentro de assets/anexos; ver osArquivosDosAnexos()).
-        foreach (osArquivosDosAnexos($this->os_model->getAnexos($id), FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'anexos') as $arquivo) {
-            @unlink($arquivo);
+        $transLegado = $lock === null;
+        if ($transLegado) {
+            $this->db->trans_begin();
+        }
+        $debugAnterior = $this->db->db_debug;
+        $this->db->db_debug = false;
+        $erroDb = false;
+        try {
+            if (strtolower($osStockRefund->status) != 'cancelado') {
+                $this->devolucaoEstoque($id);
+            }
+            $this->db->where('os_id', $id)->delete('servicos_os');
+            $this->db->where('os_id', $id)->delete('produtos_os');
+            $this->db->where('os_id', $id)->delete('anexos');
+            $this->db->where('os_id', $id)->delete('anotacoes_os');
+            if ($this->os_model->historicoDisponivel()) {
+                $this->db->where('os_id', $id)->delete('os_historico');
+            }
+            $removeuOs = $this->db->where('idOs', $id)->delete('os');
+            $afetadasOs = (int) $this->db->affected_rows();
+            if ((int) $osStockRefund->faturado === 1) {
+                $this->os_model->excluirFatura($id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null);
+            }
+            if ($transLegado) {
+                if ($this->db->trans_status() === false || $removeuOs !== true || $afetadasOs !== 1) {
+                    $this->db->trans_rollback();
+                    $erroDb = true;
+                } else {
+                    $this->db->trans_commit();
+                }
+            } else {
+                $lock->finalizar(true);
+            }
+        } catch (Throwable $e) {
+            if ($transLegado) {
+                $this->db->trans_rollback();
+            }
+            $erroDb = true;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+        if ($erroDb) {
+            $this->session->set_flashdata('error', 'Não foi possível confirmar a exclusão da OS. Nada foi excluído.');
+            return redirect($listagem);
         }
 
-        $this->os_model->delete('servicos_os', 'os_id', $id);
-        $this->os_model->delete('produtos_os', 'os_id', $id);
-        $this->os_model->delete('anexos', 'os_id', $id);
-        $this->os_model->delete('anotacoes_os', 'os_id', $id);
-        if ($this->os_model->historicoDisponivel()) {
-            $this->os_model->delete('os_historico', 'os_id', $id);
-        }
-        $this->os_model->delete('os', 'idOs', $id);
-        if ((int) $osStockRefund->faturado === 1) {
-            $this->os_model->excluirFatura($id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null);
-        }
-
+        // Só depois do commit confirmado remove conteúdos exclusivos; shared fica retido.
+        $finalAnexos = $servicoAnexos->finalizarAnexos($planoAnexos);
         log_info('Removeu uma OS. ID: ' . $id);
-        $this->session->set_flashdata('success', 'OS excluída com sucesso!');
-        if ($lock !== null) {
-            $lock->finalizar(true);
+        if ($finalAnexos['retidos'] !== []) {
+            log_message('error', 'OS ' . $id . ' excluída; conteúdo de anexo retido: ' . implode('; ', $finalAnexos['retidos']));
+            $this->session->set_flashdata('error', 'OS excluída, mas ' . count($finalAnexos['retidos']) . ' conteúdo(s) de anexo ficaram retidos para verificação.');
+        } else {
+            $this->session->set_flashdata('success', 'OS excluída com sucesso!');
         }
-        redirect($listagem);
+        return redirect($listagem);
     }
 
     public function autoCompleteProduto()

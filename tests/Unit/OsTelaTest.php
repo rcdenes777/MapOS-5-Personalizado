@@ -17,6 +17,13 @@ if (! function_exists('base_url')) {
     }
 }
 
+if (! function_exists('redirect')) {
+    function redirect(string $uri)
+    {
+        $GLOBALS['mapos_redirect'] = $uri;
+    }
+}
+
 if (! function_exists('site_url')) {
     function site_url($uri = '')
     {
@@ -1503,6 +1510,139 @@ final class OsTelaTest extends MaposTestCase
                 if (is_dir($p)) {
                     rmdir($p);
                 }
+            }
+            $_ENV = $env;
+        }
+    }
+
+    private function fixtureExclusaoOs(): array
+    {
+        $root = sys_get_temp_dir() . '/mapos-web-os-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($root, 0700));
+        $_ENV['STORAGE_PATH'] = $root;
+        unset($_ENV['TRIFASE_FINANCEIRO_ENABLED'], $_ENV['TRIFASE_ESTOQUE_ENABLED']);
+        $this->criarBanco();
+        $this->db->query('CREATE TABLE cobrancas (idCobranca INTEGER PRIMARY KEY, os_id INTEGER, status TEXT)');
+        $this->db->query('CREATE TABLE anexos (idAnexos INTEGER PRIMARY KEY, os_id INTEGER, anexo TEXT, thumb TEXT, path TEXT, url TEXT)');
+        $dir = $root . '/anexos/12-2026/OS-1';
+        $dir2 = $root . '/anexos/12-2026/OS-2';
+        $this->assertTrue(mkdir($dir . '/thumbs', 0750, true));
+        $this->assertTrue(mkdir($dir2, 0750, true));
+        file_put_contents($dir . '/alvo.txt', 'alvo os');
+        file_put_contents($dir . '/thumbs/thumb_alvo.txt', 'thumb alvo os');
+        file_put_contents($dir . '/compartilhado.txt', 'compartilhado os');
+        file_put_contents($dir2 . '/vizinho.txt', 'vizinho os');
+        $h = [
+            'alvo' => hash_file('sha256', $dir . '/alvo.txt'),
+            'thumb' => hash_file('sha256', $dir . '/thumbs/thumb_alvo.txt'),
+            'comp' => hash_file('sha256', $dir . '/compartilhado.txt'),
+            'vizinho' => hash_file('sha256', $dir2 . '/vizinho.txt'),
+        ];
+        $rel = 'anexos/12-2026/OS-1';
+        $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'alvo.txt', 'thumb' => 'thumb_alvo.txt', 'path' => $rel, 'url' => '']);
+        $this->db->insert('anexos', ['idAnexos' => 5, 'os_id' => 1, 'anexo' => 'compartilhado.txt', 'thumb' => '', 'path' => $rel, 'url' => '']);
+        $this->db->insert('anexos', ['idAnexos' => 6, 'os_id' => 1, 'anexo' => 'compartilhado.txt', 'thumb' => '', 'path' => $rel, 'url' => '']);
+        $this->db->insert('anexos', ['idAnexos' => 2, 'os_id' => 2, 'anexo' => 'vizinho.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-2', 'url' => '']);
+
+        return ['root' => $root, 'dir' => $dir, 'dir2' => $dir2, 'hash' => $h, 'rel' => $rel];
+    }
+
+    private function limparExclusaoOs(array $f): void
+    {
+        foreach ([$f['dir'] . '/thumbs/thumb_alvo.txt', $f['dir'] . '/alvo.txt', $f['dir'] . '/compartilhado.txt', $f['dir2'] . '/vizinho.txt'] as $p) {
+            if (is_file($p)) {
+                unlink($p);
+            }
+        }
+        foreach ([$f['dir'] . '/thumbs', $f['dir'], $f['dir2'], dirname($f['dir']), $f['root'] . '/anexos', $f['root']] as $p) {
+            if (is_dir($p)) {
+                rmdir($p);
+            }
+        }
+    }
+
+    public function testExcluirOsFalhaDbPreservaAnexosERows(): void
+    {
+        $env = $_ENV;
+        $debug = $this->db->db_debug;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->query("CREATE TRIGGER bloquear_os BEFORE DELETE ON os BEGIN SELECT RAISE(ABORT, 'bloqueio os'); END");
+            $this->db->db_debug = false;
+            set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+            try {
+                $GLOBALS['mapos_redirect'] = null;
+                $c = $this->controller($this->model(), ['id' => '1']);
+                $c->excluir();
+            } finally {
+                restore_error_handler();
+            }
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertArrayNotHasKey('success', $c->session->flash);
+            $this->assertNotNull($GLOBALS['mapos_redirect']);
+            $this->assertSame(1, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+            $this->assertSame(1, (int) $this->db->where('os_id', 1)->count_all_results('produtos_os'));
+            $this->assertSame(1, (int) $this->db->where('os_id', 1)->count_all_results('servicos_os'));
+            $this->assertSame(3, (int) $this->db->where('os_id', 1)->count_all_results('anexos'));
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+            $this->assertSame($f['hash']['thumb'], hash_file('sha256', $f['dir'] . '/thumbs/thumb_alvo.txt'));
+            $this->assertSame($f['hash']['comp'], hash_file('sha256', $f['dir'] . '/compartilhado.txt'));
+            $this->assertSame($f['hash']['vizinho'], hash_file('sha256', $f['dir2'] . '/vizinho.txt'));
+            $this->assertSame(10, (int) $this->db->where('idProdutos', 1)->get('produtos')->row()->estoque);
+        } finally {
+            $this->db->db_debug = $debug;
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsSucessoRemoveAlvoEPreservaCompartilhadoEVizinho(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('success', $c->session->flash);
+            $this->assertSame(0, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(1, (int) $this->db->where('idOs', 2)->count_all_results('os'));
+            $this->assertSame(0, (int) $this->db->where('os_id', 1)->count_all_results('anexos'));
+            $this->assertSame(1, (int) $this->db->where('os_id', 2)->count_all_results('anexos'));
+            $this->assertFileDoesNotExist($f['dir'] . '/alvo.txt');
+            $this->assertFileDoesNotExist($f['dir'] . '/thumbs/thumb_alvo.txt');
+            $this->assertSame($f['hash']['comp'], hash_file('sha256', $f['dir'] . '/compartilhado.txt'));
+            $this->assertSame($f['hash']['vizinho'], hash_file('sha256', $f['dir2'] . '/vizinho.txt'));
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsComAnexoInvalidoNaoMuta(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->where('idAnexos', 1)->update('anexos', ['path' => '../fora']);
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+            $this->assertSame(4, (int) $this->db->count_all('anexos'));
+            $this->assertFileExists($f['dir'] . '/alvo.txt');
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
             }
             $_ENV = $env;
         }

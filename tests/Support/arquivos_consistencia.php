@@ -102,15 +102,19 @@ $controller->db = new class($cenario) {
     {
         return ['code' => $this->cenario === 'incerto' ? 2013 : 1062];
     }
+    public function select($campos)
+    {
+        return $this;
+    }
     public function group_start()
     {
         return $this;
     }
-    public function where($key, $value)
+    public function where($key, $valor = null)
     {
         return $this;
     }
-    public function or_where($key, $value)
+    public function or_where($key, $valor = null)
     {
         return $this;
     }
@@ -118,13 +122,32 @@ $controller->db = new class($cenario) {
     {
         return $this;
     }
+    public function limit($n, $o = 0)
+    {
+        return $this;
+    }
     public function count_all_results($table)
     {
-        if ($this->cenario === 'consulta-falha') {
-            throw new RuntimeException('erro sintético');
-        }
-
+        // O driver devolve 0 quando o SELECT falha com db_debug desligado; o
+        // candidato não pode confundir isso com "sem referências".
         return $this->cenario === 'referenciado' ? 1 : 0;
+    }
+    public function get($table)
+    {
+        if ($this->cenario === 'consulta-falha') {
+            return false;
+        }
+        $linhas = $this->cenario === 'referenciado' ? 1 : 0;
+
+        return new class($linhas) {
+            public function __construct(private int $linhas)
+            {
+            }
+            public function num_rows()
+            {
+                return $this->linhas;
+            }
+        };
     }
 };
 $controller->arquivos_model = new class($cenario) {

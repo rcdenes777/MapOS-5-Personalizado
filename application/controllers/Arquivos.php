@@ -155,7 +155,7 @@ class Arquivos extends MY_Controller
                             $falhaConfirmada = $this->db->dbdriver === 'mysqli'
                                 && in_array($codigoErro, [1048, 1062, 1406, 1452], true);
                             if (! $falhaConfirmada || ! $this->compensarEnvio($envio)) {
-                                log_message('error', 'Arquivo de envio requer reconciliação. Referência SHA256: ' . hash('sha256', (string) $dados['path']));
+                                log_message('error', 'Arquivo de envio requer reconciliação. ' . $this->referenciaReconciliacao((string) $dados['path']));
                                 $erros['_geral'] = $falhaConfirmada
                                     ? 'Não foi possível salvar e não foi possível remover o arquivo enviado. Contate o administrador.'
                                     : 'Não foi possível confirmar o salvamento. O arquivo foi preservado para verificação; contate o administrador.';
@@ -214,19 +214,25 @@ class Arquivos extends MY_Controller
         }
 
         // Um caminho eventualmente já referenciado por outro documento nunca é
-        // removido; falha ou incerteza na consulta também preserva o arquivo.
+        // removido. O sucesso da consulta precisa ser verificado explicitamente:
+        // `get()` devolve false quando o SELECT falha com db_debug desligado, em
+        // vez de um resultado vazio que seria lido como "sem referências".
         $debugAnterior = $this->db->db_debug;
         try {
             $this->db->db_debug = false;
-            $referencias = $this->db->group_start()->where('path', $relativo)
+            $consulta = $this->db->select('idDocumentos')
+                ->group_start()->where('path', $relativo)
                 ->or_where('path', $arquivo)->or_where('file', basename($arquivo))
-                ->group_end()->count_all_results('documentos');
+                ->group_end()->limit(1)->get('documentos');
         } catch (Throwable $e) {
             return false;
         } finally {
             $this->db->db_debug = $debugAnterior;
         }
-        if ($referencias !== 0 || ! @unlink($arquivo)) {
+        if ($consulta === false || ! is_object($consulta) || $consulta->num_rows() > 0) {
+            return false;
+        }
+        if (! @unlink($arquivo)) {
             return false;
         }
 
@@ -270,20 +276,264 @@ class Arquivos extends MY_Controller
             redirect(site_url('arquivos'));
         }
 
-        $this->db->where('idDocumentos', $id);
-        if ($this->db->delete('documentos')) {
-            $arquivo = armazenamentoLocalizar((string) $file->path, [FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'arquivos']);
-            if ($arquivo !== null) {
-                unlink($arquivo);
+        $id = (int) $id;
+        $retorno = site_url('arquivos') . listagemQuery(listagemFiltros(self::FILTROS, $this->input->get()));
+        $classificacao = $this->classificarArquivoExclusao((string) ($file->path ?? ''));
+
+        // Uma tentativa anterior interrompida entre o rename e o DELETE deixa o
+        // arquivo em quarentena. Restaurá-lo antes de repetir evita perder o
+        // rastro do conteúdo quando o metadado for removido.
+        if ($classificacao['estado'] === 'ausente') {
+            $recuperado = $this->recuperarQuarentena($id, (string) ($file->path ?? ''));
+            if ($recuperado === false) {
+                $this->session->set_flashdata('error', 'Há mais de um arquivo em quarentena para este registro. Contate o administrador.');
+                redirect($retorno);
             }
-            $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
-            log_info('Removeu um arquivo. ID: ' . $id);
-        } else {
-            $this->session->set_flashdata('error', 'Ocorreu um erro ao tentar excluir o arquivo.');
+            if ($recuperado !== null) {
+                $classificacao = ['estado' => 'arquivo', 'caminho' => $recuperado];
+            }
         }
 
-        redirect(site_url('arquivos') . listagemQuery(listagemFiltros(self::FILTROS, $this->input->get())));
+        if ($classificacao['estado'] === 'invalido') {
+            $this->session->set_flashdata('error', 'O arquivo está fora da área permitida ou não é um arquivo regular. O registro foi preservado.');
+            redirect($retorno);
+        }
+
+        $arquivo = $classificacao['caminho'] ?? null;
+
+        if ($arquivo !== null) {
+            $compartilhado = $this->arquivoCompartilhado($id, (string) ($file->path ?? ''), $arquivo);
+            if ($compartilhado === null) {
+                $this->session->set_flashdata('error', 'Não foi possível verificar se o arquivo é compartilhado. O registro foi preservado.');
+                redirect($retorno);
+            }
+            if ($compartilhado) {
+                // O conteúdo continua referenciado por outro registro ou por
+                // outro link; remove só o metadado e nunca o arquivo.
+                if (! $this->removerRegistro($id)) {
+                    $this->session->set_flashdata('error', 'Ocorreu um erro ao tentar excluir o arquivo.');
+                } else {
+                    log_message('info', 'Registro de arquivo excluído; arquivo compartilhado preservado. ID: ' . $id);
+                    $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
+                }
+                redirect($retorno);
+            }
+        }
+
+        if ($arquivo === null) {
+            // Sem caminho ou arquivo ausente: não há conteúdo local a perder.
+            if (! $this->removerRegistro($id)) {
+                $this->session->set_flashdata('error', 'Ocorreu um erro ao tentar excluir o arquivo.');
+            } else {
+                log_info('Removeu um arquivo sem conteúdo local. ID: ' . $id);
+                $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
+            }
+            redirect($retorno);
+        }
+
+        // Rename reversível na mesma árvore: o arquivo só é apagado de vez
+        // depois de o DELETE confirmar. Falha no rename ou no DELETE devolve o
+        // arquivo ao lugar, sem trocar órfão por perda.
+        $quarentena = $this->moverParaQuarentena($id, $arquivo);
+        if ($quarentena === null) {
+            $this->session->set_flashdata('error', 'Não foi possível preparar a remoção do arquivo. O registro e o arquivo foram preservados.');
+            redirect($retorno);
+        }
+
+        log_message('error', 'Arquivo movido para quarentena antes da exclusão. ID: ' . $id . '; quarentena: ' . $quarentena);
+
+        if (! $this->removerRegistro($id)) {
+            if (! @rename($quarentena, $arquivo)) {
+                log_message('error', 'Restauração da quarentena falhou após erro no DELETE. ID: ' . $id . '; quarentena: ' . $quarentena);
+                $this->session->set_flashdata('error', 'Ocorreu um erro ao excluir; o arquivo ficou em quarentena e precisa de verificação do administrador.');
+            } else {
+                $this->session->set_flashdata('error', 'Ocorreu um erro ao tentar excluir o arquivo. Nada foi removido.');
+            }
+            redirect($retorno);
+        }
+
+        if (! $this->removerQuarentena($quarentena)) {
+            log_message('error', 'Quarentena preservada após exclusão do registro. ID: ' . $id . '; quarentena: ' . $quarentena);
+        }
+
+        log_info('Removeu um arquivo. ID: ' . $id);
+        $this->session->set_flashdata('success', 'Arquivo excluído com sucesso!');
+
+        redirect($retorno);
     }
+
+    /**
+     * Classifica o caminho guardado no banco para exclusão. `ausente` cobre
+     * registro sem caminho ou cujo arquivo não existe no local esperado;
+     * `invalido` cobre link simbólico, não-arquivo e caminho fora das raízes
+     * permitidas. Só um arquivo regular dentro da raiz (ou das raízes legadas)
+     * pode ser removido.
+     *
+     * @return array{estado: string, caminho?: string}
+     */
+    private function classificarArquivoExclusao(string $caminhoBanco): array
+    {
+        if (trim($caminhoBanco) === '') {
+            return ['estado' => 'ausente'];
+        }
+
+        $candidato = armazenamentoCaminhoAbsoluto($caminhoBanco)
+            ? $caminhoBanco
+            : armazenamentoRaiz() . DIRECTORY_SEPARATOR . $caminhoBanco;
+
+        if (is_link($candidato) || (file_exists($candidato) && ! is_file($candidato))) {
+            return ['estado' => 'invalido'];
+        }
+
+        if (! file_exists($candidato)) {
+            return ['estado' => 'ausente'];
+        }
+
+        $real = armazenamentoLocalizar($caminhoBanco, [FCPATH . 'assets' . DIRECTORY_SEPARATOR . 'arquivos']);
+        if ($real === null) {
+            return ['estado' => 'invalido'];
+        }
+
+        return ['estado' => 'arquivo', 'caminho' => $real];
+    }
+
+    /**
+     * true = compartilhado (não apagar); false = exclusivo; null = consulta
+     * incerta (preservar). Também trata hard link: um nlink maior que 1 indica
+     * outro nome para o mesmo conteúdo.
+     */
+    private function arquivoCompartilhado(int $id, string $caminhoBanco, string $arquivo): ?bool
+    {
+        $stat = @lstat($arquivo);
+        if (is_array($stat) && (int) $stat['nlink'] > 1) {
+            return true;
+        }
+
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+            $consulta = $this->db->select('idDocumentos')
+                ->where('idDocumentos !=', $id)
+                ->group_start()->where('path', $caminhoBanco)
+                ->or_where('path', $arquivo)->or_where('file', basename($arquivo))
+                ->group_end()->limit(1)->get('documentos');
+        } catch (Throwable $e) {
+            return null;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+
+        if ($consulta === false || ! is_object($consulta)) {
+            return null;
+        }
+
+        return $consulta->num_rows() > 0;
+    }
+
+    /** DELETE com db_debug desligado; false cobre exceção e falha do driver. */
+    private function removerRegistro(int $id): bool
+    {
+        $debugAnterior = $this->db->db_debug;
+        try {
+            $this->db->db_debug = false;
+
+            return $this->db->where('idDocumentos', $id)->delete('documentos') === true;
+        } catch (Throwable $e) {
+            return false;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+    }
+
+    /**
+     * Move o arquivo para uma quarentena exclusiva na raiz de armazenamento.
+     * O nome embute o id para permitir a recuperação posterior; a operação é
+     * reversível por rename (mesmo filesystem).
+     */
+    private function moverParaQuarentena(int $id, string $arquivo): ?string
+    {
+        $pasta = armazenamentoPasta('.quarentena');
+        if ($pasta === null) {
+            return null;
+        }
+
+        $destino = $pasta . DIRECTORY_SEPARATOR . $id . '-' . bin2hex(random_bytes(8)) . '-' . basename($arquivo);
+        if (! @rename($arquivo, $destino)) {
+            return null;
+        }
+
+        return $destino;
+    }
+
+    /** Remove o arquivo em quarentena após o DELETE; falha preserva o arquivo. */
+    protected function removerQuarentena(string $quarentena): bool
+    {
+        return @unlink($quarentena);
+    }
+
+    /**
+     * Recupera a quarentena de uma execução interrompida (crash entre o rename
+     * e o DELETE). null = nada a recuperar; false = mais de um candidato ou
+     * falha ao restaurar; string = caminho restaurado.
+     *
+     * @return string|false|null
+     */
+    private function recuperarQuarentena(int $id, string $caminhoBanco)
+    {
+        if (trim($caminhoBanco) === '') {
+            return null;
+        }
+
+        $pasta = armazenamentoRaiz() . DIRECTORY_SEPARATOR . '.quarentena';
+        if (! is_dir($pasta)) {
+            return null;
+        }
+
+        $candidatos = glob($pasta . DIRECTORY_SEPARATOR . $id . '-*') ?: [];
+        if ($candidatos === []) {
+            return null;
+        }
+        if (count($candidatos) > 1) {
+            return false;
+        }
+
+        $candidato = $candidatos[0];
+        if (! is_file($candidato) || is_link($candidato)) {
+            return false;
+        }
+
+        $destino = armazenamentoCaminhoAbsoluto($caminhoBanco)
+            ? $caminhoBanco
+            : armazenamentoRaiz() . DIRECTORY_SEPARATOR . $caminhoBanco;
+        $pastaDestino = dirname($destino);
+        if (! is_dir($pastaDestino) && ! @mkdir($pastaDestino, 0750, true) && ! is_dir($pastaDestino)) {
+            return false;
+        }
+        if (! @rename($candidato, $destino)) {
+            return false;
+        }
+
+        log_message('info', 'Arquivo recuperado da quarentena. ID: ' . $id);
+
+        return $destino;
+    }
+
+    /**
+     * Identificação operacional recuperável e sanitizada para reconciliação:
+     * o caminho relativo (nomes já aleatórios, sem raiz do host) e uma
+     * impressão curta para deduplicação. Fica só no log do servidor; a tela
+     * continua com a mensagem genérica.
+     */
+    private function referenciaReconciliacao(string $relativo): string
+    {
+        $relativo = str_replace('\\', '/', trim($relativo));
+        if ($relativo === '') {
+            return 'relativo=ND';
+        }
+
+        return 'relativo=' . $relativo . ' sha256=' . substr(hash('sha256', $relativo), 0, 16);
+    }
+
 
     /**
      * Auxiliar interno (como método público seria acessível via

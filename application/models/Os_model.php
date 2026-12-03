@@ -5,6 +5,7 @@ use Piggly\Pix\StaticPayload;
 require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
 require_once APPPATH . 'libraries/Trifase_financeiro_busca.php';
 require_once APPPATH . 'libraries/Trifase_os_fila.php';
+require_once APPPATH . 'libraries/Trifase_identificacao.php';
 
 class Os_model extends CI_Model
 {
@@ -180,13 +181,26 @@ class Os_model extends CI_Model
 
         $this->db->join('trifase_equipamento_correcoes selo_correcao', 'selo_correcao.os_id = selo_retrato.os_id AND selo_correcao.id = (SELECT MAX(sc.id) FROM trifase_equipamento_correcoes sc WHERE sc.os_id = selo_retrato.os_id)', 'left', false);
         // Protege o argumento das funções JSON, sem depender da ordem dos predicados.
-        $valido = 'JSON_VALID(selo_correcao.depois) = 1';
+        $sqlite = $this->db->dbdriver === 'sqlite3';
+        $valido = 'COALESCE(JSON_VALID(selo_correcao.depois), 0) = 1';
         $documento = "(CASE WHEN {$valido} THEN selo_correcao.depois ELSE '{}' END)";
-        $indisponivel = '(selo_correcao.id IS NOT NULL AND COALESCE(JSON_VALID(selo_correcao.depois), 0) = 0)';
+        // Mesmas classes que a leitura PHP trata: JSON inválido, documento que
+        // não é objeto e campo conhecido com valor que não é texto nem null.
+        // Chaves desconhecidas continuam ignoradas, como no parser.
+        $tipoDocumento = "JSON_TYPE({$documento})";
+        $tipoObjeto = $sqlite ? "'object'" : "'OBJECT'";
+        $tiposDeCampo = $sqlite ? "('text', 'null')" : "('STRING', 'NULL')";
+        $camposInvalidos = [];
+        foreach (Trifase_identificacao::CAMPOS as $campo) {
+            $tipoCampo = $sqlite
+                ? "JSON_TYPE({$documento}, '$.{$campo}')"
+                : "JSON_TYPE(JSON_EXTRACT({$documento}, '$.{$campo}'))";
+            $camposInvalidos[] = "({$tipoCampo} IS NOT NULL AND {$tipoCampo} NOT IN {$tiposDeCampo})";
+        }
+        $indisponivel = "(selo_correcao.id IS NOT NULL AND (NOT ({$valido}) OR {$tipoDocumento} <> {$tipoObjeto} OR " . implode(' OR ', $camposInvalidos) . '))';
         $extraido = "JSON_EXTRACT({$documento}, '$.selo')";
-        $tipo = "JSON_TYPE({$documento}, '$.selo')";
-        if ($this->db->dbdriver !== 'sqlite3') {
-            $tipo = "JSON_TYPE({$extraido})";
+        $tipo = $sqlite ? "JSON_TYPE({$documento}, '$.selo')" : "JSON_TYPE({$extraido})";
+        if (! $sqlite) {
             // JSON null em MySQL vira o texto "null" com JSON_UNQUOTE; o
             // detalhe da OS, como SQLite, preserva esse valor como null.
             $extraido = "(CASE WHEN {$tipo} = 'NULL' THEN NULL ELSE JSON_UNQUOTE({$extraido}) END)";

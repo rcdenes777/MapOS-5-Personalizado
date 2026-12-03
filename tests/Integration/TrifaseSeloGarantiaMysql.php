@@ -43,6 +43,25 @@ $cases = [
     962205 => ['SYN-G220-ORIGINAL', ['selo' => '0041'], '0041'],
     962206 => ['SYN-G220-LITERAL%_!', ['selo' => 'SYN-G220-LITERAL%_!'], 'SYN-G220-LITERAL%_!'],
 ];
+// Classes D2/B/D do contrato: documento não objeto e valor de campo conhecido
+// não textual. A coluna guarda o JSON bruto da correção, como no histórico real.
+$novos = [
+    963201 => ['null', 1, null, 'documento_invalido'],
+    963202 => ['5', 1, null, 'documento_invalido'],
+    963203 => ['"texto"', 1, null, 'documento_invalido'],
+    963204 => ['[1,2]', 1, null, 'documento_invalido'],
+    963205 => ['{"selo":["x"]}', 1, null, 'campo_invalido'],
+    963206 => ['{"marca":5}', 1, null, 'campo_invalido'],
+    963207 => ['{"imei":{"a":1}}', 1, null, 'campo_invalido'],
+    963208 => ['{malformed', 1, null, 'json_invalido'],
+    963209 => ['{"marca":"nova"}', 0, 'RETRATO-963209', null],
+    963210 => ['{"selo":"0041"}', 0, '0041', null],
+    963211 => ['{"selo":null}', 0, null, null],
+    963212 => ['{"selo":"0"}', 0, '0', null],
+    963213 => ['{"selo":"","desconhecida":1}', 0, '', null],
+    963214 => ['{"selo":"S1","operacao":"forjada","payload_hash":"forjado","os_id":9}', 0, 'S1', null],
+];
+$todosTestIds = array_merge(array_keys($cases), array_keys($novos));
 function expectG220(bool $ok, string $message): void
 {
     if (! $ok) {
@@ -60,7 +79,7 @@ expectG220($version === '20261128020000', 'qualified synthetic schema version');
 foreach ($testTables as $table => $column) {
     $engine = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table])->row()->ENGINE;
     expectG220($engine === 'InnoDB', 'transactional table ' . $table);
-    expectG220((int) $db->where_in($column, array_keys($cases))->count_all_results($table) === 0, 'test IDs unused in ' . $table);
+    expectG220((int) $db->where_in($column, $todosTestIds)->count_all_results($table) === 0, 'test IDs unused in ' . $table);
 }
 expectG220($db->trans_begin(), 'transaction started');
 try {
@@ -137,10 +156,37 @@ try {
     $disabled = $os->listar(['pesquisa' => '962205'], 1000, 0);
     expectG220(idsG220($disabled) === [962205] && $os->contar(['pesquisa' => '962205']) === 1, 'disabled seal does not disrupt list or count');
     expectG220(! property_exists($disabled[0], 'selo_garantia') && ! property_exists($disabled[0], 'selo_garantia_indisponivel'), 'disabled seal is not projected');
+
+    foreach ($novos as $id => [$depois, , , ]) {
+        $db->insert('os', ['idOs' => $id, 'dataInicial' => '2026-11-01', 'dataFinal' => '2026-11-15', 'descricaoProduto' => 'Sintetico G220 novo', 'status' => 'Finalizado', 'clientes_id' => 9001, 'usuarios_id' => 1, 'faturado' => 0]);
+        $db->insert('trifase_os_equipamentos', ['os_id' => $id, 'equipamento_id' => 9001, 'tipo' => 'outro', 'marca' => 'Ficticia', 'modelo' => 'G220', 'selo' => 'RETRATO-' . $id, 'serie' => '', 'imei' => '', 'itens_recebidos' => '', 'estado_entrada' => '', 'usuario_id' => 1, 'vinculado_em' => '2026-11-01 10:00:00', 'operacao' => 'g220-snapshot-novo-' . $id, 'payload_hash' => hash('sha256', 'g220-snapshot-novo-' . $id)]);
+        $db->insert('trifase_equipamento_correcoes', ['os_id' => $id, 'usuario_id' => 1, 'antes' => '{}', 'depois' => $depois, 'motivo' => 'teste sintetico novo', 'criado_em' => '2026-11-04 10:00:00', 'operacao' => 'g220-novo-' . $id, 'payload_hash' => hash('sha256', 'g220-novo-' . $id)]);
+    }
+    $listaNova = $os->listar([], 1000, 0, null, true);
+    $novosPorId = array_column($listaNova, null, 'idOs');
+    expectG220($os->contar([], null, true) === count($listaNova), 'new classes count matches list');
+    foreach ($novos as $id => [$depois, $indisponivel, $selo, $motivo]) {
+        expectG220($novosPorId[$id]->selo_garantia === $selo, 'new class seal ' . $id . ' ' . $depois);
+        expectG220((int) $novosPorId[$id]->selo_garantia_indisponivel === $indisponivel, 'new class indicator ' . $id . ' ' . $depois);
+        $estado = $equipment->identificacaoDaOs($id);
+        expectG220($estado['estado'] === ($indisponivel === 1 ? 'indisponivel' : 'ok'), 'new class detail state ' . $id . ' ' . $depois);
+        if ($indisponivel === 1) {
+            expectG220($estado['equipamento'] === null && $estado['motivo'] === $motivo, 'new class detail reason ' . $id . ' ' . $depois);
+            $falhou = false;
+            try {
+                $equipment->porOs($id);
+            } catch (JsonException $e) {
+                $falhou = true;
+            }
+            expectG220($falhou, 'new class canonical read stays strict ' . $id);
+        } else {
+            expectG220($estado['equipamento'] !== null && $estado['equipamento']->selo === $selo, 'new class detail seal ' . $id . ' ' . $depois);
+        }
+    }
 } finally {
     expectG220($db->trans_rollback(), 'transaction rolled back');
     foreach ($testTables as $table => $column) {
-        expectG220((int) $db->where_in($column, array_keys($cases))->count_all_results($table) === 0, 'rollback leaves no test records in ' . $table);
+        expectG220((int) $db->where_in($column, $todosTestIds)->count_all_results($table) === 0, 'rollback leaves no test records in ' . $table);
     }
     expectG220((string) $db->select('version')->get('migrations')->row()->version === $version, 'schema version unchanged');
 }

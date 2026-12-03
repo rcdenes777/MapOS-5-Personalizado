@@ -66,8 +66,12 @@ class Trifase_retorno_model extends CI_Model
         $origem = $this->db->where('idOs', $raiz)->get('os', 1)->row();
         $eq = new Trifase_equipamento_model();
         $eq->db = $this->db;
-        $unidade = $eq->porOs($anterior);
-        $original = $eq->porOs($raiz);
+        try {
+            $unidade = $eq->porOs($anterior);
+            $original = $eq->porOs($raiz);
+        } catch (Trifase_identificacao_indeterminada $e) {
+            throw new DomainException('A identificação da OS de origem tem um histórico de correção que não pode ser lido. O retorno não pode ser registrado.');
+        }
         require_once APPPATH . 'helpers/trifase_garantia_helper.php';
         $troca = trifaseGarantiaTroca($this->db, $anterior);
         if ($troca) {

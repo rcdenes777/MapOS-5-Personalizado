@@ -2,6 +2,7 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'libraries/Trifase_os_lock.php';
+require_once APPPATH . 'libraries/Trifase_identificacao.php';
 require_once APPPATH . 'helpers/trifase_garantia_helper.php';
 
 /** Modelo não é unidade: o retrato original é preservado e correções têm histórico próprio. */
@@ -46,13 +47,32 @@ class Trifase_equipamento_model extends CI_Model
             $retrato->correcao_versao = 0;
             $eventos = $this->correcoes($id);
             if ($eventos !== []) {
-                foreach (json_decode($eventos[0]->depois, true, 512, JSON_THROW_ON_ERROR) as $campo => $valor) {
+                foreach (Trifase_identificacao::aplicar((string) $eventos[0]->depois) as $campo => $valor) {
                     $retrato->$campo = $valor;
                 }
                 $retrato->correcao_versao = (int) $eventos[0]->id;
             }
         }
         return $retrato;
+    }
+
+    /**
+     * Estado explícito da identificação para a apresentação: nunca devolve o
+     * retrato anterior quando a última correção é indeterminada.
+     *
+     * @return array{estado: 'ok'|'sem_vinculo'|'indisponivel', equipamento: ?object, motivo: ?string}
+     */
+    public function identificacaoDaOs(int $id): array
+    {
+        try {
+            $equipamento = $this->porOs($id);
+        } catch (Trifase_identificacao_indeterminada $e) {
+            return ['estado' => 'indisponivel', 'equipamento' => null, 'motivo' => $e->motivo];
+        }
+
+        return $equipamento === null
+            ? ['estado' => 'sem_vinculo', 'equipamento' => null, 'motivo' => null]
+            : ['estado' => 'ok', 'equipamento' => $equipamento, 'motivo' => null];
     }
 
     public function correcoes(int $osId): array
@@ -89,7 +109,11 @@ class Trifase_equipamento_model extends CI_Model
                 $lock->finalizar(true);
                 return (int) $repetido->id;
             }
-            $atual = $this->porOs($osId);
+            try {
+                $atual = $this->porOs($osId);
+            } catch (Trifase_identificacao_indeterminada $e) {
+                throw new DomainException('Esta identificação tem um histórico de correção que não pode ser lido. A operação foi bloqueada para não sobrescrever os dados registrados.');
+            }
             if ($atual === null) {
                 throw new DomainException('Identifique a unidade antes de corrigir seus dados.');
             }
@@ -147,11 +171,16 @@ class Trifase_equipamento_model extends CI_Model
         $lock = new Trifase_os_lock($this->db, $osId);
         try {
             $os = $lock->os;
-            $atual = $this->porOs($osId);
-            if ($atual !== null) {
-                if ($atual->operacao === $chave && hash_equals($atual->payload_hash, $hash)) {
+            // O retrato já basta para o vínculo: não depende da última correção,
+            // então o reenvio idempotente de uma vinculação legítima sobrevive a
+            // um histórico de correção ilegível.
+            $vinculo = $this->db->table_exists('trifase_os_equipamentos')
+                ? $this->db->where('os_id', $osId)->get('trifase_os_equipamentos', 1)->row()
+                : null;
+            if ($vinculo !== null) {
+                if ($vinculo->operacao === $chave && hash_equals((string) $vinculo->payload_hash, $hash)) {
                     $lock->finalizar(true);
-                    return (int) $atual->equipamento_id;
+                    return (int) $vinculo->equipamento_id;
                 }
                 throw new DomainException('Esta OS já tem identificação vinculada. O retrato histórico não é substituído.');
             }

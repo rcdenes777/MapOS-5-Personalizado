@@ -157,6 +157,43 @@ final class OsListagemTest extends MaposTestCase
         $this->assertObjectNotHasProperty('selo_garantia_indisponivel', $semSelo[0]);
     }
 
+    public function testListagemIsolaDocumentoNaoObjetoECampoConhecidoNaoTexto(): void
+    {
+        $model = $this->model();
+        $this->tabelasDeSelo();
+        $casos = [
+            801 => ['null', 1, null],
+            802 => ['5', 1, null],
+            803 => ['"texto"', 1, null],
+            804 => ['[1,2]', 1, null],
+            805 => ['{"selo":["x"]}', 1, null],
+            806 => ['{"marca":5}', 1, null],
+            807 => ['{"marca":"nova"}', 0, 'RETRATO-807'],
+            808 => ['{"selo":null}', 0, null],
+            809 => ['{"selo":"0041"}', 0, '0041'],
+            810 => ['{"selo":"","desconhecida":1}', 0, ''],
+        ];
+        foreach ($casos as $id => [$depois, $indisponivel, $selo]) {
+            $this->db->query('INSERT INTO os (idOs, dataInicial, dataFinal, descricaoProduto, status, faturado, clientes_id, usuarios_id) VALUES (?, ?, ?, ?, ?, 0, 1, 1)', [$id, '2026-10-01', '2026-10-05', 'OS ' . $id, 'Aberto']);
+            $this->db->query('INSERT INTO trifase_os_equipamentos (os_id, selo) VALUES (?, ?)', [$id, 'RETRATO-' . $id]);
+            $this->db->query('INSERT INTO trifase_equipamento_correcoes (id, os_id, depois) VALUES (?, ?, ?)', [$id, $id, $depois]);
+        }
+
+        $linhas = $model->listar([], 100, 0, null, true);
+        $this->assertSame(count($linhas), $model->contar([], null, true));
+        $porId = array_column($linhas, null, 'idOs');
+        foreach ($casos as $id => [$depois, $indisponivel, $selo]) {
+            $this->assertSame($selo, $porId[$id]->selo_garantia, 'selo ' . $depois);
+            $this->assertEquals($indisponivel, $porId[$id]->selo_garantia_indisponivel, 'indicador ' . $depois);
+        }
+
+        $this->assertSame([], $this->ids($model->listar(['pesquisa' => 'RETRATO-801'], 100, 0, null, true)));
+        $this->assertSame(0, $model->contar(['pesquisa' => 'RETRATO-801'], null, true));
+        $this->assertSame([809], $this->ids($model->listar(['pesquisa' => '0041'], 100, 0, null, true)));
+        $this->assertSame([807], $this->ids($model->listar(['pesquisa' => 'RETRATO-807'], 100, 0, null, true)));
+        $this->assertSame(0, $model->contar(['pesquisa' => 'desconhecida'], null, true));
+    }
+
     public function testCorrecaoOrfaNaoApareceNemEntraNaBusca(): void
     {
         $model = $this->model();

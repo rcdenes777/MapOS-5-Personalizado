@@ -266,9 +266,12 @@ class Os extends MY_Controller
             $this->data['valores']['descricaoProduto'] = $this->equipamentoNovaOs->marca . ' · ' . $this->equipamentoNovaOs->modelo;
         }
         $this->data['equipamentoDoFormulario'] = null;
+        $this->data['identificacaoIndisponivel'] = false;
         if ($os !== null && trifaseEquipamentosHabilitados()) {
             $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
-            $this->data['equipamentoDoFormulario'] = $this->equipamentos_os->porOs((int) $os->idOs);
+            $identificacao = $this->equipamentos_os->identificacaoDaOs((int) $os->idOs);
+            $this->data['equipamentoDoFormulario'] = $identificacao['equipamento'];
+            $this->data['identificacaoIndisponivel'] = $identificacao['estado'] === 'indisponivel';
         }
         $this->data['equipamentoNovaOs'] = $this->equipamentoNovaOs;
         $this->data['entradaEquipamentoNovaOs'] = $this->entradaEquipamentoNovaOs;
@@ -625,6 +628,13 @@ class Os extends MY_Controller
     {
         $this->load->helper('trifase_publico');
         $dados = ['trifase_ui_piloto' => true, 'pilotoLink' => null, 'pilotoPublicados' => [], 'pilotoUrlPublica' => null];
+        // Uma única leitura da identificação serve à sugestão de entrega e ao
+        // bloco do equipamento; o estado explícito evita recuperar o retrato.
+        $identificacaoEquipamento = null;
+        if (trifaseEquipamentosHabilitados() || trifaseEntregaHabilitada()) {
+            $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
+            $identificacaoEquipamento = $this->equipamentos_os->identificacaoDaOs((int) $os->idOs);
+        }
         $dados['pilotoTecnico'] = null;
         $dados['pilotoGerida'] = trifaseFinanceiroHabilitado() && trifaseFinanceiroOsGerida($this->db, (int) $os->idOs);
         if (trifaseFinanceiroHabilitado() && $this->permite('eOs') && ($dados['pilotoGerida'] || (int) $os->faturado === 1)) {
@@ -648,7 +658,10 @@ class Os extends MY_Controller
             $this->load->model('Trifase_entrega_model', 'piloto_entregas');
             $dados['pilotoEntrega'] = $this->piloto_entregas->ativa((int) $os->idOs);
             $dados['pilotoEntregasHistorico'] = $this->piloto_entregas->historico((int) $os->idOs);
-            $dados['pilotoEntregaItens'] = trifaseEntregaItensSugeridos($this->db, (int) $os->idOs, (string) ($os->descricaoProduto ?? ''));
+            $dados['pilotoEntregaItens'] = trifaseEntregaItensSugeridos(
+                ($identificacaoEquipamento['estado'] ?? 'sem_vinculo') === 'ok' ? $identificacaoEquipamento['equipamento'] : null,
+                (string) ($os->descricaoProduto ?? '')
+            );
         }
         $dados['pilotoPodeRegistrarResposta'] = $this->permite('vLancamento') && $this->permite('eOs') && $this->permite('publicarOrcamento');
         $dados['pilotoPodeRegularizarOrcamento'] = $dados['pilotoPodeRegistrarResposta'] && $this->permite('regularizarOrcamento');
@@ -698,15 +711,19 @@ class Os extends MY_Controller
             }
         }
         $dados['pilotoEquipamento'] = null;
+        $dados['pilotoIdentificacaoIndisponivel'] = false;
         $dados['pilotoPodeIdentificar'] = false;
         $dados['pilotoCorrecoesEquipamento'] = [];
         $dados['pilotoPodeCorrigirEquipamento'] = false;
         if (trifaseEquipamentosHabilitados()) {
-            $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
-            $dados['pilotoEquipamento'] = $this->equipamentos_os->porOs((int) $os->idOs);
+            $estadoEquipamento = $identificacaoEquipamento['estado'] ?? 'sem_vinculo';
+            $dados['pilotoEquipamento'] = $identificacaoEquipamento['equipamento'] ?? null;
+            $dados['pilotoIdentificacaoIndisponivel'] = $estadoEquipamento === 'indisponivel';
             $dados['pilotoCorrecoesEquipamento'] = $this->equipamentos_os->correcoes((int) $os->idOs);
-            $dados['pilotoPodeCorrigirEquipamento'] = $this->permite('eOs') && $this->db->table_exists('trifase_equipamento_correcoes');
-            $dados['pilotoPodeIdentificar'] = $this->permite('eOs') && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
+            $dados['pilotoPodeCorrigirEquipamento'] = $this->permite('eOs') && $estadoEquipamento === 'ok'
+                && $this->db->table_exists('trifase_equipamento_correcoes');
+            $dados['pilotoPodeIdentificar'] = $this->permite('eOs') && $estadoEquipamento === 'sem_vinculo'
+                && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
         }
         return $dados;
     }

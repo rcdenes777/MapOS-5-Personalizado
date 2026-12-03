@@ -130,6 +130,23 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('Placa', $dom->query('//textarea[@name="equipamento_itens"]')->item(0)->textContent);
     }
 
+    public function testFormularioComIdentificacaoIndisponivelMantemDescricaoECamposIndependentes(): void
+    {
+        $html = $this->formulario([
+            'os' => (object) ['idOs' => 42, 'status' => 'Em Andamento', 'nomeCliente' => 'Cliente'],
+            'valores' => array_replace(osValoresDoFormulario(null, null), ['descricaoProduto' => 'Descrição original', 'defeito' => 'Não liga']),
+            'identificacaoIndisponivel' => true,
+            'equipamentoDoFormulario' => null,
+        ]);
+        $dom = $this->dom($html);
+        $this->assertStringContainsString('Identificação indisponível', $html);
+        $this->assertStringContainsString('não pôde ser lida', $html);
+        $this->assertSame('Descrição original', $dom->query('//textarea[@name="descricaoProduto"]')->item(0)->textContent);
+        $this->assertSame('Não liga', $dom->query('//textarea[@name="defeito"]')->item(0)->textContent);
+        $this->assertCount(1, $dom->query('//*[@data-equipamento-descricao and not(@hidden)]'));
+        $this->assertCount(0, $dom->query('//script'));
+    }
+
     private function consulta(array $permissoes, array $query): object
     {
         return new class($permissoes, $query) extends Trifase_equipamentos {

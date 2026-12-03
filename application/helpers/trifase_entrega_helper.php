@@ -41,13 +41,13 @@ function trifaseEntregaFiltrar(object $db, string $situacao): void
     }
 }
 
-function trifaseEntregaItensSugeridos(object $db, int $osId, string $descricao): string
+/**
+ * Sugestão editável da entrega. Recebe o retrato já lido e só o usa quando a
+ * identificação está ok; com vínculo ausente ou indeterminado, a descrição
+ * original é a única base — nada de retrato obsoleto ou identificação inventada.
+ */
+function trifaseEntregaItensSugeridos(?object $vinculo, string $descricao): string
 {
-    // Lazy: CI_Model só existe depois que o controller carrega o primeiro model.
-    require_once APPPATH . 'models/Trifase_equipamento_model.php';
-    $modelo = new Trifase_equipamento_model();
-    $modelo->db = $db;
-    $vinculo = $modelo->porOs($osId);
     if ($vinculo === null) {
         return mb_substr($descricao, 0, 10000);
     }

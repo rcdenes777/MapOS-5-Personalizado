@@ -198,6 +198,9 @@ if (function_exists('trifaseFinanceiroHabilitado') && trifaseFinanceiroHabilitad
 
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-equipamento">
             <h2 id="secao-equipamento" tabindex="-1" class="scroll-mt-20 text-heading-sm text-text">Equipamento e serviço</h2>
+            <?php if ($identificacaoIndisponivel ?? false) { ?>
+                <?= component('alert', ['variant' => 'warning', 'title' => 'Identificação indisponível', 'message' => 'O histórico de correção desta identificação não pôde ser lida. A descrição e os demais campos continuam editáveis; a identificação não é exibida para não mostrar informação incorreta.']) ?>
+            <?php } ?>
             <div class="<?= e($grade) ?>">
                 <?php
                 $identificacaoFormulario = $equipamentoDoFormulario ?? null;

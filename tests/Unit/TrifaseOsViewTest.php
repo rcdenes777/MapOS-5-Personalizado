@@ -125,6 +125,46 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('data-modal-abrir="excluir-produto"', $html);
     }
 
+    public function testIdentificacaoIndisponivelExibeAlertaSemOferecerReidentificacaoNemJsonBruto(): void
+    {
+        $env = $_ENV;
+        $_ENV['TRIFASE_EQUIPAMENTOS_ENABLED'] = 'true';
+        try {
+            $html = $this->renderizar(false, false, false, null, 'anexos', [
+                'pilotoEquipamento' => null,
+                'pilotoIdentificacaoIndisponivel' => true,
+                'pilotoPodeIdentificar' => true,
+                'pilotoPodeCorrigirEquipamento' => true,
+                'pilotoCorrecoesEquipamento' => [
+                    (object) ['id' => 4, 'os_id' => 1, 'usuario_id' => 5, 'antes' => '{"selo":"","marca":null}', 'depois' => '{"selo":"0"}', 'motivo' => 'ausencia null vazio zero', 'criado_em' => '2026-11-21 10:00:00', 'operacao' => 'd', 'payload_hash' => 'd'],
+                    (object) ['id' => 3, 'os_id' => 1, 'usuario_id' => 2, 'antes' => '{"selo":"a"}', 'depois' => '{"selo":"0041"}', 'motivo' => 'correcao legivel', 'criado_em' => '2026-11-20 10:00:00', 'operacao' => 'a', 'payload_hash' => 'a'],
+                    (object) ['id' => 2, 'os_id' => 1, 'usuario_id' => 3, 'antes' => '{}', 'depois' => '{"selo":["x"]}', 'motivo' => 'correcao recente', 'criado_em' => '2026-11-19 10:00:00', 'operacao' => 'b', 'payload_hash' => 'b'],
+                    (object) ['id' => 1, 'os_id' => 1, 'usuario_id' => 4, 'antes' => '{"selo":"antigo"}', 'depois' => '{malformed', 'motivo' => 'registro antigo', 'criado_em' => '2026-11-10 09:00:00', 'operacao' => 'c', 'payload_hash' => 'c'],
+                ],
+            ]);
+        } finally {
+            $_ENV = $env;
+        }
+
+        $this->assertStringContainsString('Identificação indisponível', $html);
+        $this->assertStringContainsString('não pôde ser lida', $html);
+        $this->assertStringNotContainsString('Sem unidade identificada', $html);
+        $this->assertStringNotContainsString('trifase_equipamentos/vincular/1', $html);
+        $this->assertStringNotContainsString('trifase_equipamentos/corrigir/1', $html);
+        $this->assertStringNotContainsString('{malformed', $html);
+        $this->assertStringNotContainsString('selo&quot;:[&quot;x&quot;]', $html);
+        $this->assertSame(2, substr_count($html, 'Registro de correção não interpretável'));
+        $this->assertStringContainsString('Motivo: correcao recente', $html);
+        $this->assertStringContainsString('Motivo: registro antigo', $html);
+        $this->assertStringContainsString('Antes: a', $html);
+        $this->assertStringContainsString('Depois: 0041', $html);
+        $this->assertStringContainsString('Motivo: correcao legivel', $html);
+        $this->assertStringContainsString('Antes: Vazio', $html);
+        $this->assertStringContainsString('Depois: 0', $html);
+        $this->assertStringContainsString('Antes: Não informado', $html);
+        $this->assertStringContainsString('Depois: Não registrado', $html);
+    }
+
     private function renderizar(bool $financeiro, bool $formalizada = true, bool $editavel = false, ?array $resposta = null, string $secao = 'anexos', array $extras = []): string
     {
         $env = $_ENV;

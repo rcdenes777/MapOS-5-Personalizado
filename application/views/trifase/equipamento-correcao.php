@@ -1,5 +1,16 @@
 <?php
+require_once APPPATH . 'libraries/Trifase_identificacao.php';
 $camposCorrecao = ['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'itens_recebidos' => 'Itens recebidos e acessórios', 'estado_entrada' => 'Estado na entrada'];
+$valorDaCorrecao = static function (bool $presente, ?string $valor): string {
+    if (! $presente) {
+        return 'Não registrado';
+    }
+    if ($valor === null) {
+        return 'Não informado';
+    }
+
+    return $valor === '' ? 'Vazio' : $valor;
+};
 ?>
 <?php if ($pilotoPodeCorrigirEquipamento ?? false) { ?>
     <details class="trifase-os-adicionar mt-4">
@@ -25,18 +36,24 @@ $camposCorrecao = ['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número 
         <summary>Histórico das correções da identificação</summary>
         <ol class="grid gap-4 p-3">
             <?php foreach ($pilotoCorrecoesEquipamento as $correcaoEquipamento) {
-                $antesCorrecao = json_decode($correcaoEquipamento->antes, true, 512, JSON_THROW_ON_ERROR);
-                $depoisCorrecao = json_decode($correcaoEquipamento->depois, true, 512, JSON_THROW_ON_ERROR); ?>
+                $antesCorrecao = Trifase_identificacao::ler((string) $correcaoEquipamento->antes);
+                $depoisCorrecao = Trifase_identificacao::ler((string) $correcaoEquipamento->depois); ?>
                 <li class="min-w-0 border-b border-border pb-3">
                     <p class="text-caption text-muted"><?= e($correcaoEquipamento->criado_em . ' · Operador #' . (int) $correcaoEquipamento->usuario_id) ?></p>
                     <p class="whitespace-pre-wrap break-words"><?= e('Motivo: ' . $correcaoEquipamento->motivo) ?></p>
-                    <?php foreach ($camposCorrecao as $campoCorrecao => $rotuloCorrecao) {
-                        if ($antesCorrecao[$campoCorrecao] === $depoisCorrecao[$campoCorrecao]) {
-                            continue;
-                        } ?>
-                        <p class="mt-2 text-label-md"><?= e($rotuloCorrecao) ?></p>
-                        <p class="whitespace-pre-wrap break-words"><?= e('Antes: ' . ($antesCorrecao[$campoCorrecao] ?: 'Não informado')) ?></p>
-                        <p class="whitespace-pre-wrap break-words"><?= e('Depois: ' . ($depoisCorrecao[$campoCorrecao] ?: 'Não informado')) ?></p>
+                    <?php if ($antesCorrecao === null || $depoisCorrecao === null) { ?>
+                        <p class="mt-2 whitespace-pre-wrap break-words">Registro de correção não interpretável — preservado para conferência.</p>
+                    <?php } else {
+                        foreach ($camposCorrecao as $campoCorrecao => $rotuloCorrecao) {
+                            $temAntes = array_key_exists($campoCorrecao, $antesCorrecao);
+                            $temDepois = array_key_exists($campoCorrecao, $depoisCorrecao);
+                            if ($temAntes === $temDepois && (! $temAntes || $antesCorrecao[$campoCorrecao] === $depoisCorrecao[$campoCorrecao])) {
+                                continue;
+                            } ?>
+                            <p class="mt-2 text-label-md"><?= e($rotuloCorrecao) ?></p>
+                            <p class="whitespace-pre-wrap break-words"><?= e('Antes: ' . $valorDaCorrecao($temAntes, $temAntes ? $antesCorrecao[$campoCorrecao] : null)) ?></p>
+                            <p class="whitespace-pre-wrap break-words"><?= e('Depois: ' . $valorDaCorrecao($temDepois, $temDepois ? $depoisCorrecao[$campoCorrecao] : null)) ?></p>
+                        <?php } ?>
                     <?php } ?>
                 </li>
             <?php } ?>

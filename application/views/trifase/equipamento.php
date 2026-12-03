@@ -4,7 +4,10 @@ $idEquipamentoOs = (int) $os->idOs;
 ?>
 <section class="trifase-os-painel" aria-labelledby="piloto-identificacao" <?= js_module('trifase/equipamento') ?>>
     <h2 id="piloto-identificacao">Identificação do equipamento</h2>
-    <?php if ($equipamentoDaOs !== null) { ?>
+    <?php if ($pilotoIdentificacaoIndisponivel ?? false) { ?>
+        <?= component('alert', ['variant' => 'warning', 'title' => 'Identificação indisponível', 'message' => 'O histórico de correção desta identificação não pôde ser lida. Os dados não são exibidos para não mostrar informação incorreta; o histórico e as correções continuam preservados.']) ?>
+        <?php $this->load->view('trifase/equipamento-correcao', ['os' => $os, 'equipamentoDaOs' => null, 'pilotoPodeCorrigirEquipamento' => false, 'pilotoCorrecoesEquipamento' => $pilotoCorrecoesEquipamento ?? []]); ?>
+    <?php } elseif ($equipamentoDaOs !== null) { ?>
         <dl class="trifase-os-dados">
             <?php foreach (['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'itens_recebidos' => 'Itens recebidos e acessórios', 'estado_entrada' => 'Estado na entrada'] as $campoEquipamento => $rotuloEquipamento) { ?>
                 <div><dt><?= e($rotuloEquipamento) ?></dt><dd class="whitespace-pre-wrap break-words"><?= e($equipamentoDaOs->$campoEquipamento !== '' ? $equipamentoDaOs->$campoEquipamento : 'Não informado') ?></dd></div>

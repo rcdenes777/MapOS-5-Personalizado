@@ -72,6 +72,12 @@ switch ($cenario) {
     case 'ausente':
     case 'quarentena-existente':
         break;
+    case 'ausente-vazio':
+        $caminhoBanco = '';
+        break;
+    case 'ausente-nulo':
+        $caminhoBanco = null;
+        break;
     case 'externo':
         $caminhoBanco = $externo;
         break;
@@ -129,7 +135,7 @@ $controller = new class($cenario) extends Arquivos {
     }
 };
 $controller->arquivos_model = new class($caminhoBanco, $estado) {
-    public function __construct(private string $caminho, private stdClass $estado)
+    public function __construct(private ?string $caminho, private stdClass $estado)
     {
     }
     public function getById($id)
@@ -138,7 +144,7 @@ $controller->arquivos_model = new class($caminhoBanco, $estado) {
             return null;
         }
 
-        return (object) ['idDocumentos' => (int) $id, 'path' => $this->caminho, 'file' => basename($this->caminho), 'documento' => 'Teste'];
+        return (object) ['idDocumentos' => (int) $id, 'path' => $this->caminho, 'file' => $this->caminho === null ? '' : basename($this->caminho), 'documento' => 'Teste'];
     }
 };
 $controller->input = new class() {
@@ -186,13 +192,17 @@ $controller->db = new class($cenario, $estado) {
     {
         return $this;
     }
-    public function where($key, $valor = null)
+    public function where($key, $valor = null, $escapar = null)
     {
         return $this;
     }
     public function or_where($key, $valor = null)
     {
         return $this;
+    }
+    public function escape($valor)
+    {
+        return "'" . str_replace("'", "''", (string) $valor) . "'";
     }
     public function group_start()
     {

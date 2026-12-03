@@ -66,9 +66,27 @@ final class ArquivosExclusaoTest extends MaposTestCase
         $this->assertTrue($r['link']);
     }
 
-    public function testArquivoAusenteRemoveSoMetadado(): void
+    public function testArquivoAusenteComPathPreservaMetadado(): void
     {
         $r = $this->executar('ausente');
+        $this->assertSame(0, $r['deletes']);
+        $this->assertTrue($r['estado_existe']);
+        $this->assertNotEmpty($r['erro']);
+        $this->assertSame(0, $r['quarentena']);
+    }
+
+    public function testArquivoAusenteVazioRemoveSoMetadado(): void
+    {
+        $r = $this->executar('ausente-vazio');
+        $this->assertSame(1, $r['deletes']);
+        $this->assertFalse($r['estado_existe']);
+        $this->assertNotEmpty($r['sucesso']);
+        $this->assertSame(0, $r['quarentena']);
+    }
+
+    public function testArquivoAusenteNuloRemoveSoMetadado(): void
+    {
+        $r = $this->executar('ausente-nulo');
         $this->assertSame(1, $r['deletes']);
         $this->assertFalse($r['estado_existe']);
         $this->assertNotEmpty($r['sucesso']);

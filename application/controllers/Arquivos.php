@@ -297,6 +297,13 @@ class Arquivos extends MY_Controller
         }
 
         if ($arquivo === null) {
+            // Um caminho preenchido mas ausente pode indicar metadado adulterado,
+            // inclusive diferença de caixa em filesystem sensível a maiúsculas.
+            // Sem comprovar o vínculo, não descartar a última referência.
+            if ($caminhoExclusao !== null && $caminhoExclusao !== '') {
+                $this->session->set_flashdata('error', 'O conteúdo não foi localizado no caminho registrado. O registro foi preservado para verificação.');
+                redirect($retorno);
+            }
             $resultado = $this->removerRegistro($id, $caminhoExclusao);
             if ($resultado === 'confirmado') {
                 log_info('Removeu um arquivo sem conteúdo local. ID: ' . $id);
@@ -325,7 +332,7 @@ class Arquivos extends MY_Controller
             redirect($retorno);
         }
 
-        // Rename reversível para uma quarentena validada (mesmo dispositivo,
+        // Vínculo para uma quarentena validada (mesmo dispositivo,
         // sem symlink e sem sobrescrever). O arquivo só é apagado de vez depois
         // de o DELETE ser confirmado por linha afetada ou por leitura.
         $quarentena = $this->moverParaQuarentena($id, $arquivo);
@@ -511,6 +518,9 @@ class Arquivos extends MY_Controller
             $this->db->where('idDocumentos', $id);
             if ($caminhoBanco === null) {
                 $this->db->where('path', null);
+            } elseif ($this->db->dbdriver === 'mysqli') {
+                // Comparar bytes, não a collation case/accent-insensitive da coluna.
+                $this->db->where('CAST(path AS BINARY) = ' . $this->db->escape($caminhoBanco), null, false);
             } else {
                 $this->db->where('path', $caminhoBanco);
             }

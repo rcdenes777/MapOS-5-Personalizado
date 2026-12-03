@@ -1,8 +1,13 @@
 <?php
 
 require_once APPPATH . 'models/Os_model.php';
+require_once APPPATH . 'models/Produtos_model.php';
 require_once APPPATH . 'helpers/api_helper.php';
 require_once APPPATH . 'controllers/api/v1/OsController.php';
+require_once APPPATH . 'database/migrations/20261102060000_trifase_estoque_custos.php';
+require_once APPPATH . 'database/migrations/20261113010000_trifase_estoque_linha_os.php';
+require_once BASEPATH . 'database/DB_forge.php';
+require_once BASEPATH . 'database/drivers/sqlite3/sqlite3_forge.php';
 
 /**
  * Hardening da API de OS (#2879): item e anotação precisam pertencer à OS da
@@ -50,6 +55,8 @@ final class ApiOsSegurancaTest extends MaposTestCase
 
         $model = $this->makeInstance(Os_model::class);
         $this->setPrivateProperty($model, 'db', $this->db);
+        $produtos = $this->makeInstance(Produtos_model::class);
+        $this->setPrivateProperty($produtos, 'db', $this->db);
         $permission = new class() {
             public bool $pode = true;
 
@@ -67,12 +74,14 @@ final class ApiOsSegurancaTest extends MaposTestCase
             }
         };
 
-        $this->controller = new class($model, $permission, $this->db) extends OsController {
+        $this->controller = new class($model, $permission, $this->db, $produtos) extends OsController {
             public $os_model;
 
             public $permission;
 
             public $db;
+
+            public $produtos_model;
 
             public $load;
 
@@ -86,11 +95,13 @@ final class ApiOsSegurancaTest extends MaposTestCase
 
             public array $configs = ['control_editos' => '0', 'control_estoque' => '0'];
 
-            public function __construct($model, $permission, $db)
+            public function __construct($model, $permission, $db, $produtos)
             {
                 $this->os_model = $model;
                 $this->permission = $permission;
                 $this->db = $db;
+                // Produtos_model real: o caminho de baixa/devolução passa por ele.
+                $this->produtos_model = $produtos;
                 // Carregamento de bibliotecas e validação de formulário: não fazem parte do que se testa.
                 $this->load = new class() {
                     public function __call($nome, $args)
@@ -113,12 +124,32 @@ final class ApiOsSegurancaTest extends MaposTestCase
 
             public function response($data = null, $http_code = null, $continue = false)
             {
+                // OsController::response() fecha o Trifase_os_lock antes de emitir
+                // a resposta; sem isso a transação externa fica aberta e o
+                // trans_rollback() aninhado do controller não reverte nada.
+                $this->fecharLockFinanceiro($http_code, $data);
                 throw new RuntimeException(json_encode(['code' => $http_code, 'data' => $data]));
+            }
+
+            private function fecharLockFinanceiro(&$http_code, &$data): void
+            {
+                $propriedade = new ReflectionProperty(OsController::class, 'financeiroLock');
+                $lock = $propriedade->getValue($this);
+                if ($lock === null) {
+                    return;
+                }
+                try {
+                    $lock->finalizar(($http_code ?? 200) < 400 && (! is_array($data) || ($data['status'] ?? true) !== false));
+                } catch (RuntimeException $e) {
+                    $http_code = 500;
+                    $data = ['status' => false, 'message' => 'Não foi possível confirmar a alteração.'];
+                }
+                $propriedade->setValue($this, null);
             }
 
             public function logged_user($reGenToken = false)
             {
-                return (object) ['level' => 1, 'usuario' => (object) ['nome' => 'Teste']];
+                return (object) ['level' => 1, 'usuario' => (object) ['nome' => 'Teste', 'idUsuarios' => 7]];
             }
 
             public function criarTextoWhats($os, $totalProdutos, $totalServico)
@@ -546,6 +577,188 @@ final class ApiOsSegurancaTest extends MaposTestCase
         $this->assertEquals(100, $item->subTotal);
         $this->assertSame(0.0, (float) $this->db->get_where('os', ['idOs' => 1])->row()->valor_desconto);
         $this->assertSame(150.0, $this->totalCanonicoDaOs(1));
+    }
+
+    /**
+     * Cenário (a): o aumento de quantidade que baixa estoque de verdade com o
+     * subtotal igual é uma unidade de trabalho bem-sucedida: item, razão por
+     * linha, saldo e desconto global ficam coerentes e nada fica pendente.
+     */
+    public function testBaixaRealComSubtotalIgualMantemItemRazaoSaldoEDescontoGlobal(): void
+    {
+        $this->migrarEstoque();
+        $this->descontoGlobalDaOs(1, 135);
+        $this->controller->configs['control_estoque'] = '1';
+
+        try {
+            $resposta = $this->chamar('produtos_put', [1, 1], ['preco' => '50', 'quantidade' => '2']);
+        } finally {
+            $this->controller->configs['control_estoque'] = '0';
+        }
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertTrue($resposta['data']['status']);
+        $this->assertSame(0, $this->profundidadeDeTransacao(), 'Nenhuma transação pendente depois da resposta.');
+
+        $item = $this->db->get_where('produtos_os', ['idProdutos_os' => 1])->row();
+        $this->assertEquals(2, $item->quantidade);
+        $this->assertEquals(50, $item->preco);
+        $this->assertEquals(100, $item->subTotal);
+        $this->assertSame(9, (int) $this->db->get_where('produtos', ['idProdutos' => 1])->row()->estoque);
+
+        $eventos = $this->db->order_by('id')->get('trifase_estoque_eventos')->result();
+        $this->assertCount(1, $eventos);
+        $this->assertSame('os_saida', $eventos[0]->tipo);
+        $this->assertSame(-1, (int) $eventos[0]->quantidade);
+        $this->assertSame(10, (int) $eventos[0]->saldo_antes);
+        $this->assertSame(9, (int) $eventos[0]->saldo_depois);
+        $this->assertSame(1, (int) $eventos[0]->os_id);
+        $this->assertSame(1, (int) $eventos[0]->os_item_id);
+        $this->assertSame(7, (int) $eventos[0]->usuario_id);
+
+        // O subtotal não mudou, então o desconto negociado continua valendo.
+        $os = $this->db->get_where('os', ['idOs' => 1])->row();
+        $this->assertSame(135.0, (float) $os->valor_desconto);
+        $this->assertEquals(10, $os->desconto);
+        $this->assertSame('porcento', $os->tipo_desconto);
+        $this->assertSame(135.0, $this->totalCanonicoDaOs(1));
+    }
+
+    /**
+     * Cenário (b): a baixa real recusada por saldo insuficiente responde 422 com
+     * a mensagem do razão e não deixa item, estoque nem histórico alterados.
+     */
+    public function testBaixaRealSaldoInsuficienteResponde422SemAlterarItemEstoqueERazao(): void
+    {
+        $this->migrarEstoque();
+        $this->controller->configs['control_estoque'] = '1';
+        $this->db->where('idProdutos', 1)->update('produtos', ['estoque' => 0]);
+        $antes = $this->estadoDoItemDeEstoque();
+
+        try {
+            $resposta = $this->chamar('produtos_put', [1, 1], ['preco' => '50', 'quantidade' => '2']);
+        } finally {
+            $this->controller->configs['control_estoque'] = '0';
+        }
+
+        $this->assertSame(422, $resposta['code']);
+        $this->assertFalse($resposta['data']['status']);
+        $this->assertSame('Saldo insuficiente ou fora do limite permitido.', $resposta['data']['message']);
+        $this->assertSame($antes, $this->estadoDoItemDeEstoque(), 'Item, saldo e razão intocados.');
+        $this->assertSame(0, $this->profundidadeDeTransacao());
+    }
+
+    /**
+     * Cenário (c): quando a falha acontece depois do movimento real de estoque
+     * (aqui, a limpeza do trio de desconto falha), a resposta é 500 e o rollback
+     * é real: item, saldo, eventos e trio voltam ao estado exato anterior.
+     */
+    public function testFalhaPosteriorAoMovimentoRealReverteItemSaldoEventosETrio(): void
+    {
+        $this->migrarEstoque();
+        $this->descontoGlobalDaOs(1, 135);
+        $this->controller->configs['control_estoque'] = '1';
+        $antes = $this->estadoDoItemDeEstoque();
+        $this->controller->falharLimpezaGlobal = true;
+
+        try {
+            $resposta = $this->chamar('produtos_put', [1, 1], ['preco' => '60', 'quantidade' => '2']);
+        } finally {
+            $this->controller->falharLimpezaGlobal = false;
+            $this->controller->configs['control_estoque'] = '0';
+        }
+
+        $this->assertSame(500, $resposta['code']);
+        $this->assertFalse($resposta['data']['status']);
+        $this->assertSame($antes, $this->estadoDoItemDeEstoque(), 'Item, saldo, eventos e trio voltam ao estado exato anterior.');
+        $this->assertSame(0, $this->profundidadeDeTransacao());
+        $this->assertSame(0, $this->contar('trifase_estoque_eventos'));
+    }
+
+    /**
+     * Cenário (d): a devolução de uma baixa vinculada devolve o saldo e registra
+     * a razão na própria linha da OS, sem transação pendente.
+     */
+    public function testDevolucaoDevolveSaldoERegistraRazaoDaOsSemTransacaoPendente(): void
+    {
+        $this->migrarEstoque();
+        $this->controller->configs['control_estoque'] = '1';
+
+        try {
+            $criado = $this->chamar('produtos_post', [1], ['idProduto' => '1', 'preco' => '50', 'quantidade' => '2']);
+            $this->assertSame(201, $criado['code']);
+            $item = (int) $criado['data']['result']['idProdutos_os'];
+            $this->assertSame(8, (int) $this->db->get_where('produtos', ['idProdutos' => 1])->row()->estoque);
+
+            // Subtotal igual (100 -> 100): a baixa já existe para a linha inteira.
+            $resposta = $this->chamar('produtos_put', [1, $item], ['preco' => '100', 'quantidade' => '1']);
+        } finally {
+            $this->controller->configs['control_estoque'] = '0';
+        }
+
+        $this->assertSame(200, $resposta['code']);
+        $this->assertSame(0, $this->profundidadeDeTransacao());
+
+        $linha = $this->db->get_where('produtos_os', ['idProdutos_os' => $item])->row();
+        $this->assertEquals(1, $linha->quantidade);
+        $this->assertEquals(100, $linha->preco);
+        $this->assertEquals(100, $linha->subTotal);
+        $this->assertSame(9, (int) $this->db->get_where('produtos', ['idProdutos' => 1])->row()->estoque);
+
+        $eventos = $this->db->order_by('id')->get('trifase_estoque_eventos')->result();
+        $this->assertCount(2, $eventos);
+        $this->assertSame('os_saida', $eventos[0]->tipo);
+        $this->assertSame(-2, (int) $eventos[0]->quantidade);
+        $this->assertSame('os_devolucao', $eventos[1]->tipo);
+        $this->assertSame(1, (int) $eventos[1]->quantidade);
+        $this->assertSame(8, (int) $eventos[1]->saldo_antes);
+        $this->assertSame(9, (int) $eventos[1]->saldo_depois);
+        $this->assertSame(1, (int) $eventos[1]->os_id);
+        $this->assertSame($item, (int) $eventos[1]->os_item_id);
+    }
+
+    /**
+     * Cria as tabelas de estoque/custos e o vínculo com a linha da OS como as
+     * migrations reais, e invalida os caches de schema do Query Builder (o
+     * migration em si consulta table_exists/field_exists antes de criar).
+     */
+    private function migrarEstoque(): void
+    {
+        $custos = new class() extends Migration_trifase_estoque_custos {
+            public object $dbforge;
+        };
+        $custos->db = $this->db;
+        $custos->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $custos->up();
+        $vinculo = new class() extends Migration_trifase_estoque_linha_os {
+            public object $dbforge;
+        };
+        $vinculo->db = $this->db;
+        $vinculo->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $vinculo->up();
+        unset($this->db->data_cache['table_names'], $this->db->data_cache['field_names']);
+    }
+
+    /** Profundidade da transação do CI3: 0 prova que nada ficou pendente. */
+    private function profundidadeDeTransacao(): int
+    {
+        return (int) (new ReflectionProperty(CI_DB_driver::class, '_trans_depth'))->getValue($this->db);
+    }
+
+    /** Estado exato do item, do saldo, do trio da OS e do histórico de estoque. */
+    private function estadoDoItemDeEstoque(int $idItem = 1): array
+    {
+        $item = $this->db->get_where('produtos_os', ['idProdutos_os' => $idItem])->row();
+        $os = $this->db->get_where('os', ['idOs' => 1])->row();
+        $produto = $this->db->get_where('produtos', ['idProdutos' => (int) $item->produtos_id])->row();
+
+        return [
+            'item' => [(int) $item->quantidade, (float) $item->preco, (float) $item->subTotal, (float) $item->desconto, $item->tipo_desconto],
+            'os' => [(float) $os->valor_desconto, (float) $os->desconto, $os->tipo_desconto],
+            'estoque' => (int) $produto->estoque,
+            'eventos' => $this->db->select('produto_id, tipo, quantidade, saldo_antes, saldo_depois, os_id, os_item_id, usuario_id')
+                ->order_by('id')->get('trifase_estoque_eventos')->result_array(),
+        ];
     }
 
     public function testInicioDeTransacaoFalhandoResponde500SemEscrita(): void

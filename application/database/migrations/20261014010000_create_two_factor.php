@@ -43,7 +43,39 @@ class Migration_create_two_factor extends CI_Migration
             throw new RuntimeException('Não foi possível criar as estruturas do 2FA; veja o log da aplicação.');
         }
 
-        $this->db->query('CREATE UNIQUE INDEX usuarios_codigos_hash ON ' . $this->db->protect_identifiers('usuarios_codigos_recuperacao') . ' (codigo_hash)');
+        if ($this->estadoIndiceHash() === null) {
+            if ($this->db->query('CREATE UNIQUE INDEX usuarios_codigos_hash ON ' . $this->db->protect_identifiers('usuarios_codigos_recuperacao', true) . ' (codigo_hash)') === false) {
+                throw new RuntimeException('Não foi possível criar o índice único de códigos de recuperação; veja o log da aplicação.');
+            }
+        }
+
+        if ($this->estadoIndiceHash() !== true) {
+            throw new RuntimeException('Índice único de códigos de recuperação ausente ou incompatível.');
+        }
+    }
+
+    /** null = ausente; false = incompatível; true = exato. */
+    private function estadoIndiceHash(): ?bool
+    {
+        $consulta = $this->db->query(
+            'SELECT NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART FROM information_schema.STATISTICS'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? ORDER BY SEQ_IN_INDEX',
+            [$this->db->dbprefix('usuarios_codigos_recuperacao'), 'usuarios_codigos_hash']
+        );
+        if ($consulta === false) {
+            throw new RuntimeException('Não foi possível verificar o índice de códigos de recuperação.');
+        }
+
+        $linhas = $consulta->result_array();
+        if ($linhas === []) {
+            return null;
+        }
+
+        return count($linhas) === 1
+            && (int) $linhas[0]['NON_UNIQUE'] === 0
+            && (int) $linhas[0]['SEQ_IN_INDEX'] === 1
+            && $linhas[0]['COLUMN_NAME'] === 'codigo_hash'
+            && $linhas[0]['SUB_PART'] === null;
     }
 
     public function down()

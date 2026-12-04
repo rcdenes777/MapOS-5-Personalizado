@@ -27,7 +27,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
 | REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | ABERTO |
 | REC-02 | ACH-055 | P0 | Desafio web de 2FA não é vinculado à versão da credencial verificada | ABERTO |
-| REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | ABERTO |
+| REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | QUALIFICADO — parcial; modelo/schema/migração e browser focal provados, limites de política/produção pendentes |
 | REC-03 | ACH-002 | P0 | Ordem de autorização e replay por canal de orçamento | ABERTO |
 | REC-03 | ACH-006 | P0 | Estoque de venda condicionado à configuração atual, não à baixa histórica | ABERTO |
 | REC-03 | ACH-007 | P0 | Venda, lançamento e cobrança podem divergir após alteração comercial | ABERTO |
@@ -51,7 +51,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
 | REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | ABERTO |
 | REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
-| REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | ABERTO |
+| REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | QUALIFICADO — parcial; métrica bruta/rótulo e PDF focal provados; requisito líquido e compatibilidade externa pendentes |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
 | REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | QUALIFICADO — A+B aceitos tecnicamente no recorte; compatibilidade externa pendente, parcial no contador conservador |
@@ -61,7 +61,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |
-| REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | ABERTO |
+| REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | QUALIFICADO — aceito focal; submit web, negativos via browser, concorrência e roles pendentes |
 | REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO — parcial: fatia serviço do PUT com candidato isolado publicado; cliente e produto abertos; integração pendente |
 | REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | ABERTO |

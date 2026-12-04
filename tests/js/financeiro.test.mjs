@@ -9,6 +9,7 @@ import {
     liquidoEmCentavos,
     paraCentavos,
     resumoDoParcelamento,
+    estadoDoPagamento,
 } from '../../assets/js/modules/financeiro/formulario.js';
 
 // Quarta-feira, 14/10/2026.
@@ -80,4 +81,29 @@ test('resumoDoParcelamento descreve as parcelas e a entrada', () => {
     assert.equal(resumoDoParcelamento({ liquido: 10000, parcelas: 1 }), '', 'À vista não tem resumo.');
     assert.equal(resumoDoParcelamento({ liquido: null, parcelas: 3 }), '');
     assert.equal(resumoDoParcelamento({ liquido: 10000, parcelas: 3, entrada: 10000 }), '', 'Entrada não pode cobrir tudo.');
+    assert.match(resumoDoParcelamento({ liquido: 2, parcelas: 3 }), /não permite 3 parcelas/);
+});
+
+test('estadoDoPagamento combina parcelas, entrada e baixa à vista', () => {
+    const base = estadoDoPagamento();
+    assert.equal(base.mostrarPagamento, true);
+    assert.equal(base.mostrarCheckbox, true);
+    assert.equal(base.mostrarDataPagamento, false);
+    assert.equal(base.mostrarFormaPagamento, false);
+
+    const parceladoSemEntrada = estadoDoPagamento({ parcelas: 3 });
+    assert.equal(parceladoSemEntrada.mostrarPagamento, false);
+    assert.equal(parceladoSemEntrada.mostrarCheckbox, false);
+    assert.equal(parceladoSemEntrada.exigirDataEntrada, false);
+
+    const parceladoComEntrada = estadoDoPagamento({ parcelas: 3, entrada: 1000 });
+    assert.equal(parceladoComEntrada.mostrarPagamento, true);
+    assert.equal(parceladoComEntrada.mostrarFormaPagamento, true);
+    assert.equal(parceladoComEntrada.exigirDataEntrada, true);
+    assert.equal(parceladoComEntrada.mostrarDataPagamento, false);
+
+    const aVistaBaixado = estadoDoPagamento({ parcelas: 1, baixado: true });
+    assert.equal(aVistaBaixado.mostrarDataPagamento, true);
+    assert.equal(aVistaBaixado.mostrarFormaPagamento, true);
+    assert.equal(aVistaBaixado.exigirDataEntrada, false);
 });

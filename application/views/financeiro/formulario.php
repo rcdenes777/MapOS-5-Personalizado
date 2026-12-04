@@ -23,6 +23,11 @@ $erroGeral = $erros['_geral'] ?? null;
 $errosDeCampo = array_diff_key($erros, ['_geral' => true]);
 $baixado = $valores['baixado'] === '1';
 $parcelado = ! $editando && (int) ($valores['parcelas'] ?: 1) > 1;
+$entradaCentavos = $parcelado ? (financeiroCentavos(valorDecimal((string) ($valores['entrada'] ?? '')) ?? 0) ?? 0) : 0;
+$entradaPaga = $parcelado && $entradaCentavos > 0;
+$baixaAvista = ! $parcelado && $baixado;
+$mostrarPagamento = ! $parcelado || $entradaPaga;
+$exigirFormaPagamento = $baixaAvista || $entradaPaga;
 
 $caixa = 'rounded-xl border border-border bg-surface p-4 sm:p-6';
 $grade = 'mt-4 grid gap-4 sm:grid-cols-2';
@@ -137,10 +142,10 @@ for ($i = 1; $i <= FINANCEIRO_PARCELAS_MAX; $i++) {
             </div>
         </section>
 
-        <section class="<?= e($caixa) ?>" aria-labelledby="secao-pagamento" data-financeiro-baixa-opcao<?= $parcelado ? ' hidden' : '' ?>>
+        <section class="<?= e($caixa) ?>" aria-labelledby="secao-pagamento" data-financeiro-baixa-opcao<?= $mostrarPagamento ? '' : ' hidden' ?>>
             <h2 id="secao-pagamento" class="text-heading-sm text-text">Pagamento</h2>
             <div class="<?= e($grade) ?>">
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-2" data-financeiro-baixa-checkbox<?= $parcelado ? ' hidden' : '' ?>>
                     <?= component('checkbox', [
                         'name' => 'baixado',
                         'label' => 'Já foi recebido ou pago',
@@ -150,24 +155,24 @@ for ($i = 1; $i <= FINANCEIRO_PARCELAS_MAX; $i++) {
                         'error' => $errosDeCampo['baixado'] ?? null,
                     ]) ?>
                 </div>
-                <div data-financeiro-baixa<?= $baixado ? '' : ' hidden' ?>>
+                <div data-financeiro-data-pagamento<?= $baixaAvista ? '' : ' hidden' ?>>
                     <?= component('input', [
                         'name' => 'data_pagamento',
                         'label' => 'Data do pagamento',
                         'type' => 'date',
-                        'required' => $baixado,
+                        'required' => $baixaAvista,
                         'value' => $valor('data_pagamento'),
                         'help' => $controle_baixa ? 'O controle de baixa está ligado: só a data de hoje.' : null,
                         'error' => $errosDeCampo['data_pagamento'] ?? null,
                         'attrs' => ['data-msg-vazio' => 'Informe a data do pagamento.'],
                     ]) ?>
                 </div>
-                <div data-financeiro-baixa<?= $baixado ? '' : ' hidden' ?>>
+                <div data-financeiro-forma-pagamento<?= $exigirFormaPagamento ? '' : ' hidden' ?>>
                     <?= component('select', [
                         'name' => 'forma_pgto',
                         'label' => 'Forma de pagamento',
                         'placeholder' => 'Escolha',
-                        'required' => $baixado,
+                        'required' => $baixaAvista,
                         'options' => array_combine(FINANCEIRO_FORMAS_PAGAMENTO, FINANCEIRO_FORMAS_PAGAMENTO),
                         'selected' => $valor('forma_pgto'),
                         'error' => $errosDeCampo['forma_pgto'] ?? null,
@@ -207,6 +212,8 @@ for ($i = 1; $i <= FINANCEIRO_PARCELAS_MAX; $i++) {
                             'label' => 'Data da entrada',
                             'type' => 'date',
                             'value' => $valor('data_entrada'),
+                            'required' => $entradaPaga,
+                            'help' => $controle_baixa ? 'O controle de baixa está ligado: a entrada só pode ser baixada com a data de hoje.' : null,
                             'error' => $errosDeCampo['data_entrada'] ?? null,
                         ]) ?>
                     </div>

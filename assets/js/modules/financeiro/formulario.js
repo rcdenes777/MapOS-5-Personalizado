@@ -72,6 +72,9 @@ export function resumoDoParcelamento({ liquido, parcelas, entrada = 0 }) {
     if (liquido === null || parcelas < 2 || entrada < 0 || entrada >= liquido) {
         return '';
     }
+    if (liquido - entrada < parcelas) {
+        return `O valor restante não permite ${parcelas} parcelas de pelo menos 1 centavo cada.`;
+    }
 
     const partes = dividirCentavos(liquido - entrada, parcelas);
     const primeira = partes[0];
@@ -83,68 +86,88 @@ export function resumoDoParcelamento({ liquido, parcelas, entrada = 0 }) {
     return entrada > 0 ? `Entrada de ${formatarReais(entrada)} + ${parcela}` : parcela;
 }
 
-function iniciarBaixa(raiz, formulario) {
-    const caixa = formulario.elements.namedItem('baixado');
-    if (!caixa) {
-        return;
-    }
-
-    const aplicar = () => {
-        raiz.querySelectorAll('[data-financeiro-baixa]').forEach((grupo) => {
-            grupo.hidden = !caixa.checked;
-        });
-        for (const nome of ['data_pagamento', 'forma_pgto']) {
-            const campo = formulario.elements.namedItem(nome);
-            if (campo) {
-                campo.required = caixa.checked;
-            }
-        }
+/** Estado visual do pagamento/entrada, compartilhado pela tela e pelos testes. */
+export function estadoDoPagamento({ parcelas = 1, entrada = 0, baixado = false } = {}) {
+    const quantidade = Number(parcelas) || 1;
+    const parcelado = quantidade > 1;
+    const entradaPaga = parcelado && entrada > 0;
+    const baixaAvista = !parcelado && Boolean(baixado);
+    return {
+        parcelado,
+        entradaPaga,
+        baixaAvista,
+        mostrarPagamento: !parcelado || entradaPaga,
+        mostrarCheckbox: !parcelado,
+        mostrarDataPagamento: baixaAvista,
+        mostrarFormaPagamento: baixaAvista || entradaPaga,
+        exigirDataPagamento: baixaAvista,
+        exigirFormaPagamento: baixaAvista || entradaPaga,
+        exigirDataEntrada: entradaPaga,
     };
-    caixa.addEventListener('change', aplicar);
-    aplicar();
 }
 
-function iniciarValores(raiz, formulario) {
-    const valor = formulario.elements.namedItem('valor');
-    const desconto = formulario.elements.namedItem('desconto');
+function iniciarEstado(raiz, formulario) {
     const parcelas = formulario.elements.namedItem('parcelas');
     const entrada = formulario.elements.namedItem('entrada');
     const caixa = formulario.elements.namedItem('baixado');
     const liquidoEl = raiz.querySelector('[data-financeiro-liquido]');
     const resumoEl = raiz.querySelector('[data-financeiro-resumo]');
+    const valor = formulario.elements.namedItem('valor');
+    const desconto = formulario.elements.namedItem('desconto');
 
-    const atualizar = () => {
+    const aplicar = () => {
         const liquido = liquidoEmCentavos(valor?.value, desconto?.value);
         if (liquidoEl) {
             liquidoEl.textContent = liquido === null ? '—' : formatarReais(liquido);
         }
 
-        if (!parcelas) {
-            return;
-        }
+        const quantidade = parcelas ? (Number(parcelas.value) || 1) : 1;
+        const estado = estadoDoPagamento({ parcelas: quantidade, entrada: paraCentavos(entrada?.value) ?? 0, baixado: Boolean(caixa?.checked) });
+        const { parcelado, entradaPaga, baixaAvista } = estado;
 
-        const quantidade = Number(parcelas.value) || 1;
-        const parcelado = quantidade > 1;
         raiz.querySelectorAll('[data-financeiro-entrada]').forEach((grupo) => {
             grupo.hidden = !parcelado;
         });
+        const grupoCheckbox = raiz.querySelector('[data-financeiro-baixa-checkbox]');
+        if (grupoCheckbox) {
+            grupoCheckbox.hidden = !estado.mostrarCheckbox;
+        }
         raiz.querySelectorAll('[data-financeiro-baixa-opcao]').forEach((grupo) => {
-            grupo.hidden = parcelado;
+            grupo.hidden = !estado.mostrarPagamento;
         });
+        const dataPagamento = raiz.querySelector('[data-financeiro-data-pagamento]');
+        if (dataPagamento) {
+            dataPagamento.hidden = !estado.mostrarDataPagamento;
+        }
+        const formaPagamento = raiz.querySelector('[data-financeiro-forma-pagamento]');
+        if (formaPagamento) {
+            formaPagamento.hidden = !estado.mostrarFormaPagamento;
+        }
+        const campos = formulario.elements;
+        if (campos.namedItem('data_pagamento')) {
+            campos.namedItem('data_pagamento').required = estado.exigirDataPagamento;
+        }
+        if (campos.namedItem('forma_pgto')) {
+            campos.namedItem('forma_pgto').required = estado.exigirFormaPagamento;
+        }
+        if (campos.namedItem('data_entrada')) {
+            campos.namedItem('data_entrada').required = estado.exigirDataEntrada;
+        }
         if (parcelado && caixa?.checked) {
             caixa.checked = false;
-            caixa.dispatchEvent(new Event('change'));
         }
         if (resumoEl) {
-            resumoEl.textContent = resumoDoParcelamento({ liquido, parcelas: quantidade, entrada: paraCentavos(entrada?.value) ?? 0 });
+            resumoEl.textContent = parcelado
+                ? resumoDoParcelamento({ liquido, parcelas: quantidade, entrada: paraCentavos(entrada?.value) ?? 0 })
+                : '';
         }
     };
 
-    for (const campo of [valor, desconto, parcelas, entrada]) {
-        campo?.addEventListener('input', atualizar);
-        campo?.addEventListener('change', atualizar);
+    for (const campo of [valor, desconto, parcelas, entrada, caixa]) {
+        campo?.addEventListener('input', aplicar);
+        campo?.addEventListener('change', aplicar);
     }
-    atualizar();
+    aplicar();
 }
 
 export default function iniciar(raiz) {
@@ -153,7 +176,6 @@ export default function iniciar(raiz) {
         return;
     }
 
-    iniciarBaixa(raiz, formulario);
-    iniciarValores(raiz, formulario);
+    iniciarEstado(raiz, formulario);
     iniciarAutocompletes(raiz);
 }

@@ -397,7 +397,8 @@ final class FinanceiroTelasTest extends MaposTestCase
         $this->assertStringNotContainsString('name="parcelas"', $html);
         $this->assertStringNotContainsString('name="entrada"', $html);
         $this->assertMatchesRegularExpression('/<input[^>]*name="baixado"[^>]*checked/', $html);
-        $this->assertStringNotContainsString('data-financeiro-baixa hidden', $html, 'Baixado: data e forma de pagamento visíveis.');
+        $this->assertStringNotContainsString('data-financeiro-data-pagamento hidden', $html, 'Baixado: data visível.');
+        $this->assertStringNotContainsString('data-financeiro-forma-pagamento hidden', $html, 'Baixado: forma visível.');
     }
 
     public function testFormularioComErrosMostraCadaUmNoSeuCampo(): void
@@ -414,12 +415,28 @@ final class FinanceiroTelasTest extends MaposTestCase
         $this->assertStringContainsString('Informe a descrição.', $html);
         $this->assertStringContainsString('id="campo-valor-erro"', $html);
         $this->assertStringContainsString('value="abc"', $html, 'Mantém o que foi digitado.');
-        // Parcelado: a entrada aparece e a opção de baixa some.
+        // Parcelado com entrada: a seção de pagamento aparece para a forma da entrada,
+        // o checkbox de baixa some e a data do pagamento à vista fica oculta.
         $this->assertStringNotContainsString('data-financeiro-entrada hidden', $html);
-        $this->assertStringContainsString('data-financeiro-baixa-opcao hidden', $html);
+        $this->assertStringNotContainsString('data-financeiro-baixa-opcao hidden', $html);
+        $this->assertStringContainsString('data-financeiro-baixa-checkbox hidden', $html);
+        $this->assertStringNotContainsString('data-financeiro-forma-pagamento hidden', $html);
+        $this->assertStringContainsString('data-financeiro-data-pagamento hidden', $html);
 
         $geral = $this->renderizar('financeiro/formulario', $this->dadosDoFormulario(null, ['erros' => ['_geral' => 'Não foi possível salvar. Tente de novo.']]));
         $this->assertStringContainsString('Não foi possível salvar. Tente de novo.', $geral);
+    }
+
+    public function testParceladoSemEntradaEscondePagamento(): void
+    {
+        $post = ['tipo' => 'receita', 'descricao' => 'Venda', 'cliente_fornecedor' => 'Ana', 'clientes_id' => '', 'valor' => '1.000,00', 'parcelas' => '3', 'entrada' => ''];
+        $dados = $this->dadosDoFormulario(null, ['valores' => financeiroValoresDoFormulario($post, null)]);
+        $html = $this->renderizar('financeiro/formulario', $dados);
+
+        $this->assertStringContainsString('data-financeiro-baixa-opcao hidden', $html);
+        $this->assertStringContainsString('data-financeiro-baixa-checkbox hidden', $html);
+        $this->assertStringContainsString('data-financeiro-forma-pagamento hidden', $html);
+        $this->assertStringContainsString('data-financeiro-data-pagamento hidden', $html);
     }
 
     public function testControleDeBaixaApareceNaAjudaDaData(): void

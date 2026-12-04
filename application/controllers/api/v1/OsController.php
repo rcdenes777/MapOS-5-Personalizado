@@ -558,43 +558,107 @@ class OsController extends REST_Controller
             }
         }
 
-        if (isset($os->idCobranca) != null) {
-            if ($os->status == 'canceled') {
-                $this->os_model->delete('cobrancas', 'os_id', $id);
-            } else {
-                $this->response([
-                    'status' => false,
-                    'message' => 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!',
-                ], REST_Controller::HTTP_BAD_REQUEST);
-            }
+        if (isset($os->idCobranca) && $os->status != 'canceled') {
+            $this->response([
+                'status' => false,
+                'message' => 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!',
+            ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
         $osStockRefund = $this->os_model->getById($id);
-        //Verifica para poder fazer a devolução do produto para o estoque caso OS seja excluida.
-        if (strtolower($osStockRefund->status) != 'cancelado') {
-            $this->devolucaoEstoque($id);
+        if ((int) $osStockRefund->faturado === 1
+            && $this->os_model->faturaBaixada((int) $id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null)) {
+            $this->response(['status' => false, 'message' => 'A fatura desta OS já tem pagamento baixado: estorne o recebimento antes de excluir a OS.'], 409);
+            return;
         }
 
-        $this->os_model->delete('servicos_os', 'os_id', $id);
-        $this->os_model->delete('produtos_os', 'os_id', $id);
-        $this->os_model->delete('anexos', 'os_id', $id);
+        // Plano dos anexos e mutações na mesma transação; arquivos só saem após commit confirmado.
+        $transLegado = $this->financeiroLock === null;
+        if ($transLegado && $this->db->trans_begin() !== true) {
+            $this->response(['status' => false, 'message' => 'Não foi possível iniciar a exclusão da OS. Nada foi excluído.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+        $debugAnterior = $this->db->db_debug;
+        $this->db->db_debug = false;
+        $erro = false;
+        $motivo = null;
+        $planoAnexos = null;
+        $servicoAnexos = null;
+        try {
+            $consultaAnexos = $this->db->where('os_id', (int) $id)->get('anexos');
+            if ($consultaAnexos === false || ! is_object($consultaAnexos)) {
+                $motivo = 'incerto';
+                throw new RuntimeException('Anexos não consultados.');
+            }
+            require_once APPPATH . 'libraries/AnexoExclusao.php';
+            $servicoAnexos = new AnexoExclusao($this->db);
+            $planoAnexos = $servicoAnexos->planejarAnexos($consultaAnexos->result());
+            if (! $planoAnexos['valido']) {
+                $motivo = 'invalido';
+                throw new RuntimeException('Plano de anexos inválido.');
+            }
 
-        if ((int) $os->faturado === 1) {
-            $this->os_model->delete('lancamentos', 'descricao', "Fatura de OS - #{$id}");
+            if (isset($os->idCobranca) && $this->db->where('os_id', (int) $id)->delete('cobrancas') === false) {
+                throw new RuntimeException('Cobrança não removida.');
+            }
+            if (strtolower($osStockRefund->status) != 'cancelado') {
+                $this->devolucaoEstoque($id);
+            }
+            foreach (['servicos_os', 'produtos_os', 'anexos', 'anotacoes_os'] as $tabela) {
+                if ($this->db->where('os_id', (int) $id)->delete($tabela) === false) {
+                    throw new RuntimeException('Falha ao excluir ' . $tabela . '.');
+                }
+            }
+            if ($this->os_model->historicoDisponivel() && $this->db->where('os_id', (int) $id)->delete('os_historico') === false) {
+                throw new RuntimeException('Falha ao excluir os_historico.');
+            }
+            $removeuOs = $this->db->where('idOs', (int) $id)->delete('os');
+            $afetadasOs = (int) $this->db->affected_rows();
+            if ((int) $osStockRefund->faturado === 1) {
+                $this->os_model->excluirFatura((int) $id, isset($osStockRefund->lancamento) ? (int) $osStockRefund->lancamento : null);
+            }
+            if ($removeuOs !== true || $afetadasOs !== 1 || $this->db->trans_status() === false) {
+                throw new RuntimeException('Exclusão não confirmada.');
+            }
+            if ($this->financeiroLock !== null) {
+                $this->financeiroLock->finalizar(true);
+                $this->financeiroLock = null;
+            } elseif ($this->db->trans_commit() !== true) {
+                throw new RuntimeException('Commit não confirmado.');
+            }
+        } catch (Throwable $e) {
+            try {
+                if ($this->financeiroLock !== null) {
+                    $this->financeiroLock->finalizar(false);
+                    $this->financeiroLock = null;
+                } elseif ($transLegado) {
+                    $this->db->trans_rollback();
+                }
+            } catch (Throwable $ignorado) {
+            }
+            $erro = true;
+        } finally {
+            $this->db->db_debug = $debugAnterior;
+        }
+        if ($erro) {
+            $mensagem = $motivo === 'invalido'
+                ? 'A OS tem anexo com caminho inválido ou referência incerta: nada foi excluído.'
+                : 'Não foi possível confirmar a exclusão da OS. Nenhum arquivo foi removido.';
+            $this->response(['status' => false, 'message' => $mensagem], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
         }
 
-        if ($this->os_model->delete('os', 'idOs', $id)) {
-            $this->log_app('Removeu uma OS ID' . $id);
-            $this->response([
-                'status' => true,
-                'message' => 'OS excluída com sucesso!',
-            ], REST_Controller::HTTP_OK);
+        $finalAnexos = $servicoAnexos->finalizarAnexos($planoAnexos);
+        $this->log_app('Removeu uma OS ID' . $id);
+        if ($finalAnexos['compartilhados'] !== []) {
+            log_message('info', 'OS ' . $id . ' excluída; conteúdo compartilhado retido: ' . implode('; ', $finalAnexos['compartilhados']));
         }
-
-        $this->response([
-            'status' => false,
-            'message' => 'Não foi possível excluir a OS Avise ao Administrador.',
-        ], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+        $mensagem = 'OS excluída com sucesso!';
+        if ($finalAnexos['retidos'] !== []) {
+            log_message('error', 'OS ' . $id . ' excluída; conteúdo de anexo retido: ' . implode('; ', $finalAnexos['retidos']));
+            $mensagem .= ' ' . count($finalAnexos['retidos']) . ' conteúdo(s) de anexo ficaram retidos para verificação.';
+        }
+        $this->response(['status' => true, 'message' => $mensagem], REST_Controller::HTTP_OK);
     }
 
     public function desconto_post($id)

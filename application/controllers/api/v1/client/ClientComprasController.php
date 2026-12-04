@@ -73,7 +73,7 @@ class ClientComprasController extends REST_Controller
 
         $pixKey = $this->CI->db->get_where('configuracoes', ['config' => 'pix_key'])->row_object()->valor;
         $emitente = $this->mapos_model->getEmitente();
-        $qrCode = $this->os_model->getQrCode(
+        $qrCode = $this->vendas_model->getQrCode(
             $vendaId,
             $pixKey,
             $emitente

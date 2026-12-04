@@ -95,6 +95,17 @@ class UsuariosController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
+        // Validar a mesma entrada que será usada no hash, sem mudar sua transformação.
+        $senha = $this->post('senha', true);
+        if (! is_string($senha) || mb_strlen(trim($senha)) < USUARIO_SENHA_MINIMA) {
+            $this->response([
+                'status' => false,
+                'message' => 'A senha deve ter pelo menos ' . USUARIO_SENHA_MINIMA . ' caracteres.',
+            ], REST_Controller::HTTP_BAD_REQUEST);
+
+            return;
+        }
+
         $grupo = $this->permissoes_model->getById((int) $this->post('permissoes_id', true));
         if (! $grupo || (int) $grupo->situacao !== 1) {
             $this->response([
@@ -120,7 +131,7 @@ class UsuariosController extends REST_Controller
             'cidade' => $this->post('cidade', true),
             'estado' => $this->post('estado', true),
             'email' => $this->post('email', true),
-            'senha' => password_hash($this->post('senha', true), PASSWORD_DEFAULT),
+            'senha' => password_hash($senha, PASSWORD_DEFAULT),
             'telefone' => $this->post('telefone', true),
             'celular' => $this->post('celular', true),
             'dataExpiracao' => $this->post('dataExpiracao', true),

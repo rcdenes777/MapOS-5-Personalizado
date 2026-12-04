@@ -150,6 +150,27 @@ final class ApiUsuariosCadastroTest extends MaposTestCase
         ];
     }
 
+    public function testSenhaCurtaOuNaoStringNaoGrava(): void
+    {
+        foreach ([str_repeat('a', 7), ' ' . str_repeat('a', 7) . ' ', str_repeat('é', 7), [], null] as $senha) {
+            $resposta = $this->chamar(['senha' => $senha]);
+            $this->assertSame(400, $resposta['code']);
+            $this->assertFalse($resposta['data']['status']);
+            $this->assertSame(0, (int) $this->db->count_all('usuarios'));
+        }
+    }
+
+    public function testSenhaMultibyteNoMinimoEPreservadaNoHash(): void
+    {
+        $senha = ' ' . str_repeat('é', 8) . ' ';
+        $resposta = $this->chamar(['senha' => $senha]);
+
+        $this->assertSame(200, $resposta['code']);
+        $linha = $this->db->get('usuarios')->row();
+        $this->assertTrue(password_verify($senha, $linha->senha));
+        $this->assertArrayNotHasKey('senha', $resposta['data']['result']);
+    }
+
     public function testFalhaAoGravarResponde500SemCadastro(): void
     {
         $this->controller->usuarios_model = new class($this->db) extends Usuarios_model {

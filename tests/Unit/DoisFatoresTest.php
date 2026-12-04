@@ -218,6 +218,29 @@ final class DoisFatoresTest extends MaposTestCase
         $this->assertLessThan(strpos($verificar, 'registrarSucesso'), strpos($verificar, "'destino' => site_url('login/doisFatores')"), 'As falhas só zeram depois do código certo.');
     }
 
+    public function testDesafioVinculaIdentidadeSenhaVersaoEFator(): void
+    {
+        require_once APPPATH . 'controllers/Login.php';
+        $login = (new ReflectionClass(Login::class))->newInstanceWithoutConstructor();
+        $credencial = new ReflectionMethod(Login::class, 'credencialDoDesafio');
+        $corresponde = new ReflectionMethod(Login::class, 'desafioCorresponde');
+        $usuario = (object) [
+            'idUsuarios' => 1, 'sessao_versao' => 4, 'senha' => 'hash-sintetico-a',
+            'totp_secreto' => 'cifrado-sintetico-a', 'totp_ativado_em' => '2026-01-01',
+        ];
+        $pendente = ['credencial' => $credencial->invoke($login, $usuario)];
+        $this->assertTrue($corresponde->invoke($login, $pendente, $usuario));
+        foreach (['idUsuarios' => 2, 'sessao_versao' => 5, 'senha' => 'hash-sintetico-b', 'totp_secreto' => 'cifrado-sintetico-b', 'totp_ativado_em' => null] as $campo => $valor) {
+            $alterado = clone $usuario;
+            $alterado->$campo = $valor;
+            $this->assertFalse($corresponde->invoke($login, $pendente, $alterado), $campo);
+        }
+        $this->assertFalse($corresponde->invoke($login, [], $usuario));
+        $this->assertFalse($corresponde->invoke($login, $pendente, null));
+        $this->assertNotContains($usuario->senha, $pendente['credencial']);
+        $this->assertNotContains($usuario->totp_secreto, $pendente['credencial']);
+    }
+
     public function testSegundoPassoLimitaTentativasEUsaOLimiteDeLogin(): void
     {
         $codigo = (string) file_get_contents(APPPATH . 'controllers/Login.php');

@@ -84,7 +84,12 @@ class Login extends CI_Controller
         // devolveria tentativas de código de graça.
         if ($user->totp_ativado_em ?? null) {
             $this->session->sess_regenerate(true);
-            $this->session->set_userdata('dois_fatores', ['email' => $user->email, 'expira' => time() + self::DOIS_FATORES_VALIDADE, 'tentativas' => 0]);
+            $this->session->set_userdata('dois_fatores', [
+                'email' => $user->email,
+                'credencial' => $this->credencialDoDesafio($user),
+                'expira' => time() + self::DOIS_FATORES_VALIDADE,
+                'tentativas' => 0,
+            ]);
             echo json_encode(['result' => true, 'destino' => site_url('login/doisFatores')]);
             exit();
         }
@@ -132,6 +137,10 @@ class Login extends CI_Controller
         }
 
         $user = $this->mapos_model->check_credentials($email);
+        if (! $this->desafioCorresponde($pendente, $user)) {
+            return $this->invalidarDesafio();
+        }
+
         $codigo = trim((string) $this->input->post('codigo'));
         $ok = $user && $this->motivoDeBloqueio($user) === null && $this->totp->aceitar($this->mapos_model, $user, $codigo);
 
@@ -152,18 +161,56 @@ class Login extends CI_Controller
             return redirect(site_url('login/doisFatores'));
         }
 
+        // Não emitir uma sessão com credenciais alteradas durante o segundo passo.
+        $atual = $this->mapos_model->check_credentials($email);
+        if (! $this->desafioCorresponde($pendente, $atual) || $this->motivoDeBloqueio($atual) !== null) {
+            return $this->invalidarDesafio();
+        }
+
         $this->limite_login->registrarSucesso('usuario', $email);
         $this->session->unset_userdata('dois_fatores');
-        $this->iniciarSessao($user);
+        $this->iniciarSessao($atual);
 
         return redirect(site_url('mapos'));
     }
 
-    /** @return array{email: string, expira: int, tentativas: int}|null */
+    /**
+     * Vincula a senha conferida à identidade e ao fator atuais, sem guardar
+     * a senha, seu hash original ou o segredo TOTP na sessão. A impressão da
+     * senha também detecta mudanças antes do incremento separado da versão.
+     *
+     * @return array{id: int, versao: int, senha: string, fator: string}
+     */
+    private function credencialDoDesafio(object $user): array
+    {
+        return [
+            'id' => (int) $user->idUsuarios,
+            'versao' => (int) ($user->sessao_versao ?? 0),
+            'senha' => hash('sha256', (string) ($user->senha ?? '')),
+            'fator' => hash('sha256', (string) ($user->totp_secreto ?? '')),
+        ];
+    }
+
+    private function desafioCorresponde(array $pendente, ?object $user): bool
+    {
+        return $user !== null
+            && ! empty($user->totp_ativado_em)
+            && ($pendente['credencial'] ?? null) === $this->credencialDoDesafio($user);
+    }
+
+    private function invalidarDesafio()
+    {
+        $this->session->unset_userdata('dois_fatores');
+        $this->session->set_flashdata('error', 'O acesso precisa ser confirmado novamente. Entre com e-mail e senha.');
+
+        return redirect(site_url('login'));
+    }
+
+    /** @return array{email: string, credencial: array{id: int, versao: int, senha: string, fator: string}, expira: int, tentativas: int}|null */
     private function doisFatoresPendente(): ?array
     {
         $pendente = $this->session->userdata('dois_fatores');
-        if (! is_array($pendente) || (int) ($pendente['expira'] ?? 0) < time()) {
+        if (! is_array($pendente) || ! isset($pendente['email'], $pendente['credencial'], $pendente['tentativas']) || (int) ($pendente['expira'] ?? 0) < time()) {
             $this->session->unset_userdata('dois_fatores');
 
             return null;

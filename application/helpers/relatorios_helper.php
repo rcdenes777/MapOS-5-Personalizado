@@ -130,7 +130,7 @@ if (! function_exists('relatorioDefinicao')) {
                 'icone' => 'barcode',
                 'rapidos' => $pdfXls('skuRapid', 'SKU'),
                 'acao' => 'relatorios/skuCustom',
-                'dica' => null,
+                'dica' => 'Valores brutos dos itens (preço unitário × quantidade), antes dos descontos. Não representam receita líquida.',
                 'campos' => [
                     ...$periodo('Ocorrência de'),
                     ['tipo' => 'busca', 'name' => 'clientes_id', 'label' => 'Cliente', 'url' => 'os/autoCompleteCliente', 'placeholder' => 'Nome, documento ou telefone'],

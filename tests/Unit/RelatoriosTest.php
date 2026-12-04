@@ -316,6 +316,48 @@ final class RelatoriosTest extends MaposTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function testSkuExplicaValoresBrutosNaTelaENaImpressao(): void
+    {
+        if (! function_exists('base_url')) {
+            function base_url($uri = '')
+            {
+                return 'http://mapos.test/' . ltrim((string) $uri, '/');
+            }
+        }
+        $nota = 'Valores brutos dos itens (preço unitário × quantidade), antes dos descontos. Não representam receita líquida.';
+        $tela = $this->renderizar(['relatorio' => relatorioDefinicao('sku')]);
+        $this->assertStringContainsString($nota, $tela);
+
+        $renderizador = new class() {
+            public object $load;
+
+            public function __construct()
+            {
+                $this->load = new class() {
+                    public function view($arquivo, $dados = []): void
+                    {
+                    }
+                };
+            }
+
+            public function renderizar(): string
+            {
+                $resultados = [(object) ['idClientes' => 1, 'nomeCliente' => 'Cliente', 'idProdutos' => 2, 'descricao' => 'Produto', 'quantidade' => 2, 'idRelacionado' => 3, 'dataOcorrencia' => '2026-01-01', 'preco' => 100, 'precoTotal' => 200, 'origem' => 'os']];
+                ob_start();
+                include APPPATH . 'views/relatorios/imprimir/imprimirSKU.php';
+
+                return (string) ob_get_clean();
+            }
+        };
+        $impressao = $renderizador->renderizar();
+        $this->assertStringContainsString($nota, $impressao);
+        $this->assertLessThan(strpos($impressao, '<table'), strpos($impressao, $nota));
+        $this->assertStringContainsString('<th class="rel-th">Preço total bruto</th>', $impressao);
+        $this->assertStringContainsString('R$ 200,00', $impressao);
+    }
+
     public function testCamposDeCadaTipo(): void
     {
         $os = $this->renderizar(['relatorio' => relatorioDefinicao('os')]);

@@ -1,4 +1,5 @@
 <?php $this->load->view('relatorios/imprimir/partes/inicio', ['tituloDoc' => 'Produtos']); ?>
+    <p>Valores brutos dos itens (preço unitário × quantidade), antes dos descontos. Não representam receita líquida.</p>
     <table class="rel-tabela">
         <thead>
             <tr>
@@ -10,7 +11,7 @@
                 <th class="rel-th">ID relacionado</th>
                 <th class="rel-th">Data</th>
                 <th class="rel-th">Preço unitário</th>
-                <th class="rel-th">Preço total</th>
+                <th class="rel-th">Preço total bruto</th>
                 <th class="rel-th">Origem</th>
             </tr>
         </thead>

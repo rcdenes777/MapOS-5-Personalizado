@@ -256,7 +256,7 @@ class Relatorios extends MY_Controller
                 'ID Relacionado' => 'integer',
                 'Data' => 'YYYY-MM-DD',
                 'Preço Unitário' => 'price',
-                'Preço Total' => 'price',
+                'Preço Total Bruto' => 'price',
                 'Origem' => 'string',
             ];
 
@@ -309,7 +309,7 @@ class Relatorios extends MY_Controller
                 'ID Relacionado' => 'integer',
                 'Data' => 'YYYY-MM-DD',
                 'Preço Unitário' => 'price',
-                'Preço Total' => 'price',
+                'Preço Total Bruto' => 'price',
                 'Origem' => 'string',
             ];
 

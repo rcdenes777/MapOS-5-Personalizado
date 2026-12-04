@@ -22,7 +22,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-014 | P0 | Incremento não atômico no limite de tentativas de autenticação | ABERTO |
 | REC-02 | ACH-017 | P0 | Sessão web do cliente não possui a mesma revalidação do painel | QUALIFICADO — aceito focal 020R; sem integração |
 | REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | QUALIFICADO — 019R aceito focal; família parcial, sem integração |
-| REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
+| REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | QUALIFICADO — aceite focal no POST mínimo de senha; uniformidade entre canais e integração pendentes |
 | REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
 | REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | QUALIFICADO — paridade e runtime Nginx sintético; sem porta publicada, app/PHP-FPM ou produção |
@@ -50,7 +50,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
 | REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | QUALIFICADO — aceito focal; fluxo normal/exportações e integração pendentes |
-| REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
+| REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | QUALIFICADO — aceite focal XLSX em MySQL/HTTP; integração e cobertura residual pendentes |
 | REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | QUALIFICADO — parcial; métrica bruta/rótulo e PDF focal provados; requisito líquido e compatibilidade externa pendentes |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
@@ -62,7 +62,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |
 | REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | QUALIFICADO — aceito focal; submit web, negativos via browser, concorrência e roles pendentes; codDeBarra é residual sem número, não ACH-018 |
-| REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
+| REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | QUALIFICADO — aceito focal em MySQL/HTTP; readback nulo, concorrência e integração pendentes |
 | REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | QUALIFICADO — focal cumulativo das três fatias (005/010/011); integração e HTTP/MySQL pendentes; ID já contado historicamente |
 | REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | QUALIFICADO — handler SQLite/seams; HTTP autenticado, MySQL e integração pendentes |
 

@@ -18,14 +18,20 @@ class ApiController extends REST_Controller
     {
         $user = $this->logged_user();
 
-        $result = [
-            'countOs' => $this->mapos_model->count('os'),
-            'clientes' => $this->mapos_model->count('clientes'),
-            'produtos' => $this->mapos_model->count('produtos'),
-            'servicos' => $this->mapos_model->count('servicos'),
-            'garantias' => $this->mapos_model->count('garantias'),
-            'vendas' => $this->mapos_model->count('vendas'),
+        $result = [];
+        $contagens = [
+            'countOs' => ['os', 'vOs'],
+            'clientes' => ['clientes', 'vCliente'],
+            'produtos' => ['produtos', 'vProduto'],
+            'servicos' => ['servicos', 'vServico'],
+            'garantias' => ['garantias', 'vGarantia'],
+            'vendas' => ['vendas', 'vVenda'],
         ];
+        foreach ($contagens as $chave => [$tabela, $permissao]) {
+            if ($this->permission->checkPermission($user->level, $permissao)) {
+                $result[$chave] = $this->mapos_model->count($tabela);
+            }
+        }
 
         if ($this->permission->checkPermission($user->level, 'vOs')) {
             $verFinanceiro = $this->permission->checkPermission($user->level, 'vLancamento');

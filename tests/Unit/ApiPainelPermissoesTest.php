@@ -33,8 +33,85 @@ final class ApiPainelPermissoesTest extends MaposTestCase
             ]);
         }
         $this->db->query("INSERT INTO produtos VALUES (1, 'P1', 'Peça QA', 'UN', 1, 4, 1, 1, 94.35, 44.82, 'Privado')");
+        foreach (['servicos', 'garantias', 'vendas'] as $tabela) {
+            $this->db->query('INSERT INTO ' . $tabela . ' VALUES (1)');
+        }
         $this->db->query('INSERT INTO produtos_os VALUES (1, 2, 50, 10, 90), (1, 1, 15, 0, 15)');
         $this->db->query('INSERT INTO servicos_os VALUES (1, 1, 67.2, 0, 67.2)');
+    }
+
+    public function testContagensRespeitamPermissoesEConsultamSomenteTabelasAutorizadas(): void
+    {
+        $model = new class() {
+            public array $consultas = [];
+            public function count($tabela)
+            {
+                $this->consultas[] = $tabela;
+                return 7;
+            }
+            public function getOsAbertas($financeiro)
+            {
+                return [];
+            }
+            public function getOsAndamento($financeiro)
+            {
+                return [];
+            }
+            public function getProdutosMinimo($financeiro, $custo)
+            {
+                return [];
+            }
+        };
+        $controller = new class($model) extends ApiController {
+            public object $permission;
+            public function __construct(public object $mapos_model)
+            {
+                $this->permission = new class() {
+                    public array $ativas = [];
+                    public function checkPermission($grupo, $acao): bool
+                    {
+                        return in_array($acao, $this->ativas, true);
+                    }
+                };
+            }
+            public function __destruct()
+            {
+            }
+            public function logged_user()
+            {
+                return (object) ['level' => 2];
+            }
+            public function response($data = null, $http_code = null, $continue = false)
+            {
+                throw new RuntimeException(json_encode($data, JSON_THROW_ON_ERROR));
+            }
+        };
+        $mapa = ['countOs' => ['os', 'vOs'], 'clientes' => ['clientes', 'vCliente'], 'produtos' => ['produtos', 'vProduto'], 'servicos' => ['servicos', 'vServico'], 'garantias' => ['garantias', 'vGarantia'], 'vendas' => ['vendas', 'vVenda']];
+        $perfis = [[]];
+        foreach ($mapa as [, $permissao]) {
+            $perfis[] = [$permissao];
+        }
+        $perfis[] = array_column($mapa, 1);
+        foreach ($perfis as $permissoes) {
+            $model->consultas = [];
+            $controller->permission->ativas = $permissoes;
+            try {
+                $controller->index_get();
+                $this->fail('Resposta ausente');
+            } catch (RuntimeException $e) {
+                $resposta = json_decode($e->getMessage(), true, flags: JSON_THROW_ON_ERROR);
+            }
+            $esperadas = [];
+            foreach ($mapa as $chave => [$tabela, $permissao]) {
+                if (in_array($permissao, $permissoes, true)) {
+                    $esperadas[] = $tabela;
+                    $this->assertSame(7, $resposta['result'][$chave]);
+                } else {
+                    $this->assertArrayNotHasKey($chave, $resposta['result']);
+                }
+            }
+            $this->assertSame($esperadas, $model->consultas);
+        }
     }
 
     public function testDashboardECalendarioProjetamSomenteCamposAutorizados(): void
@@ -105,6 +182,11 @@ final class ApiPainelPermissoesTest extends MaposTestCase
             $this->assertSame(200, $dash['code'], $perfil);
             $this->assertSame(200, $agenda['code'], $perfil);
             $dashboard = $dash['data']['result'];
+            $this->assertSame(2, $dashboard['countOs'], $perfil);
+            $this->assertSame(in_array('vProduto', $permissoes, true), array_key_exists('produtos', $dashboard), $perfil);
+            if (isset($dashboard['produtos'])) {
+                $this->assertSame(1, $dashboard['produtos'], $perfil);
+            }
             $calendario = $agenda['data']['result'];
             $this->assertSame(['start', 'end', 'allOs'], array_keys($calendario), $perfil);
             $this->assertSame(['2026-11-01', '2026-11-30'], [$calendario['start'], $calendario['end']], $perfil);

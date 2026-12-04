@@ -33,13 +33,18 @@ class ApiController extends REST_Controller
             }
         }
 
-        if ($this->permission->checkPermission($user->level, 'vOs')) {
-            $verFinanceiro = $this->permission->checkPermission($user->level, 'vLancamento');
+        $verOs = $this->permission->checkPermission($user->level, 'vOs');
+        $verProdutos = $this->permission->checkPermission($user->level, 'vProduto');
+        $verFinanceiro = $this->permission->checkPermission($user->level, 'vLancamento');
+        if ($verOs) {
             $result['osAbertas'] = $this->mapos_model->getOsAbertas($verFinanceiro);
             $result['osAndamento'] = $this->mapos_model->getOsAndamento($verFinanceiro);
-            $result['estoqueBaixo'] = $this->permission->checkPermission($user->level, 'vProduto')
-                ? $this->mapos_model->getProdutosMinimo($verFinanceiro, $this->permission->checkPermission($user->level, 'vCustoInterno'))
-                : [];
+        }
+        if ($verProdutos) {
+            $result['estoqueBaixo'] = $this->mapos_model->getProdutosMinimo($verFinanceiro, $this->permission->checkPermission($user->level, 'vCustoInterno'));
+        } elseif ($verOs) {
+            // Preserva o contrato anterior para quem vê OS, mas não produtos.
+            $result['estoqueBaixo'] = [];
         }
 
         $this->response([

@@ -44,6 +44,7 @@ final class ApiPainelPermissoesTest extends MaposTestCase
     {
         $model = new class() {
             public array $consultas = [];
+            public array $estoqueChamadas = [];
             public function count($tabela)
             {
                 $this->consultas[] = $tabela;
@@ -59,6 +60,7 @@ final class ApiPainelPermissoesTest extends MaposTestCase
             }
             public function getProdutosMinimo($financeiro, $custo)
             {
+                $this->estoqueChamadas[] = [$financeiro, $custo];
                 return [];
             }
         };
@@ -92,8 +94,11 @@ final class ApiPainelPermissoesTest extends MaposTestCase
             $perfis[] = [$permissao];
         }
         $perfis[] = array_column($mapa, 1);
+        $perfis[] = ['vProduto', 'vLancamento'];
+        $perfis[] = ['vProduto', 'vCustoInterno'];
         foreach ($perfis as $permissoes) {
             $model->consultas = [];
+            $model->estoqueChamadas = [];
             $controller->permission->ativas = $permissoes;
             try {
                 $controller->index_get();
@@ -111,6 +116,10 @@ final class ApiPainelPermissoesTest extends MaposTestCase
                 }
             }
             $this->assertSame($esperadas, $model->consultas);
+            $temProduto = in_array('vProduto', $permissoes, true);
+            $temOs = in_array('vOs', $permissoes, true);
+            $this->assertSame($temProduto ? [[in_array('vLancamento', $permissoes, true), in_array('vCustoInterno', $permissoes, true)]] : [], $model->estoqueChamadas);
+            $this->assertSame($temProduto || $temOs, array_key_exists('estoqueBaixo', $resposta['result']));
         }
     }
 
@@ -221,6 +230,14 @@ final class ApiPainelPermissoesTest extends MaposTestCase
         $dashboard = $chamar('index_get')['data']['result'];
         $this->assertArrayNotHasKey('osAbertas', $dashboard);
         $this->assertArrayNotHasKey('osAndamento', $dashboard);
+        $this->assertSame('Peça QA', $dashboard['estoqueBaixo'][0]['descricao']);
+        $this->assertArrayHasKey('precoVenda', $dashboard['estoqueBaixo'][0]);
+        $this->assertArrayNotHasKey('precoCompra', $dashboard['estoqueBaixo'][0]);
         $this->assertSame(401, $chamar('calendario_get')['code']);
+        $controller->permission->ativas = ['vProduto', 'vCustoInterno'];
+        $dashboard = $chamar('index_get')['data']['result'];
+        $this->assertArrayNotHasKey('osAbertas', $dashboard);
+        $this->assertArrayNotHasKey('precoVenda', $dashboard['estoqueBaixo'][0]);
+        $this->assertArrayHasKey('precoCompra', $dashboard['estoqueBaixo'][0]);
     }
 }

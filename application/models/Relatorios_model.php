@@ -213,7 +213,7 @@ class Relatorios_model extends CI_Model
         $subQuery2 = $this->db->get_compiled_select();
         $this->db->reset_query();
 
-        $query = $this->db->query("SELECT * FROM ($subQuery1 UNION $subQuery2) as result ORDER BY dataOcorrencia DESC");
+        $query = $this->db->query("SELECT * FROM ($subQuery1 UNION ALL $subQuery2) as result ORDER BY dataOcorrencia DESC");
         if ($array) {
             return $query->result_array();
         }
@@ -241,7 +241,7 @@ class Relatorios_model extends CI_Model
 
         $query = "
             CREATE TEMPORARY TABLE IF NOT EXISTS results
-            (SELECT * FROM ($subQuery1 UNION $subQuery2) as unionTable)
+            (SELECT * FROM ($subQuery1 UNION ALL $subQuery2) as unionTable)
         ";
         $this->db->query($query);
 

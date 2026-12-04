@@ -35,7 +35,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-009 | P0 | Conversão de unidade de moeda na captura MercadoPago | ABERTO |
 | REC-03 | ACH-053 | P0 | Destinos de notificação de pagamento fixos e não vinculados à instalação | ABERTO |
 | REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
-| REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | ABERTO |
+| REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | QUALIFICADO — aceito focal; integração/HTTP autenticado e produção pendentes |
 | REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | ABERTO |
 | REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — aceito focal; integração/validação MySQL e HTTP pendentes |
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
@@ -49,7 +49,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | QUALIFICADO — A aceito focal; B bloqueado, integral parcial |
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
-| REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | ABERTO |
+| REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | QUALIFICADO — aceito focal; fluxo normal/exportações e integração pendentes |
 | REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | QUALIFICADO — parcial; métrica bruta/rótulo e PDF focal provados; requisito líquido e compatibilidade externa pendentes |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
@@ -57,7 +57,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | QUALIFICADO — A+B aceitos tecnicamente no recorte; compatibilidade externa pendente, parcial no contador conservador |
 | REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
 | REC-05 | ACH-042 | P0 | Ficha do cliente mostra dados de OS e vendas além das guardas das ações | ABERTO |
-| REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | ABERTO |
+| REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | QUALIFICADO — aceito focal (skuCustom, osRapid/osCustom); integração/exportações pendentes |
 | REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |

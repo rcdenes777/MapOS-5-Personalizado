@@ -160,6 +160,18 @@ final class InstaladorTest extends MaposTestCase
         }
     }
 
+    public function testNginxTemplateMantemProtecoesDaConfiguracaoEstatica(): void
+    {
+        $estatico = (string) file_get_contents(MAPOS_ROOT . '/docker/etc/nginx/default.conf');
+        $template = (string) file_get_contents(MAPOS_ROOT . '/docker/etc/nginx/default.template.conf');
+        $renderizado = strtr($template, [
+            '${NGINX_PORT}' => '8000',
+            '${NGINX_HOST}' => 'localhost',
+        ]);
+
+        $this->assertSame($estatico, $renderizado, 'O template usado pelo Compose deve preservar a configuração estática.');
+    }
+
     public function testHtaccessDeInstaladoDeixaSoOIndex(): void
     {
         $regra = instaladorHtaccessInstalado();

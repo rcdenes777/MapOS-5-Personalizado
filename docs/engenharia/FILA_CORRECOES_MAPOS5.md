@@ -6,7 +6,7 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043, ACH-025, ACH-054, ACH-018 A/B e ACH-052 A/B/C estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); treze linhas qualificadas (incluindo parciais, não significam treze fechadas) e 42 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043, ACH-025, ACH-054, ACH-018 A/B, ACH-052 A/B/C, ACH-017, ACH-030 e ACH-029 estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); dezesseis linhas qualificadas (incluindo parciais, não significam dezesseis fechadas) e 39 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
@@ -20,8 +20,8 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-012 | P0 | Consumo de token de recuperação e troca de senha não são atômicos | ABERTO |
 | REC-02 | ACH-013 | P0 | Token de recuperação também está no corpo de e-mail persistido | ABERTO |
 | REC-02 | ACH-014 | P0 | Incremento não atômico no limite de tentativas de autenticação | ABERTO |
-| REC-02 | ACH-017 | P0 | Sessão web do cliente não possui a mesma revalidação do painel | ABERTO |
-| REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | ABERTO |
+| REC-02 | ACH-017 | P0 | Sessão web do cliente não possui a mesma revalidação do painel | QUALIFICADO — aceito focal 020R; sem integração |
+| REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | QUALIFICADO — 019R aceito focal; família parcial, sem integração |
 | REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
@@ -60,7 +60,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | ABERTO |
 | REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
-| REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | ABERTO |
+| REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |
 | REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | ABERTO |
 | REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO — parcial: fatia serviço do PUT com candidato isolado publicado; cliente e produto abertos; integração pendente |

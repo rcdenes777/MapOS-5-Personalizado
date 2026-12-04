@@ -11,7 +11,23 @@ import {
     separarCobranca,
     textoSemHtml,
     urlDaCobranca,
+    validarQuantidadeServico,
 } from '../../assets/js/modules/os/tela.js';
+
+test('quantidade de serviço deve ser positiva sem limitar casas decimais', () => {
+    const campo = { form: { dataset: { osAcao: 'servico' } }, name: 'quantidade',
+        setCustomValidity(mensagem) { this.mensagem = mensagem; } };
+    for (const valor of ['0', '-1', '0.001', '2.751', '']) {
+        campo.value = valor;
+        campo.valueAsNumber = valor === '' ? NaN : Number(valor);
+        validarQuantidadeServico(campo);
+        assert.equal(Boolean(campo.mensagem), valor === '0' || valor === '-1');
+    }
+    campo.form.dataset.osAcao = 'produto';
+    campo.mensagem = 'preservada';
+    validarQuantidadeServico(campo);
+    assert.equal(campo.mensagem, 'preservada');
+});
 
 function raizFalsa(partes) {
     const elementos = partes.map((parte) => ({ parte, innerHTML: '' }));

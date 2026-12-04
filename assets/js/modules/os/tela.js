@@ -110,11 +110,20 @@ function limparErros(form, doc) {
     });
 }
 
+/** Impede quantidade zero no serviço, mesmo com min=0 e step=any. */
+export function validarQuantidadeServico(campo) {
+    if (campo.form?.dataset?.osAcao === 'servico' && campo.name === 'quantidade') {
+        campo.setCustomValidity(campo.value !== '' && campo.valueAsNumber <= 0
+            ? 'Informe uma quantidade maior que zero.' : '');
+    }
+}
+
 /** Valida no navegador; mostra os erros e devolve false se houver algum. */
 function validar(form, doc) {
     let primeiro = null;
 
     for (const campo of camposValidaveis(form)) {
+        validarQuantidadeServico(campo);
         const mensagem = campo.checkValidity() ? '' : mensagemDoCampo(campo);
         mostrarErroDoCampo(campo, mensagem, doc);
         if (mensagem && !primeiro) {
@@ -267,6 +276,7 @@ export default function iniciar(raiz, { post = postPadrao, doc = document, naveg
     // Revalida o campo enquanto a pessoa corrige o erro.
     doc.addEventListener('input', (evento) => {
         const campo = evento.target;
+        validarQuantidadeServico(campo);
         if (campo?.form?.dataset?.osAcao && campo.getAttribute?.('aria-invalid') === 'true') {
             mostrarErroDoCampo(campo, campo.checkValidity() ? '' : mensagemDoCampo(campo), doc);
         }

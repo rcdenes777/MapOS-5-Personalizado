@@ -371,6 +371,34 @@ final class TrifaseCancelamentoTest extends MaposTestCase
         $this->assertSame($resumoFinal, $f->resumo(1));
     }
 
+    public function testRecusaAcertoAReceberSemTabelaDeObrigacoes(): void
+    {
+        $this->db->query('CREATE TABLE lancamentos (idLancamentos INTEGER PRIMARY KEY AUTOINCREMENT, descricao TEXT, valor TEXT, desconto TEXT, valor_desconto TEXT, tipo_desconto TEXT, data_vencimento TEXT, data_pagamento TEXT, baixado INTEGER, clientes_id INTEGER, cliente_fornecedor TEXT, forma_pgto TEXT, tipo TEXT, usuarios_id INTEGER)');
+        $this->db->query('CREATE TABLE trifase_financeiro_eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, os_id INTEGER, tipo TEXT, referencia_id INTEGER, valor_c INTEGER, desconto_c INTEGER, data_evento TEXT, forma TEXT, lancamento_id INTEGER, usuario_id INTEGER, motivo TEXT, operacao TEXT UNIQUE, payload_hash TEXT)');
+        $this->db->query('CREATE TABLE trifase_financeiro_projecoes (lancamento_id INTEGER PRIMARY KEY, os_id INTEGER, ativo INTEGER)');
+        $this->db->data_cache = [];
+        $pedido = $this->pedido();
+        $this->devolverPecas();
+        $this->modelo->conferirTecnica(1, $pedido, $this->dadosTecnicos(), 2, 'tecnica_123456789');
+        $antes = [];
+        foreach (['os', 'os_historico', 'trifase_cancelamentos', 'lancamentos', 'trifase_financeiro_eventos', 'trifase_financeiro_projecoes'] as $tabela) {
+            $antes[$tabela] = $this->db->get($tabela)->result_array();
+        }
+        try {
+            $this->modelo->confirmar(1, $pedido, array_replace($this->dados(), [
+                'valor_devido' => '80,00', 'desconto' => '30,00', 'acerto_confirmado' => '1',
+                'conferencia' => 'Taxa de diagnóstico acordada.',
+            ]), 7, 'confirmacao_sem_obrigacao');
+            $this->fail('Confirmou saldo a receber sem obrigação financeira.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('saldo a receber', $e->getMessage());
+        }
+        foreach ($antes as $tabela => $registros) {
+            $this->assertSame($registros, $this->db->get($tabela)->result_array(), $tabela);
+        }
+        $this->assertSame('solicitar', $this->modelo->atual(1)->tipo);
+    }
+
     public function testAcertoComValorAReceberPermiteQuitacaoPosteriorDaTaxaDeDiagnostico(): void
     {
         $this->db->query('CREATE TABLE lancamentos (idLancamentos INTEGER PRIMARY KEY AUTOINCREMENT, descricao TEXT, valor TEXT, desconto TEXT, valor_desconto TEXT, tipo_desconto TEXT, data_vencimento TEXT, data_pagamento TEXT, baixado INTEGER, clientes_id INTEGER, cliente_fornecedor TEXT, forma_pgto TEXT, tipo TEXT, usuarios_id INTEGER)');

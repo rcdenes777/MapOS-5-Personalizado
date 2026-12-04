@@ -447,6 +447,13 @@ class Trifase_cancelamento_model extends CI_Model
                     throw new DomainException('Não há valor a devolver neste cancelamento.');
                 }
                 $c['financeiro_apos_acerto'] = $f->acertarCancelamento($os, $devido, $desconto, $acerto['a_devolver_c'], $dataDev, $formaDev, $refDev, $observacoes, $usuario, $operacao);
+                // Sem obrigação anterior, o novo saldo precisa ter sido constituído.
+                if ($c['financeiro'] === null && $acerto['a_receber_c'] > 0
+                    && ((int) ($c['financeiro_apos_acerto']['total_c'] ?? -1) !== $acerto['total_final_c']
+                        || (int) ($c['financeiro_apos_acerto']['saldo_c'] ?? -1) !== $acerto['a_receber_c']
+                        || (int) ($c['financeiro_apos_acerto']['recebido_c'] ?? -1) !== 0)) {
+                    throw new DomainException('Não foi possível constituir o saldo a receber do cancelamento. Confira a estrutura financeira antes de confirmar.');
+                }
             } elseif (isset($dados['valor_devolucao']) && trim((string) $dados['valor_devolucao']) !== '' && $this->centavos($dados['valor_devolucao']) !== 0) {
                 throw new DomainException('Não há valor a devolver neste cancelamento.');
             }

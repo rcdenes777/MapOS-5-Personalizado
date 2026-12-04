@@ -197,9 +197,41 @@ class Usuarios_model extends CI_Model
 
     public function delete($table, $fieldID, $ID)
     {
-        // Os códigos de recuperação do 2FA não ficam órfãos (#2876).
-        if ($table === 'usuarios' && $fieldID === 'idUsuarios' && $this->db->table_exists('usuarios_codigos_recuperacao')) {
-            $this->db->where('usuario_id', $ID)->delete('usuarios_codigos_recuperacao');
+        // A exclusão da conta e dos códigos 2FA deve ser uma única operação.
+        if ($table === 'usuarios' && $fieldID === 'idUsuarios') {
+            if ($this->db->trans_active()) {
+                return false;
+            }
+
+            $debug = $this->db->db_debug;
+            $this->db->db_debug = false;
+            $iniciada = false;
+            try {
+                if (! $this->db->trans_begin()) {
+                    return false;
+                }
+                $iniciada = true;
+                if (($this->db->table_exists('usuarios_codigos_recuperacao')
+                    && ! $this->db->where('usuario_id', $ID)->delete('usuarios_codigos_recuperacao'))
+                    || ! $this->db->where($fieldID, $ID)->delete($table)
+                    || $this->db->affected_rows() !== 1
+                    || ! $this->db->trans_status()
+                    || ! $this->db->trans_commit()) {
+                    $this->db->trans_rollback();
+
+                    return false;
+                }
+
+                return true;
+            } catch (Throwable $e) {
+                if ($iniciada) {
+                    $this->db->trans_rollback();
+                }
+
+                return false;
+            } finally {
+                $this->db->db_debug = $debug;
+            }
         }
 
         $this->db->where($fieldID, $ID);

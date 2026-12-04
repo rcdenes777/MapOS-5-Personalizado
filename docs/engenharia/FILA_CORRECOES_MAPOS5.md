@@ -36,7 +36,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-053 | P0 | Destinos de notificação de pagamento fixos e não vinculados à instalação | ABERTO |
 | REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
 | REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | QUALIFICADO — aceito focal; integração/HTTP autenticado e produção pendentes |
-| REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | ABERTO |
+| REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | QUALIFICADO — aceito focal serial (013R); integração e validação além de SQLite/seams pendentes |
 | REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — aceito focal; integração/validação MySQL e HTTP pendentes |
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
 | REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — aceito focal; upload positivo e integração pendentes |
@@ -63,8 +63,8 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |
 | REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | QUALIFICADO — aceito focal; submit web, negativos via browser, concorrência e roles pendentes |
 | REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
-| REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | ABERTO — parcial: fatia serviço do PUT com candidato isolado publicado; cliente e produto abertos; integração pendente |
-| REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | ABERTO |
+| REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | QUALIFICADO — focal cumulativo das três fatias (005/010/011); integração e HTTP/MySQL pendentes; ID já contado historicamente |
+| REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | QUALIFICADO — handler SQLite/seams; HTTP autenticado, MySQL e integração pendentes |
 
 ## 2. Pacotes e dependências
 

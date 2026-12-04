@@ -1191,7 +1191,16 @@ class Os extends MY_Controller
         }
 
         $id = (int) $this->input->post('id');
-        $lock = (trifaseFinanceiroHabilitado() || $this->db->table_exists('trifase_entregas_eventos') || $this->db->table_exists('trifase_os_equipamentos') || $this->db->table_exists('trifase_orcamento_versoes') || $this->db->table_exists('trifase_atendimentos') || $this->db->table_exists('trifase_estoque_eventos')) && $id > 0 ? new Trifase_os_lock($this->db, $id) : null;
+        if ($this->db->trans_active()) {
+            $this->session->set_flashdata('error', 'Não é possível excluir a OS dentro de outra transação. Nada foi excluído.');
+            return redirect(site_url('os/gerenciar'));
+        }
+        try {
+            $lock = (trifaseFinanceiroHabilitado() || $this->db->table_exists('trifase_entregas_eventos') || $this->db->table_exists('trifase_os_equipamentos') || $this->db->table_exists('trifase_orcamento_versoes') || $this->db->table_exists('trifase_atendimentos') || $this->db->table_exists('trifase_estoque_eventos')) && $id > 0 ? new Trifase_os_lock($this->db, $id) : null;
+        } catch (Throwable $e) {
+            $this->session->set_flashdata('error', 'Não foi possível confirmar a exclusão da OS. Nada foi excluído.');
+            return redirect(site_url('os/gerenciar'));
+        }
         if ($this->db->table_exists('trifase_os_custos') && $this->db->where('os_id', $id)->count_all_results('trifase_os_custos')) {
             $this->session->set_flashdata('error', 'OS com histórico de custos não pode ser excluída.');
             $lock?->finalizar(false);

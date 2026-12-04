@@ -612,12 +612,26 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
 
     public function testFinalizarReconsultaSharedInseridoAposPlano(): void
     {
-        $anexo = $this->anexoDeTeste(1, 'reconsulta.txt', false);
         $servico = new AnexoExclusao($this->db);
+
+        // Controle: sem nova referência após o plano, o arquivo exclusivo sai.
+        $controle = $this->anexoDeTeste(1, 'controle.txt', false);
+        $planoControle = $servico->planejarAnexos($this->db->where('idAnexos', $controle['id'])->get('anexos')->result());
+        $this->assertTrue($planoControle['valido']);
+        $this->assertTrue($this->db->where('idAnexos', $controle['id'])->where('os_id', 1)->delete('anexos'));
+        $this->assertSame(1, (int) $this->db->affected_rows());
+        $finalControle = $servico->finalizarAnexos($planoControle);
+        $this->assertFileDoesNotExist($controle['arquivo']);
+        $this->assertSame(1, $finalControle['removidos']);
+        $this->assertSame([], $finalControle['compartilhados']);
+
+        // Caso com nova referência (alias basename em outro path): mantém.
+        $anexo = $this->anexoDeTeste(1, 'reconsulta.txt', false);
         $plano = $servico->planejarAnexos($this->db->where('idAnexos', $anexo['id'])->get('anexos')->result());
         $this->assertTrue($plano['valido']);
-
-        $this->db->insert('anexos', ['os_id' => 9, 'anexo' => 'reconsulta.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-9']);
+        $this->assertTrue($this->db->where('idAnexos', $anexo['id'])->where('os_id', 1)->delete('anexos'));
+        $this->assertSame(1, (int) $this->db->affected_rows());
+        $this->db->insert('anexos', ['os_id' => 9, 'anexo' => 'sub/reconsulta.txt', 'thumb' => '', 'path' => 'anexos/12-2026/OS-9']);
         $final = $servico->finalizarAnexos($plano);
 
         $this->assertFileExists($anexo['arquivo']);

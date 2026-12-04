@@ -2,6 +2,7 @@
 
 require_once APPPATH . 'models/Os_model.php';
 require_once APPPATH . 'controllers/Os.php';
+require_once APPPATH . 'libraries/Trifase_os_lock.php';
 
 // O audit_helper (log_info) e o url_helper não são carregados nos testes.
 if (! function_exists('log_info')) {
@@ -1739,6 +1740,114 @@ final class OsTelaTest extends MaposTestCase
                 chmod($f['dir'], 0750);
                 chmod($f['dir'] . '/thumbs', 0750);
             }
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsDentroDeTransacaoExternaAborta(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->assertTrue($this->db->trans_begin());
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+            $this->assertSame(4, (int) $this->db->count_all('anexos'));
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+            $this->db->trans_rollback();
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+            $this->assertFileExists($f['dir'] . '/alvo.txt');
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsBeginFalsoNaoMuta(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->trans_off();
+            try {
+                $GLOBALS['mapos_redirect'] = null;
+                $c = $this->controller($this->model(), ['id' => '1']);
+                $c->excluir();
+            } finally {
+                $this->db->trans_enabled = true;
+            }
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertSame(2, (int) $this->db->count_all('os'));
+            $this->assertSame(4, (int) $this->db->count_all('anexos'));
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsComLockRealSucesso(): void
+    {
+        $env = $_ENV;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->query('CREATE TABLE trifase_entregas_eventos (os_id INTEGER)');
+            $GLOBALS['mapos_redirect'] = null;
+            $c = $this->controller($this->model(), ['id' => '1']);
+            $c->excluir();
+            $this->assertArrayHasKey('success', $c->session->flash);
+            $this->assertSame(0, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(1, (int) $this->db->where('idOs', 2)->count_all_results('os'));
+            $this->assertFileDoesNotExist($f['dir'] . '/alvo.txt');
+            $this->assertSame($f['hash']['comp'], hash_file('sha256', $f['dir'] . '/compartilhado.txt'));
+            $this->assertSame($f['hash']['vizinho'], hash_file('sha256', $f['dir2'] . '/vizinho.txt'));
+        } finally {
+            if (isset($f['root'])) {
+                $this->limparExclusaoOs($f);
+            }
+            $_ENV = $env;
+        }
+    }
+
+    public function testExcluirOsComLockRealFalhaDbPreserva(): void
+    {
+        $env = $_ENV;
+        $debug = $this->db->db_debug;
+        $f = [];
+        try {
+            $f = $this->fixtureExclusaoOs();
+            $this->db->query('CREATE TABLE trifase_entregas_eventos (os_id INTEGER)');
+            $this->db->query("CREATE TRIGGER bloquear_os_lock BEFORE DELETE ON os BEGIN SELECT RAISE(ABORT, 'bloqueio lock'); END");
+            $this->db->db_debug = false;
+            set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+            try {
+                $GLOBALS['mapos_redirect'] = null;
+                $c = $this->controller($this->model(), ['id' => '1']);
+                $c->excluir();
+            } finally {
+                restore_error_handler();
+            }
+            $this->assertArrayHasKey('error', $c->session->flash);
+            $this->assertArrayNotHasKey('success', $c->session->flash);
+            $this->assertSame(1, (int) $this->db->where('idOs', 1)->count_all_results('os'));
+            $this->assertSame(1, (int) $this->db->where('os_id', 1)->count_all_results('produtos_os'));
+            $this->assertSame($f['hash']['alvo'], hash_file('sha256', $f['dir'] . '/alvo.txt'));
+            $this->assertSame($f['hash']['thumb'], hash_file('sha256', $f['dir'] . '/thumbs/thumb_alvo.txt'));
+        } finally {
+            $this->db->db_debug = $debug;
             if (isset($f['root'])) {
                 $this->limparExclusaoOs($f);
             }

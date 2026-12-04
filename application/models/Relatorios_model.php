@@ -239,31 +239,32 @@ class Relatorios_model extends CI_Model
         $subQuery2 = $this->db->get_compiled_select();
         $this->db->reset_query();
 
-        $query = "
-            CREATE TEMPORARY TABLE IF NOT EXISTS results
-            (SELECT * FROM ($subQuery1 UNION ALL $subQuery2) as unionTable)
-        ";
-        $this->db->query($query);
-
-        $this->db->from('results');
-        $this->db->order_by('dataOcorrencia', 'desc');
+        // Tabela derivada: cada chamada reflete os dados atuais, sem materializar
+        // uma tabela temporária reutilizada na mesma conexão (ACH041).
+        $sql = "SELECT * FROM ($subQuery1 UNION ALL $subQuery2) AS unionTable";
+        $condicoes = [];
+        $parametros = [];
         if ($dataInicial) {
-            $this->db->where('dataOcorrencia >=', $dataInicial);
+            $condicoes[] = 'dataOcorrencia >= ?';
+            $parametros[] = $dataInicial;
         }
-
         if ($dataFinal) {
-            $this->db->where('dataOcorrencia <=', $dataFinal);
+            $condicoes[] = 'dataOcorrencia <= ?';
+            $parametros[] = $dataFinal;
         }
-
         if ($cliente) {
-            $this->db->where('idClientes =', $cliente);
+            $condicoes[] = 'idClientes = ?';
+            $parametros[] = $cliente;
         }
-
         if ($origem) {
-            $this->db->where('origem =', $origem);
+            $condicoes[] = 'origem = ?';
+            $parametros[] = $origem;
         }
-
-        $result = $this->db->get();
+        if ($condicoes !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $condicoes);
+        }
+        $sql .= ' ORDER BY dataOcorrencia DESC';
+        $result = $this->db->query($sql, $parametros);
         if ($array) {
             return $result->result_array();
         }

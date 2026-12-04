@@ -309,7 +309,10 @@ class Financeiro extends MY_Controller
 
             $parcelamento = ['parcelas' => 1, 'entrada' => 0, 'data_entrada' => null];
             if (! $editando) {
-                [$parcelamento, $errosParcelas] = financeiroParcelamentoDoFormulario($post, $dados);
+                [$parcelamento, $errosParcelas] = financeiroParcelamentoDoFormulario($post, $dados, [
+                    'hoje' => date('Y-m-d'),
+                    'controle_baixa' => ($this->data['configuration']['control_baixa'] ?? '0') == '1',
+                ]);
                 $erros += $errosParcelas;
             }
 

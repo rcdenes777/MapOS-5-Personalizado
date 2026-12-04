@@ -220,9 +220,9 @@ final class FinanceiroLancamentoTest extends MaposTestCase
 
     public function testParcelamentoDoFormulario(): void
     {
-        [$dados] = financeiroLancamentoDoFormulario($this->post(['desconto' => '100,00']), $this->contexto());
+        [$dados] = financeiroLancamentoDoFormulario($this->post(['desconto' => '100,00', 'forma_pgto' => 'Pix']), $this->contexto());
 
-        [$parcelamento, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '200,00', 'data_entrada' => '2026-10-14'], $dados);
+        [$parcelamento, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '200,00', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $dados);
         $this->assertSame([], $erros);
         $this->assertSame(['parcelas' => 3, 'entrada' => 20000, 'data_entrada' => '2026-10-14'], $parcelamento);
 
@@ -241,21 +241,53 @@ final class FinanceiroLancamentoTest extends MaposTestCase
         [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '0'], $dados);
         $this->assertArrayHasKey('parcelas', $erros);
 
-        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '1', 'entrada' => '100,00', 'data_entrada' => '2026-10-14'], $dados);
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '1', 'entrada' => '100,00', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $dados);
         $this->assertSame('A entrada só vale para lançamentos parcelados.', $erros['entrada']);
 
-        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '1.000,00', 'data_entrada' => '2026-10-14'], $dados);
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '1.000,00', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $dados);
         $this->assertSame('A entrada tem de ser menor que o valor a pagar (R$ 1.000,00).', $erros['entrada']);
 
-        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => ''], $dados);
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => '', 'forma_pgto' => 'Pix'], $dados);
         $this->assertArrayHasKey('data_entrada', $erros);
 
-        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => 'x'], $dados);
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => 'x', 'forma_pgto' => 'Pix'], $dados);
         $this->assertArrayHasKey('entrada', $erros);
 
         [$pago] = financeiroLancamentoDoFormulario($this->post(['baixado' => '1', 'data_pagamento' => '2026-10-14', 'forma_pgto' => 'Pix']), $this->contexto());
         [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '2'], $pago);
         $this->assertArrayHasKey('baixado', $erros, 'Parcelado nasce em aberto.');
+    }
+
+    public function testParcelamentoRecusaParcelaMenorQueUmCentavo(): void
+    {
+        [$tres] = financeiroLancamentoDoFormulario($this->post(['valor' => '0,03', 'desconto' => '']), $this->contexto());
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '0,01', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $tres);
+        $this->assertArrayHasKey('parcelas', $erros, '2 centavos não formam 3 parcelas de 1 centavo.');
+        [$this->assertArrayNotHasKey('entrada', $erros)];
+
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '0,00', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $tres);
+        $this->assertArrayNotHasKey('parcelas', $erros);
+        $linhas = financeiroLinhasDoParcelamento($tres, ['parcelas' => 3, 'entrada' => 0, 'data_entrada' => null], 1);
+        $this->assertSame(['0.01', '0.01', '0.01'], array_column($linhas, 'valor_desconto'));
+    }
+
+    public function testEntradaExigeFormaEHojeConformeControleDeBaixa(): void
+    {
+        [$dados] = financeiroLancamentoDoFormulario($this->post(['valor' => '1.000,00', 'desconto' => '']), $this->contexto());
+        [$dadosComForma] = financeiroLancamentoDoFormulario($this->post(['valor' => '1.000,00', 'desconto' => '', 'forma_pgto' => 'Pix']), $this->contexto());
+        $contexto = ['hoje' => '2026-10-14', 'controle_baixa' => true];
+
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => '2026-10-14'], $dados, $contexto);
+        $this->assertArrayHasKey('forma_pgto', $erros, 'Entrada paga exige forma.');
+
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => '2026-10-14', 'forma_pgto' => 'Pix'], $dadosComForma, $contexto);
+        $this->assertSame([], $erros);
+
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => '2026-10-13', 'forma_pgto' => 'Pix'], $dadosComForma, $contexto);
+        $this->assertArrayHasKey('data_entrada', $erros, 'Controle ligado exige hoje.');
+
+        [, $erros] = financeiroParcelamentoDoFormulario(['parcelas' => '3', 'entrada' => '100,00', 'data_entrada' => '2026-10-13', 'forma_pgto' => 'Pix'], $dadosComForma, ['hoje' => '2026-10-14', 'controle_baixa' => false]);
+        $this->assertSame([], $erros, 'Controle desligado preserva data histórica válida.');
     }
 
     public function testLinhasDoParcelamentoSomamOTotalESeguemOsMeses(): void

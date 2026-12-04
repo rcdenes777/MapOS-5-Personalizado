@@ -304,7 +304,7 @@ if (! function_exists('financeiroParcelamentoDoFormulario')) {
      * @param  array<string, mixed>  $dados  Saída de financeiroLancamentoDoFormulario()
      * @return array{0: array{parcelas: int, entrada: int, data_entrada: string|null}, 1: array<string, string>}
      */
-    function financeiroParcelamentoDoFormulario(array $post, array $dados): array
+    function financeiroParcelamentoDoFormulario(array $post, array $dados, array $contexto = []): array
     {
         $texto = static fn (string $campo): string => is_scalar($post[$campo] ?? null) ? trim((string) $post[$campo]) : '';
         $erros = [];
@@ -335,8 +335,8 @@ if (! function_exists('financeiroParcelamentoDoFormulario')) {
             $erros['baixado'] = 'Lançamento parcelado nasce em aberto: dê baixa em cada parcela depois.';
         }
 
+        $liquido = financeiroCentavos((string) ($dados['valor_desconto'] ?? '0'));
         if ($entrada > 0 && ! isset($erros['entrada'])) {
-            $liquido = financeiroCentavos((string) ($dados['valor_desconto'] ?? '0'));
             if ($entrada >= $liquido) {
                 $erros['entrada'] = 'A entrada tem de ser menor que o valor a pagar (' . dinheiro($liquido / 100) . ').';
             }
@@ -345,6 +345,19 @@ if (! function_exists('financeiroParcelamentoDoFormulario')) {
             if ($dataEntrada === null) {
                 $erros['data_entrada'] = 'Informe a data da entrada.';
             }
+
+            $forma = trim((string) ($dados['forma_pgto'] ?? ''));
+            if ($forma === '' || ! in_array($forma, FINANCEIRO_FORMAS_PAGAMENTO, true)) {
+                $erros['forma_pgto'] = 'Escolha a forma de pagamento da entrada.';
+            }
+
+            if ($dataEntrada !== null && ! empty($contexto['controle_baixa']) && $dataEntrada !== ($contexto['hoje'] ?? null)) {
+                $erros['data_entrada'] = 'A baixa da entrada só pode ser feita com a data de hoje (controle de baixa ligado em Configurações).';
+            }
+        }
+
+        if ($parcelas > 1 && ! isset($erros['parcelas']) && ($liquido - $entrada) < $parcelas) {
+            $erros['parcelas'] = 'O valor restante não permite ' . $parcelas . ' parcelas de pelo menos 1 centavo cada.';
         }
 
         return [['parcelas' => $parcelas, 'entrada' => $entrada, 'data_entrada' => $dataEntrada], $erros];

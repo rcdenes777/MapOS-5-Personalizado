@@ -6,7 +6,7 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043, ACH-025, ACH-054, ACH-018 A/B, ACH-052 A/B/C, ACH-017, ACH-030 e ACH-029 estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); dezesseis linhas qualificadas (incluindo parciais, não significam dezesseis fechadas) e 39 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047, as atualizações focais ACH-039, ACH-043, ACH-025, ACH-054, ACH-018 A/B, ACH-052 A/B/C, ACH-017, ACH-030 e ACH-029 e as consolidações 060 de ACH-001, ACH-022, ACH-032, ACH-033, ACH-034 e ACH-035 estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); vinte e duas linhas qualificadas (incluindo parciais, não significam vinte e duas fechadas) e 33 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
 | REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | ABERTO |
 | REC-02 | ACH-055 | P0 | Desafio web de 2FA não é vinculado à versão da credencial verificada | ABERTO |
-| REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | QUALIFICADO — parcial; modelo/schema/migração e browser focal provados, limites de política/produção pendentes |
+| REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | QUALIFICADO — aceito focal no recorte definido; modelo/schema/migração e browser provados, política de precisão/produção e integração pendentes |
 | REC-03 | ACH-002 | P0 | Ordem de autorização e replay por canal de orçamento | ABERTO |
 | REC-03 | ACH-006 | P0 | Estoque de venda condicionado à configuração atual, não à baixa histórica | ABERTO |
 | REC-03 | ACH-007 | P0 | Venda, lançamento e cobrança podem divergir após alteração comercial | ABERTO |
@@ -37,9 +37,9 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
 | REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | ABERTO |
 | REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | ABERTO |
-| REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | ABERTO |
-| REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | ABERTO |
-| REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | ABERTO |
+| REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — aceito focal; integração/validação MySQL e HTTP pendentes |
+| REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
+| REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — aceito focal; upload positivo e integração pendentes |
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
 | REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-050 | P0 | Exclusão de OS pela API não protege lançamento baixado como o painel | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |

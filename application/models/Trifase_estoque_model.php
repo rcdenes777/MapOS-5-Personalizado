@@ -125,7 +125,7 @@ class Trifase_estoque_model extends CI_Model
             $descricao = $p->nome;
         }
         $op = bin2hex(random_bytes(16));
-        $this->evento('trifase_os_custos', ['os_id' => $os, 'tipo' => $tipo, 'item_id' => $item, 'quantidade' => (int) $i->quantidade,
+        $this->evento('trifase_os_custos', ['os_id' => $os, 'tipo' => $tipo, 'item_id' => $item, 'quantidade' => $this->quantidadeCusto($i->quantidade, $tipo),
             'custo_unitario_c' => $custo, 'descricao' => $descricao, 'origem' => 'Cadastro no momento da inclusão'], $usuario, $op, hash('sha256', $op));
     }
 
@@ -162,7 +162,9 @@ class Trifase_estoque_model extends CI_Model
         foreach (['produto' => ['produtos_os', 'idProdutos_os'], 'servico' => ['servicos_os', 'idServicos_os']] as $tipo => [$tabela, $pk]) {
             foreach ($this->db->where('os_id', $os)->get($tabela)->result() as $item) {
                 $c = $this->db->where('os_id', $os)->where('tipo', $tipo)->where('item_id', (int) $item->$pk)->order_by('id', 'desc')->get('trifase_os_custos', 1)->row();
-                $total = $c && $c->custo_unitario_c !== null ? (int) $c->custo_unitario_c * (int) $item->quantidade : null;
+                $quantidade = $item->quantidade === null ? null : $this->quantidadeCusto($item->quantidade, $tipo);
+                $total = $c && $c->custo_unitario_c !== null && $quantidade !== null
+                    ? $this->custoDaLinha((string) $quantidade, (string) $c->custo_unitario_c) : null;
                 $primeiroCusto = $this->db->where('os_id', $os)->where('tipo', $tipo)->where('item_id', (int) $item->$pk)->order_by('id')->get('trifase_os_custos', 1)->row();
                 if ($primeiroCusto && $primeiroCusto->origem === 'Cadastro no momento da inclusão') {
                     $descricaoItem = $primeiroCusto->descricao;
@@ -172,8 +174,11 @@ class Trifase_estoque_model extends CI_Model
                         : $this->db->where('idServicos', (int) $item->servicos_id)->get('servicos', 1)->row();
                     $descricaoItem = $tipo === 'produto' ? ($cadastroItem->descricao ?? 'Produto sem identificação') : ($cadastroItem->nome ?? 'Serviço sem identificação');
                 }
-                $linhas[] = ['tipo' => $tipo, 'item' => (int) $item->$pk, 'descricao' => $descricaoItem, 'valor_c' => $total, 'versao' => (int) ($c->id ?? 0), 'quantidade' => (int) $item->quantidade, 'unitario_c' => $c ? $c->custo_unitario_c : null];
+                $linhas[] = ['tipo' => $tipo, 'item' => (int) $item->$pk, 'descricao' => $descricaoItem, 'valor_c' => $total, 'versao' => (int) ($c->id ?? 0), 'quantidade' => $quantidade, 'unitario_c' => $c ? $c->custo_unitario_c : null];
                 if ($ordem->status !== 'Cancelado') {
+                    if ($total !== null && $total > PHP_INT_MAX - $valor) {
+                        throw new DomainException('O total dos custos excede o limite permitido.');
+                    }
                     $valor += $total ?? 0;
                     $desconhecidos += $total === null ? 1 : 0;
                 }
@@ -206,7 +211,7 @@ class Trifase_estoque_model extends CI_Model
             if ((int) ($ultimo->id ?? 0) !== $anterior) {
                 throw new DomainException('Este custo foi alterado. Recarregue antes de corrigir.');
             }
-            $id = $this->evento('trifase_os_custos', ['os_id' => $os, 'tipo' => $tipo, 'item_id' => $item, 'quantidade' => (int) $i->quantidade,
+            $id = $this->evento('trifase_os_custos', ['os_id' => $os, 'tipo' => $tipo, 'item_id' => $item, 'quantidade' => $this->quantidadeCusto($i->quantidade, $tipo),
                 'custo_unitario_c' => $custo, 'descricao' => $motivo, 'origem' => 'Custo informado pela equipe'], $usuario, $operacao, $hash);
             $lock->finalizar(true);
             return $id;
@@ -214,6 +219,81 @@ class Trifase_estoque_model extends CI_Model
             $lock->finalizar(false);
             throw $e;
         }
+    }
+
+    /** Mantém o decimal devolvido pelo banco; produtos continuam inteiros. */
+    private function quantidadeCusto(mixed $quantidade, string $tipo): int|string
+    {
+        if (! is_scalar($quantidade) || is_bool($quantidade)) {
+            throw new DomainException('Quantidade de custo inválida.');
+        }
+        $texto = (string) $quantidade;
+        if ($tipo === 'produto') {
+            $natural = ltrim($texto, '0');
+            if (! preg_match('/\A[0-9]+\z/', $texto) || strlen($natural) > 10 || (strlen($natural) === 10 && strcmp($natural, '2147483647') > 0)) {
+                throw new DomainException('Quantidade de produto inválida.');
+            }
+            return (int) $texto;
+        }
+        if (! preg_match('/\A[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?\z/', $texto)) {
+            throw new DomainException('Quantidade de serviço inválida.');
+        }
+        return $texto;
+    }
+
+    /** Multiplica o decimal persistido por centavos inteiros e arredonda uma vez por linha. */
+    private function custoDaLinha(string $quantidade, string $unitario): int
+    {
+        if (! preg_match('/\A[0-9]+\z/', $unitario) || strlen(ltrim($unitario, '0')) > 10) {
+            throw new DomainException('Custo unitário histórico inválido.');
+        }
+        if (! preg_match('/\A([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]{1,3}))?\z/', $quantidade, $m)) {
+            throw new DomainException('Quantidade de custo inválida.');
+        }
+        $expoente = (int) ($m[3] ?? 0);
+        if (abs($expoente) > 400) {
+            throw new DomainException('Quantidade de custo fora do limite permitido.');
+        }
+        $digitos = ltrim($m[1] . ($m[2] ?? ''), '0');
+        $custo = (int) $unitario;
+        if ($digitos === '' || $custo === 0) {
+            return 0;
+        }
+        $produto = '';
+        $vai = 0;
+        for ($i = strlen($digitos) - 1; $i >= 0; --$i) {
+            $parcial = (int) $digitos[$i] * $custo + $vai;
+            $produto = (string) ($parcial % 10) . $produto;
+            $vai = intdiv($parcial, 10);
+        }
+        if ($vai > 0) {
+            $produto = (string) $vai . $produto;
+        }
+        $escala = strlen($m[2] ?? '') - $expoente;
+        if ($escala <= 0) {
+            if (strlen($produto) - $escala > strlen((string) PHP_INT_MAX)) {
+                throw new DomainException('O custo da linha excede o limite permitido.');
+            }
+            $inteiro = $produto . str_repeat('0', -$escala);
+            $arredondar = false;
+        } elseif ($escala >= strlen($produto)) {
+            $inteiro = '0';
+            $arredondar = $escala === strlen($produto) && $produto[0] >= '5';
+        } else {
+            $corte = strlen($produto) - $escala;
+            $inteiro = substr($produto, 0, $corte);
+            $arredondar = $produto[$corte] >= '5';
+        }
+        $inteiro = ltrim($inteiro, '0') ?: '0';
+        $maximo = (string) PHP_INT_MAX;
+        if (strlen($inteiro) > strlen($maximo) || (strlen($inteiro) === strlen($maximo) && strcmp($inteiro, $maximo) > 0)) {
+            throw new DomainException('O custo da linha excede o limite permitido.');
+        }
+        $valor = (int) $inteiro;
+        if ($arredondar && $valor === PHP_INT_MAX) {
+            throw new DomainException('O custo da linha excede o limite permitido.');
+        }
+        return $valor + ($arredondar ? 1 : 0);
     }
 
     public function centavos(string $decimal): int

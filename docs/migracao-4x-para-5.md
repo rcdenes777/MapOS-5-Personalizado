@@ -438,6 +438,8 @@ A migração `20261102040000_trifase_retornos` cria vínculos e eventos, sem rea
 
 As migrações aditivas `20261102050000` e `20261102060000` preparam o histórico privado dos cadastros, movimentos de estoque e custos por item/serviço. Aplicar backup e migrations antes de habilitar `TRIFASE_CADASTROS_ENABLED` ou `TRIFASE_ESTOQUE_ENABLED`; ambas vêm desligadas. Não classificam clientes, reinterpretam unidades, recalculam saldos ou preenchem custos antigos automaticamente.
 
+A migration `20261204010000_trifase_custo_quantidade` amplia a quantidade dos eventos de custo para preservar frações de serviços futuros, sem reconstruir frações já perdidas em eventos antigos. O `down()` recusa redução destrutiva da coluna. Faça backup e ensaie em banco isolado antes de atualizar; `DOUBLE` não oferece precisão decimal ilimitada.
+
 A ativação foi ensaiada somente no laboratório8230. Usar permissões nativas de consulta/edição por área; não conceder automaticamente por nome de cargo. Custos exigem também visualização financeira. Com estoque auditável ativo, ajustes passam pelo novo formulário e escritas de produtos/OS pela API ficam bloqueadas até adaptação equivalente; API permanece desligada no laboratório. Não apagar tabelas para desativar a interface: histórico de clientes, OS e estoque continua protegido. Consulte `trifase/CADASTROS_LAB.md` e `trifase/ESTOQUE_CUSTOS_LAB.md` para regras, limitações e recuperação coerente.
 
 ### Trifase: execução das soluções de garantia (opcional)

@@ -89,6 +89,37 @@ final class TrifaseEstoqueTest extends MaposTestCase
         $this->assertSame(0, $this->modelo->resumoOs(1)['valor_c']);
         $this->assertSame(1, $this->db->count_all('trifase_os_custos'));
     }
+    public function testServicoFracionarioArredondaPorLinhaEPreservaQuantidade(): void
+    {
+        $this->db->where('idServicos_os', 1)->update('servicos_os', ['quantidade' => 0.5]);
+        $this->db->query("INSERT INTO servicos_os VALUES (2, 1, 1, 0.5, '200.00'), (3, 1, 1, 0.49, '200.00'), (4, 1, 1, 1.5, '200.00')");
+        $this->modelo->definirServico(1, 1, 'Custo de teste', 0, 7, str_repeat('x', 24));
+        foreach ([1, 2, 3, 4] as $item) {
+            $this->modelo->capturarItem(1, 'servico', $item, 7);
+        }
+        $resumo = $this->modelo->resumoOs(1);
+        $servicos = array_values(array_filter($resumo['linhas'], static fn ($linha) => $linha['tipo'] === 'servico'));
+        $this->assertSame([1, 1, 0, 2], array_column($servicos, 'valor_c'));
+        $this->assertSame(4, $resumo['valor_c']);
+        $this->assertEquals([0.5, 0.5, 0.49, 1.5], array_column($servicos, 'quantidade'));
+    }
+
+    public function testCapturaECorrecaoPreservamFracaoEHistorico(): void
+    {
+        $this->db->where('idServicos_os', 1)->update('servicos_os', ['quantidade' => 2.751]);
+        $this->modelo->definirServico(1, 8000, 'Custo de teste', 0, 7, str_repeat('y', 24));
+        $this->modelo->capturarItem(1, 'servico', 1, 7);
+        $primeiro = $this->db->get('trifase_os_custos')->row();
+        $novo = $this->modelo->registrarCustoItem(1, 'servico', 1, 8000, (int) $primeiro->id, 'Correção', 7, str_repeat('z', 24));
+        $eventos = $this->db->order_by('id')->get('trifase_os_custos')->result();
+        $this->assertCount(2, $eventos);
+        $this->assertSame((int) $primeiro->id, (int) $eventos[0]->id);
+        $this->assertSame($novo, (int) $eventos[1]->id);
+        $this->assertEquals(2.751, $eventos[0]->quantidade);
+        $this->assertEquals(2.751, $eventos[1]->quantidade);
+        $this->assertSame(22008, $this->modelo->resumoOs(1)['valor_c']);
+    }
+
     public function testServicoSnapshotMantemCustoAnteriorAposAlteracao(): void
     {
         $this->modelo->definirServico(1, 3000, 'Composição de bancada', 0, 7, str_repeat('a', 24));

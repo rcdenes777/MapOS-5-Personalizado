@@ -50,7 +50,39 @@ class Migration_create_api_tokens extends CI_Migration
             }
         }
 
-        $this->db->query('CREATE UNIQUE INDEX api_refresh_tokens_hash ON ' . $this->db->protect_identifiers('api_refresh_tokens') . ' (token_hash)');
+        if ($this->estadoIndiceHash() === null) {
+            if ($this->db->query('CREATE UNIQUE INDEX api_refresh_tokens_hash ON ' . $this->db->protect_identifiers('api_refresh_tokens', true) . ' (token_hash)') === false) {
+                throw new RuntimeException('Não foi possível criar o índice único de refresh tokens; veja o log da aplicação.');
+            }
+        }
+
+        if ($this->estadoIndiceHash() !== true) {
+            throw new RuntimeException('Índice único de refresh tokens ausente ou incompatível.');
+        }
+    }
+
+    /** null = ausente; false = incompatível; true = exato. */
+    private function estadoIndiceHash(): ?bool
+    {
+        $consulta = $this->db->query(
+            'SELECT NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART FROM information_schema.STATISTICS'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? ORDER BY SEQ_IN_INDEX',
+            [$this->db->dbprefix('api_refresh_tokens'), 'api_refresh_tokens_hash']
+        );
+        if ($consulta === false) {
+            throw new RuntimeException('Não foi possível verificar o índice de refresh tokens.');
+        }
+
+        $linhas = $consulta->result_array();
+        if ($linhas === []) {
+            return null;
+        }
+
+        return count($linhas) === 1
+            && (int) $linhas[0]['NON_UNIQUE'] === 0
+            && (int) $linhas[0]['SEQ_IN_INDEX'] === 1
+            && $linhas[0]['COLUMN_NAME'] === 'token_hash'
+            && $linhas[0]['SUB_PART'] === null;
     }
 
     public function down()

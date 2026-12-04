@@ -151,13 +151,18 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         rmdir($raiz);
     }
 
-    public function testExclusaoIntegralRecusaTransacaoDoChamador(): void
+    private function criarTabelasExclusaoIntegral(): void
     {
         $this->db->query('CREATE TABLE cobrancas (idCobranca INTEGER PRIMARY KEY, os_id INTEGER, status TEXT)');
         $this->db->query('CREATE TABLE produtos (idProdutos INTEGER PRIMARY KEY, estoque INTEGER)');
         $this->db->query('CREATE TABLE produtos_os (idProdutos_os INTEGER PRIMARY KEY, os_id INTEGER, produtos_id INTEGER, quantidade INTEGER)');
         $this->db->query('CREATE TABLE servicos_os (idServicos_os INTEGER PRIMARY KEY, os_id INTEGER)');
         $this->db->query('CREATE TABLE anotacoes_os (idAnotacoes INTEGER PRIMARY KEY, os_id INTEGER)');
+    }
+
+    public function testExclusaoIntegralRecusaTransacaoDoChamador(): void
+    {
+        $this->criarTabelasExclusaoIntegral();
         $pasta = $this->raiz . '/anexos/OS-1';
         self::assertTrue(mkdir($pasta, 0750, true));
         $arquivo = $pasta . '/laudo.txt';
@@ -180,6 +185,56 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         }
         self::assertFalse($this->db->trans_active());
         self::assertSame('Outra OS', $this->db->get_where('os', ['idOs' => 4])->row()->descricaoProduto);
+    }
+
+    public function testExclusaoIntegralBeginFalsoPreservaDadosEArquivo(): void
+    {
+        $this->criarTabelasExclusaoIntegral();
+        $pasta = $this->raiz . '/anexos/OS-1';
+        self::assertTrue(mkdir($pasta, 0750, true));
+        $arquivo = $pasta . '/laudo.txt';
+        self::assertSame(5, file_put_contents($arquivo, 'laudo'));
+        $hash = hash_file('sha256', $arquivo);
+        $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'path' => 'anexos/OS-1']);
+        $this->db->trans_off();
+        try {
+            $resposta = $this->chamar('index_delete', [1]);
+        } finally {
+            $this->db->trans_enabled = true;
+        }
+        self::assertSame(500, $resposta['code']);
+        self::assertFalse($resposta['data']['status']);
+        self::assertSame(1, $this->db->where('idOs', 1)->count_all_results('os'));
+        self::assertSame(1, $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+        self::assertSame($hash, hash_file('sha256', $arquivo));
+    }
+
+    public function testExclusaoIntegralCommitFalsoPreservaDadosEArquivo(): void
+    {
+        $this->criarTabelasExclusaoIntegral();
+        $pasta = $this->raiz . '/anexos/OS-1';
+        self::assertTrue(mkdir($pasta, 0750, true));
+        $arquivo = $pasta . '/laudo.txt';
+        self::assertSame(5, file_put_contents($arquivo, 'laudo'));
+        $hash = hash_file('sha256', $arquivo);
+        $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'path' => 'anexos/OS-1']);
+        $debug = $this->db->db_debug;
+        $this->db->query('PRAGMA foreign_keys=ON');
+        $this->db->query('CREATE TABLE lab_commit_guard (id INTEGER PRIMARY KEY, os_id INTEGER NOT NULL REFERENCES os(idOs) DEFERRABLE INITIALLY DEFERRED)');
+        $this->db->insert('lab_commit_guard', ['id' => 1, 'os_id' => 1]);
+        $this->db->db_debug = false;
+        set_error_handler(static fn (int $errno, string $errstr): bool => true, E_WARNING);
+        try {
+            $resposta = $this->chamar('index_delete', [1]);
+        } finally {
+            restore_error_handler();
+            $this->db->db_debug = $debug;
+        }
+        self::assertSame(500, $resposta['code']);
+        self::assertFalse($resposta['data']['status']);
+        self::assertSame(1, $this->db->where('idOs', 1)->count_all_results('os'));
+        self::assertSame(1, $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+        self::assertSame($hash, hash_file('sha256', $arquivo));
     }
 
     private function chamar(string $metodo, array $argumentos): array

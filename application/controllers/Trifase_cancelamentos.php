@@ -190,7 +190,8 @@ class Trifase_cancelamentos extends MY_Controller
             $this->load->model('Trifase_entrega_model', 'entregas_cancelamento');
             $entrega = $this->entregas_cancelamento->ativa((int) $os->idOs);
         }
-        $this->data += ['erroCancelamento' => $erro, 'osCancelamento' => $os,
+        $entregaDisponivel = trifaseEntregaCancelamentoDisponivel($this->db, fn (string $p): bool => $this->permite($p));
+        $this->data += ['erroCancelamento' => $erro, 'osCancelamento' => $os, 'entregaCancelamentoDisponivel' => $entregaDisponivel,
             'pedidoCancelamento' => $pedido, 'entregaCancelamento' => $entrega,
             'hashTecnicoCancelamento' => $this->cancelamentos->hashTecnico($c),
             'tecnicaCancelamento' => $tecnica !== null ? ['usuario_id' => (int) $tecnica->usuario_id, 'criado_em' => $tecnica->criado_em] : null,

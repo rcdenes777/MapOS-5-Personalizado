@@ -228,9 +228,11 @@ $etapaCancelamento = $cancelado ? ($entregue ? 4 : 3) : ($pendenteCancelamento ?
             <?php if ($entregue) { ?>
                 <p class="mt-3 text-success-ink"><?= e('Entregue em ' . date('d/m/Y', strtotime($entregaCancelamento->entregue_em)) . ' · Recebedor: ' . $entregaCancelamento->recebedor) ?></p>
                 <?= component('link', ['label' => 'Abrir comprovante', 'href' => site_url('trifase_entregas/comprovante/' . $idCancelamento . '/' . (int) $entregaCancelamento->id)]) ?>
-            <?php } else { ?>
+            <?php } elseif ($entregaCancelamentoDisponivel ?? false) { ?>
                 <p class="my-3 text-muted">O cancelamento não registra a retirada física. Registre quem recebeu o equipamento e quando.</p>
                 <?= component('button', ['label' => 'Registrar entrega do equipamento', 'href' => site_url('os/visualizar/' . $idCancelamento) . '?secao=entrega#piloto-entrega']) ?>
+            <?php } else { ?>
+                <p class="my-3 text-muted">O registro de entrega não está disponível nesta instalação. Fale com o administrador para habilitar a entrega do equipamento.</p>
             <?php } ?>
         </section>
     <?php } ?>

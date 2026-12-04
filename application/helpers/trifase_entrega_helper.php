@@ -1,6 +1,7 @@
 <?php
 
 require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
+require_once APPPATH . 'helpers/trifase_interface_helper.php';
 
 function trifaseEntregaHabilitada(): bool
 {
@@ -13,6 +14,14 @@ function trifaseEntregasDisponiveis(object $db): bool
     return trifaseEntregaHabilitada()
         && $db->table_exists('trifase_entregas_estado')
         && $db->table_exists('trifase_entregas_eventos');
+}
+
+/** Atalho de entrega só existe quando há destino realmente operável. */
+function trifaseEntregaCancelamentoDisponivel(object $db, callable $permite): bool
+{
+    return trifaseInterfacePiloto()
+        && trifaseEntregasDisponiveis($db)
+        && $permite('registrarEntrega');
 }
 
 /** A proteção do histórico permanece mesmo com a extensão desligada. */

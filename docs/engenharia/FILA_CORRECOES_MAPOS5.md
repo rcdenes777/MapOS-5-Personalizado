@@ -6,13 +6,13 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043 e ACH-025 estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); dez linhas qualificadas (incluindo parciais, não significam dez fechadas) e 45 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043, ACH-025, ACH-054, ACH-018 A/B e ACH-052 A/B/C estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); treze linhas qualificadas (incluindo parciais, não significam treze fechadas) e 42 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
 | REC-01 | ACH-039 | P0 | Backup exclui também a estrutura de tabelas temporárias, mas conserva versão de migrations | QUALIFICADO — aceito focal; compatibilidade legada parcial, integração pendente |
 | REC-01 | ACH-051 | P0 | Migração de arquivos pode concluir com miniatura ou metadado inconsistente | ABERTO |
-| REC-01 | ACH-052 | P0 | Migrations podem avançar sem confirmar índices de segurança e alterações decimais | ABERTO |
+| REC-01 | ACH-052 | P0 | Migrations podem avançar sem confirmar índices de segurança e alterações decimais | QUALIFICADO — A/B/C aceitos focalmente; família integral permanece parcial |
 | REC-01 | ACH-040 | P0 | Backup SQL não demonstra snapshot consistente entre tabelas durante gravações | ABERTO |
 | REC-02 | ACH-003 | P0 | Rotação de refresh em operações distintas | ABERTO |
 | REC-02 | ACH-004 | P0 | Política de senha inicial do cliente baseada em documento | ABERTO |
@@ -43,10 +43,10 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
 | REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-050 | P0 | Exclusão de OS pela API não protege lançamento baixado como o painel | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
-| REC-03 | ACH-054 | P0 | Cancelamento pode registrar saldo a receber sem criar obrigação em schema incompleto | ABERTO |
+| REC-03 | ACH-054 | P0 | Cancelamento pode registrar saldo a receber sem criar obrigação em schema incompleto | QUALIFICADO — aceite focal limitado; rollback de escrita efetiva e cobertura de garantia pendentes |
 | REC-04 | ACH-015 | P0 | Reserva concorrente de e-mails e falha durante envio | ABERTO |
 | REC-04 | ACH-016 | P0 | Arquivo e metadados podem ficar dessincronizados | ABERTO |
-| REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | ABERTO |
+| REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | QUALIFICADO — A aceito focal; B bloqueado, integral parcial |
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
 | REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | ABERTO |

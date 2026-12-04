@@ -456,16 +456,17 @@ class Mapos extends MY_Controller
         }
 
         $this->load->dbutil();
-        $prefs = [
-            'format' => 'zip',
-            'foreign_key_checks' => false,
-            'filename' => 'backup' . date('d-m-Y') . '.sql',
-            // Segredos temporários que um backup nunca deve levar (#2879): o id da
-            // linha de ci_sessions é o próprio cookie de sessão de quem está logado.
-            'ignore' => ['ci_sessions', 'login_attempts', 'api_refresh_tokens', 'api_rate_limit', 'resets_de_senha'],
-        ];
+        $this->load->helper('backup');
+        try {
+            $sql = backupSqlSemDadosTemporarios($this->db, $this->dbutil);
+        } catch (RuntimeException $e) {
+            $this->session->set_flashdata('error', 'Não foi possível gerar um backup completo da estrutura do banco.');
+            return redirect(site_url('mapos/configurar?aba=sistema'));
+        }
 
-        $backup = $this->dbutil->backup($prefs);
+        $this->load->library('zip');
+        $this->zip->add_data('backup' . date('d-m-Y') . '.sql', $sql);
+        $backup = $this->zip->get_zip();
 
         // O backup só é entregue como download. Antes ele também era "gravado"
         // em base_url() . 'backup/backup.zip': uma URL, então a gravação falhava

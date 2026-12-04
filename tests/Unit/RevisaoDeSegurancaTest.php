@@ -55,10 +55,12 @@ final class RevisaoDeSegurancaTest extends MaposTestCase
     {
         $backup = $this->metodo('application/controllers/Mapos.php', 'backup');
 
+        $this->assertStringContainsString('backupSqlSemDadosTemporarios(', $backup);
+        $helper = $this->fonte('application/helpers/backup_helper.php');
         foreach (['ci_sessions', 'login_attempts', 'api_refresh_tokens', 'api_rate_limit', 'resets_de_senha'] as $tabela) {
-            $this->assertStringContainsString("'$tabela'", $backup, $tabela);
+            $this->assertStringContainsString("'$tabela'", $helper, $tabela);
         }
-        $this->assertStringContainsString("'ignore' =>", $backup);
+        $this->assertStringContainsString("'add_insert' => false", $helper);
     }
 
     public function testClienteTrocaEmailOuSenhaSoComASenhaAtual(): void

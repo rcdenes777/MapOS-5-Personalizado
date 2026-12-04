@@ -6,11 +6,11 @@ Fonte de verdade de evidência: [ACHADOS_REVISAO](ACHADOS_REVISAO.md). Fonte de 
 
 ## 1. Fila completa (55 de 55)
 
-Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046 e ACH-047 estão detalhadas abaixo; sete linhas qualificadas (uma parcial) e 48 linhas ABERTO puras; os outros 48 achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
+Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As exceções posteriores ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, ACH-047 e as atualizações focais ACH-039, ACH-043 e ACH-025 estão detalhadas no [registro](ACHADOS_REVISAO.md) e na [validação](VALIDACAO_PENDENTE.md); dez linhas qualificadas (incluindo parciais, não significam dez fechadas) e 45 linhas ABERTO puras; os demais achados mantêm seu estado e proveniência, sem validação global. Nenhum merge ou deploy é alegado. Ordem dos pacotes proposta por dependência/risco; executar P0 primeiro dentro de cada recorte aplicável; não bloquear investigação independente por pacote anterior, mas não realizar atualização sem recuperação verificada. Alterações de política de negócio, segurança de recuperação, arquitetura ou produção exigem decisão do proprietário.
 
 | Pacote | ID | Prioridade teste | Achado | Estado |
 |---|---|---|---|---|
-| REC-01 | ACH-039 | P0 | Backup exclui também a estrutura de tabelas temporárias, mas conserva versão de migrations | ABERTO |
+| REC-01 | ACH-039 | P0 | Backup exclui também a estrutura de tabelas temporárias, mas conserva versão de migrations | QUALIFICADO — aceito focal; compatibilidade legada parcial, integração pendente |
 | REC-01 | ACH-051 | P0 | Migração de arquivos pode concluir com miniatura ou metadado inconsistente | ABERTO |
 | REC-01 | ACH-052 | P0 | Migrations podem avançar sem confirmar índices de segurança e alterações decimais | ABERTO |
 | REC-01 | ACH-040 | P0 | Backup SQL não demonstra snapshot consistente entre tabelas durante gravações | ABERTO |
@@ -40,7 +40,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | ABERTO |
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | ABERTO |
 | REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | ABERTO |
-| REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | ABERTO |
+| REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
 | REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-050 | P0 | Exclusão de OS pela API não protege lançamento baixado como o painel | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-054 | P0 | Cancelamento pode registrar saldo a receber sem criar obrigação em schema incompleto | ABERTO |
@@ -54,7 +54,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | ABERTO |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
-| REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | ABERTO |
+| REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | QUALIFICADO — A+B aceitos tecnicamente no recorte; compatibilidade externa pendente, parcial no contador conservador |
 | REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
 | REC-05 | ACH-042 | P0 | Ficha do cliente mostra dados de OS e vendas além das guardas das ações | ABERTO |
 | REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | ABERTO |

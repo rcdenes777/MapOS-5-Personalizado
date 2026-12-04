@@ -25,7 +25,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
-| REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | ABERTO |
+| REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | QUALIFICADO — paridade e runtime Nginx sintético; sem porta publicada, app/PHP-FPM ou produção |
 | REC-02 | ACH-055 | P0 | Desafio web de 2FA não é vinculado à versão da credencial verificada | ABERTO |
 | REC-03 | ACH-001 | P0 | Quantidade fracionária de serviço truncada no custo interno | QUALIFICADO — aceito focal no recorte definido; modelo/schema/migração e browser provados, política de precisão/produção e integração pendentes |
 | REC-03 | ACH-002 | P0 | Ordem de autorização e replay por canal de orçamento | ABERTO |
@@ -39,13 +39,13 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | QUALIFICADO — aceito focal serial (013R); integração e validação além de SQLite/seams pendentes |
 | REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — aceito focal; integração/validação MySQL e HTTP pendentes |
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
-| REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — aceito focal; upload positivo e integração pendentes |
+| REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — aceito focal; sem upload HTTP real/CI_Upload; integração pendente |
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
 | REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-050 | P0 | Exclusão de OS pela API não protege lançamento baixado como o painel | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-03 | ACH-054 | P0 | Cancelamento pode registrar saldo a receber sem criar obrigação em schema incompleto | QUALIFICADO — aceite focal limitado; rollback de escrita efetiva e cobertura de garantia pendentes |
 | REC-04 | ACH-015 | P0 | Reserva concorrente de e-mails e falha durante envio | ABERTO |
-| REC-04 | ACH-016 | P0 | Arquivo e metadados podem ficar dessincronizados | ABERTO |
+| REC-04 | ACH-016 | P0 | Arquivo e metadados podem ficar dessincronizados | QUALIFICADO — matriz A/B/C/D/E com provas focais por fluxo; atomicidade FS+DB, concorrência e legado residuais |
 | REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | QUALIFICADO — A aceito focal; B bloqueado, integral parcial |
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
@@ -58,10 +58,10 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
 | REC-05 | ACH-042 | P0 | Ficha do cliente mostra dados de OS e vendas além das guardas das ações | ABERTO |
 | REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | QUALIFICADO — aceito focal (skuCustom, osRapid/osCustom); integração/exportações pendentes |
-| REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | ABERTO |
+| REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | QUALIFICADO — A/B unitários + entrada/baixa sintética em MySQL; HTTP/browser parcial |
 | REC-06 | ACH-028 | P1 | Atribuição automática de OS do cliente considera histórico, não elegibilidade atual | ABERTO |
 | REC-06 | ACH-029 | P1 | Edição de cliente por API não recalcula pessoa_fisica ao alterar documento | QUALIFICADO — aceito focal; sem integração |
-| REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | QUALIFICADO — aceito focal; submit web, negativos via browser, concorrência e roles pendentes |
+| REC-06 | ACH-035 | P1 | Validação de preço e estoque do catálogo API diverge do formulário web | QUALIFICADO — aceito focal; submit web, negativos via browser, concorrência e roles pendentes; codDeBarra é residual sem número, não ACH-018 |
 | REC-06 | ACH-036 | P1 | Cadastro de serviço busca o registro de resposta por expressão textual em vez do ID inserido | ABERTO — reproduzido; candidato corrigido em branch isolada, integração/implantação pendentes |
 | REC-06 | ACH-047 | P1 | Edição de cliente, produto ou serviço inexistente pode retornar sucesso com result nulo | QUALIFICADO — focal cumulativo das três fatias (005/010/011); integração e HTTP/MySQL pendentes; ID já contado historicamente |
 | REC-06 | ACH-048 | P1 | Criação de operador pela API não constrói resposta explícita quando o model retorna false | QUALIFICADO — handler SQLite/seams; HTTP autenticado, MySQL e integração pendentes |

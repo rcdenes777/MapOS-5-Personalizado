@@ -518,6 +518,18 @@ class OsController extends REST_Controller
             ], REST_Controller::HTTP_BAD_REQUEST);
         }
 
+        // Um commit aninhado no CI3 não confirma a gravação antes da remoção dos arquivos.
+        if ($this->db->trans_active()) {
+            $erro = ['status' => false, 'message' => 'Não é possível excluir a OS dentro de outra transação. Nada foi excluído.'];
+            if ($this->financeiroLock === null) {
+                $this->response($erro, 409);
+            } else {
+                // O emissor de resposta deste controller finalizaria o lock do chamador.
+                parent::response($erro, 409);
+            }
+            return;
+        }
+
         $this->travarFinanceiro((int) $id);
         if ($this->db->table_exists('trifase_cancelamentos') && $this->db->where('os_id', (int) $id)->count_all_results('trifase_cancelamentos')) {
             $this->response(['status' => false, 'message' => 'OS com histórico de cancelamento não pode ser excluída.'], REST_Controller::HTTP_FORBIDDEN);

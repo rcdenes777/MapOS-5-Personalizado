@@ -151,6 +151,37 @@ final class ApiOsAnexosGuardaTest extends MaposTestCase
         rmdir($raiz);
     }
 
+    public function testExclusaoIntegralRecusaTransacaoDoChamador(): void
+    {
+        $this->db->query('CREATE TABLE cobrancas (idCobranca INTEGER PRIMARY KEY, os_id INTEGER, status TEXT)');
+        $this->db->query('CREATE TABLE produtos (idProdutos INTEGER PRIMARY KEY, estoque INTEGER)');
+        $this->db->query('CREATE TABLE produtos_os (idProdutos_os INTEGER PRIMARY KEY, os_id INTEGER, produtos_id INTEGER, quantidade INTEGER)');
+        $this->db->query('CREATE TABLE servicos_os (idServicos_os INTEGER PRIMARY KEY, os_id INTEGER)');
+        $this->db->query('CREATE TABLE anotacoes_os (idAnotacoes INTEGER PRIMARY KEY, os_id INTEGER)');
+        $pasta = $this->raiz . '/anexos/OS-1';
+        self::assertTrue(mkdir($pasta, 0750, true));
+        $arquivo = $pasta . '/laudo.txt';
+        self::assertSame(5, file_put_contents($arquivo, 'laudo'));
+        $hash = hash_file('sha256', $arquivo);
+        $this->db->insert('anexos', ['idAnexos' => 1, 'os_id' => 1, 'anexo' => 'laudo.txt', 'path' => 'anexos/OS-1']);
+        self::assertTrue($this->db->trans_begin());
+        try {
+            $this->db->where('idOs', 4)->update('os', ['descricaoProduto' => 'Alteração do chamador']);
+            $resposta = $this->chamar('index_delete', [1]);
+            self::assertSame(409, $resposta['code']);
+            self::assertFalse($resposta['data']['status']);
+            self::assertTrue($this->db->trans_active());
+            self::assertSame('Alteração do chamador', $this->db->get_where('os', ['idOs' => 4])->row()->descricaoProduto);
+            self::assertSame(1, $this->db->where('idOs', 1)->count_all_results('os'));
+            self::assertSame(1, $this->db->where('idAnexos', 1)->count_all_results('anexos'));
+            self::assertSame($hash, hash_file('sha256', $arquivo));
+        } finally {
+            $this->db->trans_rollback();
+        }
+        self::assertFalse($this->db->trans_active());
+        self::assertSame('Outra OS', $this->db->get_where('os', ['idOs' => 4])->row()->descricaoProduto);
+    }
+
     private function chamar(string $metodo, array $argumentos): array
     {
         return ApiEnvelope::capturar(fn () => $this->controller->$metodo(...$argumentos));

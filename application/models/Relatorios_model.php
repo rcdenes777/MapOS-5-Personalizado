@@ -317,20 +317,15 @@ class Relatorios_model extends CI_Model
 
     public function osRapid($array = false)
     {
-        $query = 'CREATE TEMPORARY TABLE IF NOT EXISTS total_produtos SELECT SUM(subTotal) as total_produto, os_id FROM produtos_os GROUP BY os_id; ';
-        $this->db->query($query);
-
-        $query = 'CREATE TEMPORARY TABLE IF NOT EXISTS total_servicos SELECT SUM(subTotal) as total_servico, os_id FROM servicos_os GROUP BY os_id; ';
-        $this->db->query($query);
-
-        $this->db->select('os.*,clientes.nomeCliente, total_servicos.total_servico, total_produtos.total_produto');
-        $this->db->from('os');
-        $this->db->join('clientes', 'clientes.idClientes = os.clientes_id');
-        $this->db->join('total_produtos', 'total_produtos.os_id = os.idOs', 'left');
-        $this->db->join('total_servicos', 'total_servicos.os_id = os.idOs', 'left');
-        $this->db->order_by('os.dataInicial', 'DESC');
-
-        $result = $this->db->get();
+        $sql = "SELECT os.*, clientes.nomeCliente, total_servicos.total_servico, total_produtos.total_produto
+                FROM os
+                INNER JOIN clientes ON clientes.idClientes = os.clientes_id
+                LEFT JOIN (SELECT SUM(subTotal) AS total_produto, os_id FROM produtos_os GROUP BY os_id) AS total_produtos
+                    ON total_produtos.os_id = os.idOs
+                LEFT JOIN (SELECT SUM(subTotal) AS total_servico, os_id FROM servicos_os GROUP BY os_id) AS total_servicos
+                    ON total_servicos.os_id = os.idOs
+                ORDER BY os.dataInicial DESC";
+        $result = $this->db->query($sql);
         if ($array) {
             return $result->result_array();
         }
@@ -340,39 +335,38 @@ class Relatorios_model extends CI_Model
 
     public function osCustom($dataInicial = null, $dataFinal = null, $cliente = null, $responsavel = null, $status = null, $array = false)
     {
-        $whereData = '';
-        $whereCliente = '';
-        $whereResponsavel = '';
-        $whereStatus = '';
+        $condicoes = ['os.idOs != 0'];
+        $parametros = [];
         if ($dataInicial != null) {
-            $whereData .= 'AND dataInicial >= ' . $this->db->escape($dataInicial);
+            $condicoes[] = 'os.dataInicial >= ?';
+            $parametros[] = $dataInicial;
         }
         if ($dataFinal != null) {
-            $whereData .= 'AND dataInicial <= ' . $this->db->escape($dataFinal);
+            $condicoes[] = 'os.dataInicial <= ?';
+            $parametros[] = $dataFinal;
         }
         if ($cliente != null) {
-            $whereCliente = 'AND clientes_id = ' . $this->db->escape($cliente);
+            $condicoes[] = 'os.clientes_id = ?';
+            $parametros[] = $cliente;
         }
         if ($responsavel != null) {
-            $whereResponsavel = 'AND usuarios_id = ' . $this->db->escape($responsavel);
+            $condicoes[] = 'os.usuarios_id = ?';
+            $parametros[] = $responsavel;
         }
         if ($status != null) {
-            $whereStatus = 'AND status = ' . $this->db->escape($status);
+            $condicoes[] = 'os.status = ?';
+            $parametros[] = $status;
         }
-        $query = 'CREATE TEMPORARY TABLE IF NOT EXISTS total_produtos SELECT SUM(subTotal) as total_produto, os_id FROM produtos_os GROUP BY os_id; ';
-        $this->db->query($query);
-
-        $query = 'CREATE TEMPORARY TABLE IF NOT EXISTS total_servicos SELECT SUM(subTotal) as total_servico, os_id FROM servicos_os GROUP BY os_id; ';
-        $this->db->query($query);
-
-        $query = "SELECT os.*,clientes.nomeCliente, total_servicos.total_servico, total_produtos.total_produto FROM os
-                   LEFT JOIN total_produtos ON total_produtos.os_id = os.idOs
-                   LEFT JOIN total_servicos ON total_servicos.os_id = os.idOs
-                   LEFT JOIN clientes ON os.clientes_id = clientes.idClientes
-                   WHERE idOs != 0 $whereData $whereCliente $whereResponsavel $whereStatus
-                   ORDER BY os.dataInicial";
-
-        $result = $this->db->query($query);
+        $sql = "SELECT os.*, clientes.nomeCliente, total_servicos.total_servico, total_produtos.total_produto
+                FROM os
+                LEFT JOIN (SELECT SUM(subTotal) AS total_produto, os_id FROM produtos_os GROUP BY os_id) AS total_produtos
+                    ON total_produtos.os_id = os.idOs
+                LEFT JOIN (SELECT SUM(subTotal) AS total_servico, os_id FROM servicos_os GROUP BY os_id) AS total_servicos
+                    ON total_servicos.os_id = os.idOs
+                LEFT JOIN clientes ON os.clientes_id = clientes.idClientes
+                WHERE " . implode(' AND ', $condicoes) . "
+                ORDER BY os.dataInicial";
+        $result = $this->db->query($sql, $parametros);
         if ($array) {
             return $result->result_array();
         }

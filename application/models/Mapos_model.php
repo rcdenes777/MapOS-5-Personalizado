@@ -522,23 +522,48 @@ class Mapos_model extends CI_Model
      */
     public function saveConfiguracao($data)
     {
-        try {
-            foreach ($data as $key => $valor) {
-                // Upsert: um banco antigo (instalado pelo banco.sql antes das
-                // migrations de tema) pode não ter a linha da config. Um UPDATE
-                // puro não casaria nada e a configuração nunca seria gravada,
-                // por isso insere quando a linha ainda não existe.
-                $existe = $this->db->where('config', $key)->count_all_results('configuracoes') > 0;
+        if ($data === []) {
+            return true;
+        }
 
-                if ($existe) {
-                    $this->db->set('valor', $valor);
-                    $this->db->where('config', $key);
-                    $this->db->update('configuracoes');
-                } else {
-                    $this->db->insert('configuracoes', ['config' => $key, 'valor' => $valor]);
+        // CI3 não oferece commit ou rollback independente em transação aninhada.
+        if ($this->db->trans_active()) {
+            return false;
+        }
+
+        $started = false;
+        try {
+            if (!$this->db->trans_begin()) {
+                return false;
+            }
+            $started = true;
+            foreach ($data as $key => $valor) {
+                // Instalações antigas podem ainda não ter a chave.
+                $existe = $this->db->where('config', $key)->count_all_results('configuracoes') > 0;
+                if (!$this->db->trans_status()) {
+                    $this->db->trans_rollback();
+
+                    return false;
+                }
+                $ok = $existe
+                    ? $this->db->where('config', $key)->update('configuracoes', ['valor' => $valor])
+                    : $this->db->insert('configuracoes', ['config' => $key, 'valor' => $valor]);
+                if (!$ok || !$this->db->trans_status()) {
+                    $this->db->trans_rollback();
+
+                    return false;
                 }
             }
-        } catch (Exception $e) {
+            if (!$this->db->trans_status() || !$this->db->trans_commit()) {
+                $this->db->trans_rollback();
+
+                return false;
+            }
+        } catch (Throwable $e) {
+            if ($started) {
+                $this->db->trans_rollback();
+            }
+
             return false;
         }
 

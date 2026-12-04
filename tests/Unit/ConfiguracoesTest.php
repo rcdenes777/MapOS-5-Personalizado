@@ -1,5 +1,6 @@
 <?php
 
+require_once APPPATH . 'models/Mapos_model.php';
 require_once APPPATH . 'models/Email_model.php';
 require_once APPPATH . 'models/Audit_model.php';
 require_once APPPATH . 'helpers' . DIRECTORY_SEPARATOR . 'validation_helper.php';
@@ -17,6 +18,25 @@ if (! function_exists('site_url')) {
 final class ConfiguracoesTest extends MaposTestCase
 {
     // --- Configurações ------------------------------------------------------
+
+    public function testLoteDeConfiguracoesReverteFalhaEGravaLoteValido(): void
+    {
+        $this->db->query('CREATE TABLE configuracoes (idConfig INTEGER PRIMARY KEY AUTOINCREMENT, config TEXT UNIQUE, valor TEXT)');
+        $this->db->query("INSERT INTO configuracoes (config, valor) VALUES ('primeira', 'antes'), ('segunda', 'antes'), ('vizinha', 'antes')");
+        $this->db->query("CREATE TRIGGER falha_config BEFORE UPDATE ON configuracoes WHEN NEW.config = 'segunda' BEGIN SELECT RAISE(FAIL, 'falha'); END");
+        $model = $this->makeInstance(Mapos_model::class);
+        $model->db = $this->db;
+        set_error_handler(static fn () => true, E_WARNING);
+        try {
+            $this->assertFalse($model->saveConfiguracao(['primeira' => 'depois', 'segunda' => 'erro']));
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame(['antes', 'antes', 'antes'], array_column($this->db->order_by('idConfig')->get('configuracoes')->result_array(), 'valor'));
+        $this->assertTrue($model->saveConfiguracao(['primeira' => 'depois', 'nova' => 'inserida', 'vizinha' => 'antes']));
+        $this->assertTrue($model->saveConfiguracao([]));
+        $this->assertSame('inserida', $this->db->where('config', 'nova')->get('configuracoes')->row()->valor);
+    }
 
     public function testExemploDeEnvPodeSerCarregadoPeloDotenv(): void
     {

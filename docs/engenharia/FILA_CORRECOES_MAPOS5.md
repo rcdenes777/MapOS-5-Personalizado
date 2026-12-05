@@ -23,7 +23,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-02 | ACH-017 | P0 | Sessão web do cliente não possui a mesma revalidação do painel | QUALIFICADO — aceito focal 020R; sem integração |
 | REC-02 | ACH-030 | P0 | Access token do operador não revalida expiração administrativa da conta | QUALIFICADO — 019R aceito focal; família parcial, sem integração |
 | REC-02 | ACH-037 | P0 | Criação de operador pela API não aplica tamanho mínimo de senha | QUALIFICADO — aceite focal no POST mínimo de senha; uniformidade entre canais e integração pendentes |
-| REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | ABERTO — falha reproduzida em MySQL/HTTP; candidato focal com rollback/500, integração e aceite pendentes |
+| REC-02 | ACH-038 | P0 | Exclusão de usuário pela API ignora resultado da remoção | QUALIFICADO — ACEITE FOCAL 040 adjudicado pelo Supervisor; integração, engines desconhecidas e concorrência pendentes; sem produção |
 | REC-02 | ACH-044 | P0 | Observações rotuladas internas são exibidas ao cliente autenticado e na impressão | ABERTO |
 | REC-02 | ACH-045 | P0 | Template Nginx usado pelo Compose omite bloqueios de arquivos internos do arquivo estático | QUALIFICADO — paridade e runtime Nginx sintético; sem porta publicada, app/PHP-FPM ou produção |
 | REC-02 | ACH-055 | P0 | Desafio web de 2FA não é vinculado à versão da credencial verificada | ABERTO |
@@ -41,7 +41,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
 | REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — aceito focal; sem upload HTTP real/CI_Upload; integração pendente |
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
-| REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — falha focal reproduzida; código cumulativo só guarda cobrança retornada, sem validação de todas; runtime cumulativo/integração pendentes |
+| REC-03 | ACH-046 | P0 | Exclusão de OS verifica uma cobrança mas pode remover todas as cobranças associadas | ABERTO — registro/candidato histórico do próprio ACH-046 (não missão 040 DSH, ACH-038); código cumulativo guarda cobrança de `getByIdCobrancas`/`LIMIT 1` e exclui por `os_id`; runtime cumulativo pendente |
 | REC-03 | ACH-050 | P0 | Exclusão de OS pela API não protege lançamento baixado como o painel | ABERTO — prova focal histórica; guarda de fatura coexiste estaticamente com a de cobrança em 9d704ed, sem runtime cumulativo/integração |
 | REC-03 | ACH-054 | P0 | Cancelamento pode registrar saldo a receber sem criar obrigação em schema incompleto | QUALIFICADO — aceite focal limitado; rollback de escrita efetiva e cobertura de garantia pendentes |
 | REC-04 | ACH-015 | P0 | Reserva concorrente de e-mails e falha durante envio | ABERTO |

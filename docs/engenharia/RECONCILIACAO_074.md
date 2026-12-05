@@ -36,7 +36,7 @@ Base documental: `7fe6c145` (candidato local). Oficial `05418543` não atualizad
 | 30 | ACH-034 | P0 | QUALIFICADO | aceite focal/parcial | ver seção | não | conforme seção |
 | 31 | ACH-043 | P1 | QUALIFICADO | aceite focal/parcial | ver seção | não | conforme seção |
 | 32 | ACH-046 | P0 | QUALIFICADO | aceite focal/parcial | ver seção | não | conforme seção |
-| 33 | ACH-050 | P0 | ABERTO | sem tratamento | ver seção | não | conforme seção |
+| 33 | ACH-050 | P0 | ABERTO (qualificado) | evidência anterior; não aceito | controle HTTP 409 de fatura baixada, candidato a2ee901/run 49XzMbN1jyCY (FILA) | não | fluxos financeiros/falhas/concorrência; produção |
 | 34 | ACH-054 | P0 | QUALIFICADO | aceite focal/parcial | ver seção | não | conforme seção |
 | 35 | ACH-015 | P0 | ABERTO | sem tratamento | ver seção | não | conforme seção |
 | 36 | ACH-016 | P0 | QUALIFICADO | aceite focal/parcial | ver seção | não | conforme seção |

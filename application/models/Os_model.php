@@ -356,10 +356,14 @@ class Os_model extends CI_Model
         return false;
     }
 
-    public function edit($table, $data, $fieldID, $ID)
+    public function edit($table, $data, $fieldID, $ID, bool $strict = false)
     {
         $this->db->where($fieldID, $ID);
-        $this->db->update($table, $data);
+        $updated = $this->db->update($table, $data);
+
+        if ($strict && $updated === false) {
+            return false;
+        }
 
         if ($this->db->affected_rows() >= 0) {
             return true;

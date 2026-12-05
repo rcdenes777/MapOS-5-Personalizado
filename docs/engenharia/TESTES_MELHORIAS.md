@@ -121,3 +121,9 @@ Critério de saída proposto: cada requisito crítico possui ao menos oráculo p
 
 ### SEM-REV S05 — critério de execução futura
 55 ACH (38 P0/17 P1) + 12 famílias transversais = 67 famílias propostas; não são 67 testes executados. 29 observações QA distintas (QA-007/008 são propostas, não observações confirmadas). P0/P1 expressam prioridade de validação, não gravidade comprovada. Manter teste negativo com fixture positiva demonstrada, uma condição alterada, mensagem/estado/efeitos colaterais e controle de outra entidade. Teste de texto/estrutura não substitui comportamento. Não iniciar execução de risco em produção; T3/T4/T5 requerem isolamento e revisão independente dos oráculos. Gate futuro: recibo de baseline, casos, skip justificado, artefatos e cobertura dos riscos, sem transformar contagem em meta.
+
+### Nota 074 — ACH-026/032/020
+
+- ACH-026: foco 59/59; lab `zyPKAafySgto` RC0/mismatches=[]; suíte 2411 com 8 erros/4 falhas/1 skip preexistentes; JUnit final ND.
+- ACH-032: HTTP500 produção-like JSON; v4 opcional com suíte 2411 sem regressões novas; concorrência/posicionamento pós-cleanup ND.
+- ACH-020: PDF rapid/custom com checker posicional (10 campos, multiset, 12 negativos) PASS; parser de uma página; outros formatos ND.

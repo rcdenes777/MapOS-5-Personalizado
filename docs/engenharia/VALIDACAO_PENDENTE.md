@@ -288,4 +288,11 @@ O material de evidência apontado para a missão 066 é `dsh/MAPOS-DSH-066/RELAT
 
 ### Consolidação 071 — ACH-020
 
-**Aceito focal, ampliado à UI ordinária + XLSX:** o único run relatado comprovou duas inclusões sintéticas distintas (PKs 2/3, qty 1, R$100 cada), estoque 20→19→18 e controle/vizinho sem alteração; rapid 3/R$300, custom-target 2/R$200 e custom-control 1/R$100. XLSX manteve 10 colunas e multiplicidade. Fontes indicadas no correio `465e6aa`: relatório `dsh/MAPOS-DSH-071/RELATORIO.md`, `evidencia/sanitized-copy/MANIFEST.json`, oráculo XLSX/browser e JSON de origem sanitizado, além de `tecnico/ach020-071.mjs`. Bytes originais permaneceram fora do laboratório; consolidação de evidência relatada, sem rerun. Limites: OS sintética e um run; PDF, vendas, concorrência, integração e produção não provados. Nenhuma mudança de contagem/estado global decorre desta entrada.
+**Aceito focal, ampliado à UI ordinária + XLSX:** o único run relatado comprovou duas inclusões sintéticas distintas (PKs 2/3, qty 1, R$100 cada), estoque 20→19→18 e controle/vizinho sem alteração; rapid 3/R$300, custom-target 2/R$200 e custom-control 1/R$100. XLSX manteve 10 colunas e multiplicidade. Fontes indicadas no correio `139ac1afdce4ff73d62d63b71f031a76cfa254a1`: relatório `dsh/MAPOS-DSH-071/RELATORIO.md`, `evidencia/sanitized-copy/MANIFEST.json`, oráculo XLSX/browser e JSON de origem sanitizado, além de `tecnico/ach020-071.mjs`. Bytes originais permaneceram fora do laboratório; consolidação de evidência relatada, sem rerun. Limites: OS sintética e um run; PDF, vendas, concorrência, integração e produção não provados. Nenhuma mudança de contagem/estado global decorre desta entrada.
+
+### Consolidação 074 — reconciliação dos 55 (05/12/2026)
+
+- 55 IDs únicos (38 P0/17 P1). **Documental: 31/55** — 30 `QUALIFICADO` literal (29 anteriores + ACH-026) + 1 `ABERTO` com qualificação (ACH-050); **24 ABERTO puros**.
+- **Técnico conservador: 29/55 (52,7%) + parciais** (28 anteriores + ACH-026). ACH-032/ACH-020 já estavam no contador; não somar novamente.
+- Delta 074: ACH-026 passa de ABERTO puro para QUALIFICADO focal (documental +1, técnico +1); ACH-032/020 mantêm posição, com evidência HTTP500/PDF atualizada.
+- Integração apenas no candidato `dsh/mapos-063-ach046`; sem produção/deploy. Tabela auditável em [RECONCILIACAO_074.md](RECONCILIACAO_074.md).

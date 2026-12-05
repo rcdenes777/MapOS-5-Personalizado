@@ -37,7 +37,7 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-03 | ACH-010 | P0 | Pagamento externo e baixa contábil são registros separados | ABERTO |
 | REC-03 | ACH-027 | P0 | PIX de compra usa o total de uma OS com o ID da venda | QUALIFICADO — aceito focal; integração/HTTP autenticado e produção pendentes |
 | REC-03 | ACH-031 | P0 | PUT do cabeçalho da OS não aplica a mesma guarda de faturamento/edição | QUALIFICADO — aceito focal serial (013R); integração e validação além de SQLite/seams pendentes |
-| REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — aceito focal; integração/validação MySQL e HTTP pendentes |
+| REC-03 | ACH-032 | P0 | Edição de item pela API mantém valor líquido global calculado sobre itens antigos | QUALIFICADO — HTTP500/rollback aceitos focais; v4 opcional em 58abba0; concorrência/integração ampla e produção pendentes |
 | REC-03 | ACH-033 | P0 | Resposta de inclusão de serviço/anotação consulta o último ID global | QUALIFICADO — parcial; adendo 008 inspecionado, concorrência real e integração pendentes |
 | REC-03 | ACH-034 | P0 | Upload/exclusão de anexo API não passam pela guarda de estado técnico | QUALIFICADO — recorte HTTP real multipart TXT (066); imagem/miniatura, ramo 500 e concorrência/atomicidade FS+DB residuais; integração pendente |
 | REC-03 | ACH-043 | P1 | Atalho de entrega após cancelamento depende da apresentação piloto sem verificar disponibilidade | QUALIFICADO — aceito focal somente navegação; execução relatada, limites de HTTP/escrita/compatibilidade pendentes |
@@ -49,13 +49,13 @@ Estado inicial do inventário: **V-SRC / ABERTO / reprodução pendente**. As ex
 | REC-04 | ACH-018 | P1 | Configuração administrativa sem garantia explícita de atualização integral | QUALIFICADO — A aceito focal; B bloqueado, integral parcial |
 | REC-04 | ACH-049 | P1 | Upload múltiplo de anexos pode persistir parte do lote e responder erro global | ABERTO |
 | REC-05 | ACH-019 | P1 | Receitas do MEI com critérios de desconto divergentes | ABERTO |
-| REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | QUALIFICADO — aceito focal; fluxo normal/exportações e integração pendentes |
+| REC-05 | ACH-020 | P1 | UNION do SKU pode eliminar linhas comerciais distintas | QUALIFICADO — UI/XLSX 071 + PDF 074 (rapid 3/300, target 2/200, control 1/100); outros formatos/vendas/concorrência pendentes |
 | REC-05 | ACH-021 | P1 | Ordem de Tipo Desconto e Valor Com Desc. invertida na exportação financeira | QUALIFICADO — aceite focal XLSX em MySQL/HTTP; integração e cobertura residual pendentes |
 | REC-05 | ACH-022 | P1 | Preço total SKU não utiliza subtotal líquido da linha | QUALIFICADO — parcial; métrica bruta/rótulo e PDF focal provados; requisito líquido e compatibilidade externa pendentes |
 | REC-05 | ACH-023 | P0 | Política de visualização de valores diverge entre relatórios OS e SKU | ABERTO |
 | REC-05 | ACH-024 | P0 | Busca rápida e completa aplicam critérios diferentes aos preços | ABERTO |
 | REC-05 | ACH-025 | P1 | Dashboard API retorna contagens globais fora das guardas de módulos | QUALIFICADO — A+B aceitos tecnicamente no recorte; compatibilidade externa pendente, parcial no contador conservador |
-| REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | ABERTO |
+| REC-05 | ACH-026 | P1 | Agenda e listagem de OS calculam totais legados por expressões diferentes | QUALIFICADO — aceito focal 074; integrado no candidato dd0145; concorrência/desempenho e política histórica ampla pendentes |
 | REC-05 | ACH-042 | P0 | Ficha do cliente mostra dados de OS e vendas além das guardas das ações | ABERTO |
 | REC-05 | ACH-041 | P1 | Relatórios reutilizam tabelas temporárias sem atualizar a população na mesma conexão | QUALIFICADO — aceito focal (skuCustom, osRapid/osCustom); integração/exportações pendentes |
 | REC-06 | ACH-011 | P1 | Validação desigual de entrada parcelada e parcelas de valor zero | QUALIFICADO — A/B unitários + entrada/baixa sintética em MySQL; HTTP/browser parcial |

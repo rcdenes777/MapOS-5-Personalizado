@@ -186,7 +186,7 @@ Fixture: duas linhas da mesma OS com produto, quantidade 1, preço 100 e demais 
 
 ### Consolidação 071 — ACH-020
 
-**Estado: aceito focal, ampliado à jornada ordinária e XLSX no único run relatado; não é fechamento integral.** No candidato/ambiente sintético da missão 071, duas linhas comerciais iguais foram incluídas pelo fluxo ordinário da UI como PKs distintas 2/3, cada uma qty 1 e R$100; o estoque caiu de 20 para 19 e 18, sem alterar controle/linha vizinha. No mesmo run, rapid retornou 3 linhas/R$300, custom-target 2/R$200 e custom-control 1/R$100; o XLSX preservou 10 colunas e multiplicidade. A OS foi sintética; os bytes originais foram mantidos fora do laboratório e a cópia sanitizada está em `dsh/MAPOS-DSH-071/evidencia/sanitized-copy/` (manifesto, oráculo XLSX/browser e JSON de origem), com relatório `dsh/MAPOS-DSH-071/RELATORIO.md`, técnico `tecnico/ach020-071.mjs`, fontes indicadas no correio `465e6aa`. Esta redação consolida o resultado relatado; nenhum rerun foi feito.
+**Estado: aceito focal, ampliado à jornada ordinária e XLSX no único run relatado; não é fechamento integral.** No candidato/ambiente sintético da missão 071, duas linhas comerciais iguais foram incluídas pelo fluxo ordinário da UI como PKs distintas 2/3, cada uma qty 1 e R$100; o estoque caiu de 20 para 19 e 18, sem alterar controle/linha vizinha. No mesmo run, rapid retornou 3 linhas/R$300, custom-target 2/R$200 e custom-control 1/R$100; o XLSX preservou 10 colunas e multiplicidade. A OS foi sintética; os bytes originais foram mantidos fora do laboratório e a cópia sanitizada está em `dsh/MAPOS-DSH-071/evidencia/sanitized-copy/` (manifesto, oráculo XLSX/browser e JSON de origem), com relatório `dsh/MAPOS-DSH-071/RELATORIO.md`, técnico `tecnico/ach020-071.mjs`, fontes indicadas no correio `139ac1afdce4ff73d62d63b71f031a76cfa254a1`. Esta redação consolida o resultado relatado; nenhum rerun foi feito.
 
 **Limites/residual:** um run, sem generalização a outras OS/relatórios; PDF, vendas, concorrência, integração ao baseline e produção não provados. Nenhuma alteração de estoque além dos dois movimentos sintéticos observados é afirmada.
 
@@ -571,3 +571,18 @@ Oráculo H/M em laboratório isolado: operador sintético ativo com 2FA e versã
 ## Critérios de encerramento
 
 Cada achado recebe evidência de reprodução ou refutação, impacto real, decisão de produto e, quando autorizado, regressão focal. Não transformar achados em autorização de patch. Revisar outros pontos anotados nos contratos (chaves derivadas de devolução, regularização de orçamento, relações lógicas, consumidores de legado). Não repetir leitura ou testes sem objetivo. Nenhum agente Hermes foi acionado nesta etapa.
+
+## Consolidação 074 — ACH-032, ACH-026 e ACH-020 (05/12/2026)
+
+### ACH-032 — aceite focal HTTP500/rollback; v4 opcional
+- **Base a2ee901**: produção-like (`db_debug=false`) retorna **500 JSON `status=false`**; development (`db_debug=true`) retorna página HTML do CI. Causa = configuração de environment no harness, não defeito de produto. Evidência `0fa898a3be65…` (12/12 hashes, snapshots antes/depois, controle positivo 200/160, 23/23 checks prod).
+- **v4 `58abba04`** (endurecimento opcional) integrado no candidato; também retorna JSON500 em development, com strict update/dono único de transação. Relatórios `df7826b…`, `182068d…`. Não é requisito do contrato; sem produção.
+- Limites: concorrência/integração ampla e snapshot `pos_cleanup` separado não provados.
+
+### ACH-026 — aceite focal do arredondamento por linha
+- Produto `dd014512` (parent `58abba04`); lab `zyPKAafySgto` `model_rc=0`, `mismatches=[]`; fração 1,01×1,5 = **23,04** em list/detail/rapid/calendar; histórico 55/50/64 preservado; zero/missing/descontos conforme oráculo.
+- Oráculo corrigido: `adjacentBelow` float persistido 1,5 → **1,52**; 1,4999 → 1,51. Foco 59/59; suíte 2411 com 8 erros/4 falhas/1 skip preexistentes; JUnit final ND. Concorrência/desempenho e política histórica ampla pendentes.
+
+### ACH-020 — PDF aceito focal; UI/XLSX 071 já aceitos
+- PDF real: rapid 3/300, custom-target 2/200, custom-control 1/100; 10 campos, multiset integral, gross observado, 12/12 negativos; checker posicional `26263b3…` executado offline (RC0).
+- Execução original na base a2ee901; caminhos de exportação no candidato dd0145 sem diff. Parser estrito de uma página; outros formatos/vendas/concorrência ND.

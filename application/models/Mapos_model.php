@@ -310,18 +310,12 @@ class Mapos_model extends CI_Model
     {
         $this->selecionarOsDoPainel($verFinanceiro);
         if ($verFinanceiro) {
-            // O subtotal gravado incorpora o desconto individual do item.
             $valorProduto = 'produtos_os.preco * produtos_os.quantidade';
-            $valorServico = 'servicos_os.preco * servicos_os.quantidade';
-            if ($this->db->field_exists('desconto', 'produtos_os') && $this->db->field_exists('desconto', 'servicos_os')) {
+            $temDesconto = $this->db->field_exists('desconto', 'produtos_os') && $this->db->field_exists('desconto', 'servicos_os');
+            if ($temDesconto) {
                 $valorProduto = "CASE WHEN produtos_os.desconto > 0 THEN produtos_os.subTotal ELSE {$valorProduto} END";
-                $valorServico = "CASE WHEN servicos_os.desconto > 0 THEN servicos_os.subTotal ELSE {$valorServico} END";
             }
-            $this->db->select(
-                "COALESCE((SELECT SUM({$valorProduto}) FROM produtos_os WHERE produtos_os.os_id = os.idOs), 0) totalProdutos,
-                COALESCE((SELECT SUM({$valorServico}) FROM servicos_os WHERE servicos_os.os_id = os.idOs), 0) totalServicos",
-                false
-            );
+            $this->db->select("COALESCE((SELECT SUM({$valorProduto}) FROM produtos_os WHERE produtos_os.os_id = os.idOs), 0) totalProdutos", false);
         }
         $this->db->where('os.dataFinal >=', $start);
         $this->db->where('os.dataFinal <=', $end);
@@ -330,7 +324,16 @@ class Mapos_model extends CI_Model
             $this->db->where('os.status', $status);
         }
 
-        return $this->db->get()->result();
+        $linhas = $this->db->get()->result();
+        if ($verFinanceiro) {
+            require_once APPPATH . 'helpers/os_helper.php';
+            $totaisServicos = osTotaisDeServicosParaLeitura($this->db, array_column($linhas, 'idOs'), false, $temDesconto);
+            foreach ($linhas as $linha) {
+                $linha->totalServicos = $totaisServicos[(int) $linha->idOs] ?? 0.0;
+            }
+        }
+
+        return $linhas;
     }
 
     public function getProdutosMinimo(bool $verFinanceiro = false, bool $verCusto = false)

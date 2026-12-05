@@ -279,6 +279,35 @@ final class OsListagemTest extends MaposTestCase
         $this->assertEqualsWithDelta(260.0, $porId[1]->total, 0.001, 'As outras OS não mudam.');
     }
 
+    public function testServicosFracionariosArredondamPorLinhaAntesDaSoma(): void
+    {
+        $model = $this->model();
+        $this->db->query("INSERT INTO os (dataInicial, dataFinal, descricaoProduto, status, faturado, valor_desconto, clientes_id, usuarios_id) VALUES ('2026-11-01', '2026-11-01', 'ACH026 rounding', 'Aberto', 0, 0, 1, 1)");
+        $osId = (int) $this->db->insert_id();
+        $quantidades = [1.4999, 1.5, 1.5001, 1.5];
+        foreach ($quantidades as $quantidade) {
+            $this->db->insert('servicos_os', [
+                'os_id' => $osId,
+                'servicos_id' => 1,
+                'quantidade' => $quantidade,
+                'preco' => 1.01,
+                'desconto' => 0,
+            ]);
+        }
+        $this->db->insert('produtos_os', ['os_id' => $osId, 'produtos_id' => 1, 'quantidade' => 2, 'preco' => 10, 'subTotal' => 20]);
+
+        // A referência usa os operandos devolvidos pelo próprio SQLite e o round() do PHP, não a expressão SQL de produção.
+        $linhasServico = $this->db->where('os_id', $osId)->order_by('idServicos_os')->get('servicos_os')->result();
+        $arredondados = array_map(static fn ($linha): float => round((float) $linha->preco * (float) $linha->quantidade, 2), $linhasServico);
+        $this->assertSame([1.51, 1.52, 1.52, 1.52], $arredondados);
+
+        $linha = array_column($model->listar([], 10, 0), null, 'idOs')[$osId];
+        $this->assertEqualsWithDelta(6.07, (float) $linha->totalServicos, 0.000001);
+        $this->assertEqualsWithDelta(20.0, (float) $linha->totalProdutos, 0.000001);
+        $this->assertEqualsWithDelta(26.07, (float) $linha->total, 0.000001);
+        $this->assertNotEqualsWithDelta(26.06, (float) $linha->total, 0.000001, 'Arredondar só depois de somar as linhas deve falhar este oráculo.');
+    }
+
     public function testPesquisaPorClienteDocumentoEquipamentoENumero(): void
     {
         $model = $this->model();

@@ -97,6 +97,57 @@ final class PainelTest extends MaposTestCase
         $this->assertSame('e', $evento['extendedProps']['urlEditar']);
     }
 
+    public function testCalendarioArredondaCadaMultiplicacaoDeServicoEPreservaOsFiltros(): void
+    {
+        $this->db->query('CREATE TABLE clientes (idClientes INTEGER PRIMARY KEY AUTOINCREMENT, nomeCliente TEXT)');
+        $this->db->query('CREATE TABLE os (idOs INTEGER PRIMARY KEY AUTOINCREMENT, dataInicial TEXT, dataFinal TEXT, garantia TEXT, descricaoProduto TEXT, defeito TEXT, status TEXT, observacoes TEXT, laudoTecnico TEXT, clientes_id INTEGER, usuarios_id INTEGER, garantias_id INTEGER, valorTotal REAL, desconto REAL, valor_desconto REAL, tipo_desconto TEXT, lancamento INTEGER, faturado INTEGER)');
+        $this->db->query('CREATE TABLE servicos (idServicos INTEGER PRIMARY KEY AUTOINCREMENT, preco REAL)');
+        $this->db->query('CREATE TABLE servicos_os (idServicos_os INTEGER PRIMARY KEY AUTOINCREMENT, os_id INTEGER, servicos_id INTEGER, quantidade REAL, preco REAL, subTotal REAL, desconto REAL DEFAULT 0)');
+        $this->db->query('CREATE TABLE produtos_os (idProdutos_os INTEGER PRIMARY KEY AUTOINCREMENT, os_id INTEGER, produtos_id INTEGER, quantidade INTEGER, preco REAL, subTotal REAL, desconto REAL DEFAULT 0)');
+        $this->db->insert('clientes', ['nomeCliente' => 'ACH026']);
+        $this->db->insert('servicos', ['preco' => 80]);
+
+        $criarOs = function (string $data, string $status): int {
+            $this->db->insert('os', ['dataInicial' => $data, 'dataFinal' => $data, 'garantia' => '', 'descricaoProduto' => 'ACH026 rounding', 'defeito' => '', 'status' => $status, 'observacoes' => '', 'laudoTecnico' => '', 'clientes_id' => 1, 'usuarios_id' => 1, 'garantias_id' => 0, 'valorTotal' => 0, 'desconto' => 0, 'valor_desconto' => 0, 'tipo_desconto' => 'real', 'lancamento' => 0, 'faturado' => 0]);
+
+            return (int) $this->db->insert_id();
+        };
+        $arredondamento = $criarOs('2099-04-01', 'Aberto');
+        $limites = $criarOs('2099-04-01', 'Aberto');
+        $vizinha = $criarOs('2099-05-01', 'Aberto');
+        $outroStatus = $criarOs('2099-04-01', 'Cancelado');
+        foreach ([1.5, 1.5] as $quantidade) {
+            $this->db->insert('servicos_os', ['os_id' => $arredondamento, 'servicos_id' => 1, 'quantidade' => $quantidade, 'preco' => 1.01, 'desconto' => 0]);
+        }
+        foreach ([1.4999, 1.5, 1.5001, 1.5] as $quantidade) {
+            $this->db->insert('servicos_os', ['os_id' => $limites, 'servicos_id' => 1, 'quantidade' => $quantidade, 'preco' => 1.01, 'desconto' => 0]);
+        }
+        $this->db->insert('produtos_os', ['os_id' => $arredondamento, 'produtos_id' => 1, 'quantidade' => 2, 'preco' => 10, 'subTotal' => 20, 'desconto' => 0]);
+
+        $model = $this->mapos();
+        $eventos = array_column($model->calendario('2099-04-01', '2099-04-01', 'Aberto', true), null, 'idOs');
+        $idsEventos = array_map('intval', array_keys($eventos));
+        sort($idsEventos, SORT_NUMERIC);
+        $this->assertSame([$arredondamento, $limites], $idsEventos, 'Linhas repetidas de serviços/produtos não podem duplicar a OS; data e status continuam filtrando.');
+        $this->assertEqualsWithDelta(3.04, (float) $eventos[$arredondamento]->totalServicos, 0.000001);
+        $this->assertEqualsWithDelta(20.0, (float) $eventos[$arredondamento]->totalProdutos, 0.000001);
+        $this->assertSame('R$ 23,04', painelEventoDaOs($eventos[$arredondamento], '', null, true)['extendedProps']['total']);
+        $this->assertEqualsWithDelta(6.07, (float) $eventos[$limites]->totalServicos, 0.000001);
+
+        $semFinanceiro = array_column($model->calendario('2099-04-01', '2099-04-01', 'Aberto', false), null, 'idOs');
+        $idsSemFinanceiro = array_map('intval', array_keys($semFinanceiro));
+        sort($idsSemFinanceiro, SORT_NUMERIC);
+        $this->assertSame([$arredondamento, $limites], $idsSemFinanceiro);
+        foreach ($semFinanceiro as $evento) {
+            foreach (['valorTotal', 'desconto', 'valor_desconto', 'tipo_desconto', 'lancamento', 'faturado', 'totalProdutos', 'totalServicos'] as $campo) {
+                $this->assertObjectNotHasProperty($campo, $evento);
+            }
+            $this->assertArrayNotHasKey('total', painelEventoDaOs($evento, '', null)['extendedProps']);
+        }
+        $this->assertSame([$outroStatus], array_map(static fn ($os): int => (int) $os->idOs, $model->calendario('2099-04-01', '2099-04-01', 'Cancelado', true)));
+        $this->assertSame([$vizinha], array_map(static fn ($os): int => (int) $os->idOs, $model->calendario('2099-05-01', '2099-05-01', 'Aberto', true)));
+    }
+
     public function testDataPorExtenso(): void
     {
         $this->assertSame('sexta-feira, 9 de outubro de 2026', painelDataPorExtenso('2026-10-09'));

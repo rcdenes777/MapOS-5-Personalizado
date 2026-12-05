@@ -107,7 +107,7 @@ class Os_model extends CI_Model
      *
      * Cada linha traz os dados da OS, o cliente, o responsável e o total
      * (produtos + serviços, ou o valor com desconto quando houver), calculado
-     * no SQL para não consultar a OS de novo por linha.
+     * sem consultar cada OS individualmente.
      *
      * @param  array<string, string>  $filtros          pesquisa, status, de, ate (já validados)
      * @param  list<string>|null      $statusVisiveis   Restringe os status quando não há pesquisa nem status
@@ -117,18 +117,11 @@ class Os_model extends CI_Model
         // Mesma regra de valorTotalOS(): serviço sem preço usa o do cadastro, e
         // sem quantidade conta 1.
         $totalProdutos = '(SELECT COALESCE(SUM(produtos_os.subTotal), 0) FROM produtos_os WHERE produtos_os.os_id = os.idOs)';
-        $valorServico = 'COALESCE(NULLIF(servicos_os.preco, 0), servicos.preco, 0) * COALESCE(NULLIF(servicos_os.quantidade, 0), 1)';
-        if ($this->descontoPorItemDisponivel()) {
-            // Serviço com desconto individual (#2880) vale o subTotal gravado.
-            $valorServico = "CASE WHEN servicos_os.desconto > 0 THEN servicos_os.subTotal ELSE {$valorServico} END";
-        }
-        $totalServicos = "(SELECT COALESCE(SUM({$valorServico}), 0)"
-            . ' FROM servicos_os LEFT JOIN servicos ON servicos.idServicos = servicos_os.servicos_id WHERE servicos_os.os_id = os.idOs)';
+        $temDesconto = $this->descontoPorItemDisponivel();
 
         $this->db->select('os.idOs, os.dataInicial, os.dataFinal, os.descricaoProduto, os.status, os.faturado, os.desconto, os.valor_desconto, os.clientes_id, os.usuarios_id');
         $this->db->select('clientes.nomeCliente, usuarios.nome AS responsavel');
         $this->db->select($totalProdutos . ' AS totalProdutos', false);
-        $this->db->select($totalServicos . ' AS totalServicos', false);
 
         if (trifaseEntregaConsultaDisponivel($this->db)) {
             $this->db->select('(SELECT e.entregue_em FROM trifase_entregas_estado s JOIN trifase_entregas_eventos e ON e.id = s.evento_id AND e.os_id = s.os_id WHERE s.os_id = os.idOs) AS entregue_em', false);
@@ -146,7 +139,9 @@ class Os_model extends CI_Model
             ->get()
             ->result();
 
+        $totaisServicos = osTotaisDeServicosParaLeitura($this->db, array_column($linhas, 'idOs'), true, $temDesconto);
         foreach ($linhas as $linha) {
+            $linha->totalServicos = $totaisServicos[(int) $linha->idOs] ?? 0.0;
             $bruto = (float) $linha->totalProdutos + (float) $linha->totalServicos;
             $linha->total = (float) $linha->valor_desconto > 0 ? (float) $linha->valor_desconto : $bruto;
         }

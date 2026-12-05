@@ -489,6 +489,44 @@ if (! function_exists('osValorBrutoDoItem')) {
     }
 }
 
+if (! function_exists('osTotaisDeServicosParaLeitura')) {
+    /**
+     * Arredonda por serviço com o mesmo PHP do detalhe, sem ROUND dependente do banco.
+     * A lista usa o cadastro como fallback; o calendário lê apenas a linha gravada.
+     *
+     * @param  list<int|string>  $ids
+     * @return array<int, float>
+     */
+    function osTotaisDeServicosParaLeitura($db, array $ids, bool $usarCadastro, bool $temDesconto): array
+    {
+        $totais = [];
+        foreach (array_chunk($ids, 500) as $lote) {
+            $db->select('servicos_os.os_id, servicos_os.preco, servicos_os.quantidade')->from('servicos_os');
+            if ($usarCadastro) {
+                $db->select('servicos.preco AS precoVenda')->join('servicos', 'servicos.idServicos = servicos_os.servicos_id', 'left');
+            }
+            if ($temDesconto) {
+                $db->select('servicos_os.desconto, servicos_os.subTotal');
+            }
+            $consulta = $db->where_in('servicos_os.os_id', $lote)->get();
+            while ($item = $consulta->unbuffered_row()) {
+                if ((float) ($item->desconto ?? 0) > 0) {
+                    $valor = (float) ($item->subTotal ?? 0);
+                } elseif ($usarCadastro) {
+                    $valor = osValorBrutoDoItem($item);
+                } else {
+                    $valor = round((float) $item->preco * (float) $item->quantidade, 2);
+                }
+                $id = (int) $item->os_id;
+                $totais[$id] = ($totais[$id] ?? 0.0) + $valor;
+            }
+            $consulta->free_result();
+        }
+
+        return $totais;
+    }
+}
+
 if (! function_exists('osValorDoItem')) {
     /**
      * Valor do item já com o desconto individual (#2880): o subTotal gravado

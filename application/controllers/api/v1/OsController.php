@@ -570,11 +570,28 @@ class OsController extends REST_Controller
             }
         }
 
-        if (isset($os->idCobranca) && $os->status != 'canceled') {
-            $this->response([
-                'status' => false,
-                'message' => 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!',
-            ], REST_Controller::HTTP_BAD_REQUEST);
+        $debugCobrancas = $this->db->db_debug;
+        $this->db->db_debug = false;
+        try {
+            $consultaCobrancas = $this->db->select('status')->where('os_id', (int) $id)->get('cobrancas');
+            $cobrancas = $consultaCobrancas === false ? false : $consultaCobrancas->result();
+        } catch (Throwable $e) {
+            $cobrancas = false;
+        } finally {
+            $this->db->db_debug = $debugCobrancas;
+        }
+        if ($cobrancas === false) {
+            $this->response(['status' => false, 'message' => 'Não foi possível consultar as cobranças. Nada foi excluído.'], REST_Controller::HTTP_INTERNAL_SERVER_ERROR);
+            return;
+        }
+        foreach ($cobrancas as $cobranca) {
+            if ($cobranca->status !== 'canceled') {
+                $this->response([
+                    'status' => false,
+                    'message' => 'Existe uma cobrança associada a esta OS, deve cancelar e/ou excluir a cobrança primeiro!',
+                ], REST_Controller::HTTP_BAD_REQUEST);
+                return;
+            }
         }
 
         $osStockRefund = $this->os_model->getById($id);

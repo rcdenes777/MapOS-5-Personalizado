@@ -597,7 +597,7 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 
 | Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
 |---|---|---|---|---|
-| 075 | ACH-051 | **PARCIAL, sem integração**; patch local não commitado no worktree `code-075-ach051`; focal 9/9 em SQLite; MySQL/storage/runner/concorrência pendentes | `886c7fe` (consolidação PARTIAL) | — (nunca publicado) |
+| 075 | ACH-051 | **PARCIAL, sem integração**; patch local não commitado no worktree `code-075-ach051`; S01/S03/S04: 3 testes/18 asserções RC0; S02: MySQL/FS com runner real 8/8 focal, sem GREEN formal; S05: REDs materiais, exclusividade, persistência independente e retry seguro não resolvidos; candidato não seguro fora do laboratório | `886c7fe` (consolidação PARTIAL) | — (nunca publicado) |
 | 076 | ACH-040 | aceite focal v4; branch isolada, não integrada | `447f412` / publicação `3520fca` | `d53943b31b8c0cb07935f9d9d856c5edd1c31922` |
 | 077 | ACH-003 | **adiada**; sem registro próprio no correio (ND) | — | — |
 | 078 | ACH-052 | aceite focal; branch isolada, não integrada | `6b57e3c` / publicação `1c23bf5` | `807a69e47acb0db66b4c20fbc9ce1c484d043722` |

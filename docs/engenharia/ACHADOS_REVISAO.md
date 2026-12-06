@@ -1,6 +1,6 @@
 # Registro de achados técnicos — auditoria da documentação
 
-Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b; schema [DOC-DB-01](banco/README.md). Inventário original: diagnóstico estático; atualizações posteriores focais de ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, as consolidações 060 de ACH-001, ACH-022, ACH-032, ACH-033, ACH-034 e ACH-035 e as consolidações 061 de ACH-020, ACH-041, ACH-027, ACH-031, ACH-048, ACH-016, ACH-011 e ACH-045 e as consolidações 062 de ACH-021, ACH-036, ACH-037, ACH-038, ACH-046 e ACH-050 e as consolidações 063 de ACH-011, ACH-038 e ACH-046 e as consolidações 064 de ACH-046/ACH-050 e 066 de ACH-034 descritas nas respectivas seções, sem merge no baseline nem alteração de produção. Classificação provisória por impacto provável, não CVSS. Reproduzir apenas em laboratório sintético autorizado; separar comportamento comprovado de requisito a confirmar. IDs estáveis para revisão posterior pelo Supervisor.
+Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b; schema [DOC-DB-01](banco/README.md). Inventário original: diagnóstico estático; atualizações posteriores focais de ACH-021, ACH-036, ACH-037, ACH-038, ACH-050, ACH-046, as consolidações 060 de ACH-001, ACH-022, ACH-032, ACH-033, ACH-034 e ACH-035 e as consolidações 061 de ACH-020, ACH-041, ACH-027, ACH-031, ACH-048, ACH-016, ACH-011 e ACH-045 e as consolidações 062 de ACH-021, ACH-036, ACH-037, ACH-038, ACH-046 e ACH-050 e as consolidações 063 de ACH-011, ACH-038 e ACH-046 e as consolidações 064 de ACH-046/ACH-050 e 066 de ACH-034 descritas nas respectivas seções e a reconciliação 081 de estado e fila de integração, sem merge no baseline nem alteração de produção. Classificação provisória por impacto provável, não CVSS. Reproduzir apenas em laboratório sintético autorizado; separar comportamento comprovado de requisito a confirmar. IDs estáveis para revisão posterior pelo Supervisor.
 
 ## ACH-001 — Quantidade fracionária de serviço truncada no custo interno
 
@@ -586,3 +586,48 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 ### ACH-020 — PDF aceito focal; UI/XLSX 071 já aceitos
 - PDF real: rapid 3/300, custom-target 2/200, custom-control 1/100; 10 campos, multiset integral, gross observado, 12/12 negativos; checker posicional `26263b3…` executado offline (RC0).
 - Execução original na base a2ee901; caminhos de exportação no candidato dd0145 sem diff. Parser estrito de uma página; outros formatos/vendas/concorrência ND.
+
+## Consolidação 081 — reconciliação documental de estado e fila de integração (06/12/2026)
+
+**Escopo:** reconciliação de estado documental, sem teste, patch de produto, integração, merge, deploy ou publicação. Fontes lidas no correio `correio_humano` e nos refs do produto; o inventário local está em `dsh/MAPOS-DSH-080/INVENTARIO-RETOMADA.md` no commit `95c57702aee57f9f0a210db53d22c2105b65e791`. Base documental: `63d6e32695c69e7146d8619a8df37579ca492517`; candidato compartilhado do produto: `dd014512eca1179ddcba7299db0a38f6edf34e75`.
+
+**Preservação de contagem:** o registro mantém os 55 IDs (ACH-001–ACH-055) e o contador conservador citado em consolidações anteriores (técnico 28/55). Esta consolidação **não recalcula** a contagem, não soma aceite focal como fechamento integral e não renomeia achados.
+
+### Estado das missões citadas
+
+| Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
+|---|---|---|---|---|
+| 075 | ACH-051 | **PARCIAL, sem integração**; patch local não commitado no worktree `code-075-ach051`; focal 9/9 em SQLite; MySQL/storage/runner/concorrência pendentes | `886c7fe` (consolidação PARTIAL) | — (nunca publicado) |
+| 076 | ACH-040 | aceite focal v4; branch isolada, não integrada | `447f412` / publicação `3520fca` | `d53943b31b8c0cb07935f9d9d856c5edd1c31922` |
+| 077 | ACH-003 | **adiada**; sem registro próprio no correio (ND) | — | — |
+| 078 | ACH-052 | aceite focal; branch isolada, não integrada | `6b57e3c` / publicação `1c23bf5` | `807a69e47acb0db66b4c20fbc9ce1c484d043722` |
+| 079 | ACH-016 | aceite focal **sem patch**; complemento UID/quarentena pendente | `a98023c` / ACK `1ff22b9` | — |
+| 080 | ACH-002 | aceite focal; branch isolada, não integrada; HTTP/CSRF, concorrência/TOCTOU e MariaDB (conforme banco alvo) pendentes; complemento de expiração relatado **fora** do pacote publicado | `e33766c`, revisão `d1f1291`, errata `875a3ab` | `fc2862b766dfcafae9a4ceb4aa264561ade4d40e` |
+
+Correção administrativa: a missão **075 é ACH-051**; a referência a "075 ACH-026" herdada do assunto do commit-base `dd014512` não identifica o trabalho da missão.
+
+### Fila de integração
+
+Três candidatos isolados, cada um **um commit** à frente de `dd014512`, sem integração ao candidato compartilhado: 076 `d53943b3`, 078 `807a69e4`, 080 `fc2862b7`. Nenhum merge, rebase ou integração foi executado ou autorizado nesta consolidação. Ressalva já registrada em ACH-046/ACH-050: os dois achados alteram o mesmo trecho de `index_delete`; futura integração deve preservar ambas as guardas antes de qualquer mutação. A integração em si depende de mandato próprio.
+
+### Achado temporal (sem número oficial)
+
+- Na base `dd014512`, o produto compara **datas civis** (`substr(..., 0, 10)`) e aceita a regularização do mesmo dia; a incompatibilidade está na **asserção do teste** de integração, que compara `H:i:s` real com `Y-m-d 00:00:00`.
+- Na branch `feat/orcamento-canais-entrega` (`ce0c87ef`) há comparação estática de **risco distinto** — ali o produto rejeitaria a regularização do próprio dia — ainda **não comprovada em execução**.
+- Não atribuir número oficial, não corrigir e não condicionar o fechamento da 080 a este achado.
+
+### Prioridade seguinte
+
+ACH-044 permanece registrada como próxima prioridade; **não** foi executada nem autoatribuída nesta consolidação.
+
+### Docs locais 060–067 não publicados
+
+Branches de documentação locais sem ref remota. Comparação por equivalência de patch com a árvore publicada `63d6e326`:
+
+- **Sem equivalente na árvore publicada (6 commits):** `b1267ee2` (060 L05), `37efdbff` (061 L07), `edf0d888` e `4a557bbc` (061 L08), `62e47aae` (062-B), `786b06c6` (064).
+- **Equivalentes já incorporados:** commits de 060 L04, 061 L06, 062 A, 063 doc e 065 doc (nenhum conteúdo perdido neles).
+- Não promover commits antigos por inferência; eventual incorporação exige revisão e autorização próprias.
+
+### Limites
+
+Consolidação documental a partir de refs e relatórios pinados; não houve reexecução de testes nem verificação de bytes de produto nesta etapa. Snapshot e evidência continuam sendo os publicados pelas missões citadas. Nada foi integrado, implantado ou publicado em produto/docs por esta consolidação.

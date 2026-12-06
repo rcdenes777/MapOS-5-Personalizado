@@ -663,14 +663,14 @@ Base documental real desta atualização: `29dde5071b9232f1c4bb0c43d74ea546d3572
 
 | Missão | Recorte/estado reconciliado | Fonte primária | Limite de evidência |
 |---|---|---|---|
-| 084 | PASS focal do recorte unitário complementar; regressão funcional inicial ND; não integral | `dsh/MAPOS-DSH-084/RECIBO-REGRESSAO.md`; `dsh/MAPOS-DSH-084/RECIBO-COMPLEMENTO.md` | 48 testes/230 asserts relatados; HTTP/DB/browser e matrizes excluídas não cobertos |
+| 084 | ACEITE FOCAL da regressão ordinária: 48 testes/230 asserções, PHPStan focal RC0 e lint 5/5 (resultados relatados); aceite integral não | `dsh/MAPOS-DSH-084/RECIBO-REGRESSAO.md`; `dsh/MAPOS-DSH-084/RECIBO-COMPLEMENTO.md` | 48 testes/230 asserts relatados; HTTP/DB/browser e matrizes excluídas não cobertos |
 | 085 | PASS focal financeiro (19 checks) após recorte aditivo; tentativa anterior não executou | `dsh/MAPOS-DSH-085/RECIBO-FLUXO-FINANCEIRO.md`; `dsh/MAPOS-DSH-085/RECIBO-COMPLEMENTO.md` | Models/MySQL sintético; RC do log final não preservado conforme revisão; sem HTTP/histórico integral |
 | 086 | PASS focal da composição (5 checks) | `dsh/MAPOS-DSH-086/RECIBO-COMPOSICAO-COMERCIAL.md` | Um caso em models/MySQL sintético; resultado reportado e revisão limitada |
 | 087 | PASS focal de movimentos de estoque em modelos reais | `dsh/MAPOS-DSH-087/RECIBO-ESTOQUE-ORDINARIO.md` | Item fixture preexistente; devolução integral; sem controller/HTTP ou criação/exclusão de item |
 | 088 | PASS focal de conclusão, garantia e entrega em modelos | `dsh/MAPOS-DSH-088/RECIBO-CONCLUSAO-ENTREGA.md` | Operações independentes; sem HTTP/browser ou aceite integral |
 | 089 | Jornada de entrada parcial; encoding inicialmente observado, sem causalidade de produto provada | `dsh/MAPOS-DSH-089/RECIBO-JORNADA-ENTRADA.md` | Flags individuais e entidade de equipamento então ND; inspeção visual independente não feita |
 | 090 | Entidade equipamento provada no cenário; causa do U+FFFD atribuída ao cliente do runner | `dsh/MAPOS-DSH-090/RECIBO-EQUIPAMENTO-ENCODING.md` | Charset da conexão da aplicação e replay causal da 089 permanecem ND; nenhum patch de produto demonstrado |
-| 091 | Jornada financeira positiva reportada com ressalva | `dsh/MAPOS-DSH-091/RECIBO-JORNADA-FINANCEIRA.md` | Agregação normal “sem duplicação” ND; sem auth/CSRF/replay/concorrência/gateway |
+| 091 | Jornada financeira positiva reportada com ressalva; agregação resolvida no cenário 092 | `dsh/MAPOS-DSH-091/RECIBO-JORNADA-FINANCEIRA.md`; `dsh/MAPOS-DSH-092/RECIBO-JORNADA-FECHAMENTO.md` | Outros limites permanecem: sem auth/CSRF/replay/concorrência/gateway na 091; sem segurança/gateway/guardas negativas na 092 |
 | 092 | PASS focal de jornada UI e conciliação nativa | `dsh/MAPOS-DSH-092/RECIBO-JORNADA-FECHAMENTO.md` | Uma jornada sintética; sem segurança, gateway, guardas negativas ou homologação integral |
 | 093 | PASS condicionado para ZIP SQL e restauração no modo de sessão não estrito | `dsh/MAPOS-DSH-093/RECIBO-BACKUP-RESTAURACAO.md` | 11 tabelas comparadas; 5 transitórias vazias; app restaurada não aberta e arquivo físico ND |
 | 094 | Jornada histórica interrompida; preservada; jornada positiva ordinária coberta pela 098 | `dsh/MAPOS-DSH-094/RECIBO-ORCAMENTO-ORDINARIO.md`; `dsh/MAPOS-DSH-098/RECIBO-JORNADA-CANONICA.md` | Runtime de orçamento da 094 ND; prova da 098 não apaga o histórico interrompido |

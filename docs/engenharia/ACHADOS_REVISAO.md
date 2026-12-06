@@ -601,25 +601,6 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 
 | Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
 |---|---|---|---|---|
-| 084 | regressão ordinária | PASS focal complementar; funcional inicial ND, aceite integral não | `dsh/MAPOS-DSH-084/RECIBO-REGRESSAO.md`; `RECIBO-COMPLEMENTO.md` | — |
-| 085 | fluxo financeiro | PASS focal 19/19 checks relatados; tentativa anterior não executou; sem HTTP | `dsh/MAPOS-DSH-085/RECIBO-FLUXO-FINANCEIRO.md`; `RECIBO-COMPLEMENTO.md` | — |
-| 086 | composição comercial | PASS focal 5/5 checks relatados; models/MySQL sintético | `dsh/MAPOS-DSH-086/RECIBO-COMPOSICAO-COMERCIAL.md` | — |
-| 087 | estoque ordinário | PASS focal modelo; fixture preexistente, sem criação de item ou HTTP | `dsh/MAPOS-DSH-087/RECIBO-ESTOQUE-ORDINARIO.md` | — |
-| 088 | conclusão/garantia/entrega | PASS focal modelos; operações independentes; sem HTTP/browser | `dsh/MAPOS-DSH-088/RECIBO-CONCLUSAO-ENTREGA.md` | — |
-| 089 | jornada de entrada | evidência parcial relatada; entidade/flags/encoding então ND | `dsh/MAPOS-DSH-089/RECIBO-JORNADA-ENTRADA.md` | — |
-| 090 | equipamento/encoding | entidade provada no cenário e causa de encoding do runner identificada; charset da conexão da app ND | `dsh/MAPOS-DSH-090/RECIBO-EQUIPAMENTO-ENCODING.md` | — |
-| 091 | jornada financeira | PASS com ressalva; sub-claim “sem duplicação” ND | `dsh/MAPOS-DSH-091/RECIBO-JORNADA-FINANCEIRA.md` | — |
-| 092 | fechamento/garantia/entrega | PASS focal UI + conciliação nativa; sem homologação integral | `dsh/MAPOS-DSH-092/RECIBO-JORNADA-FECHAMENTO.md` | — |
-| 093 | backup ZIP SQL | PASS condicionado à sessão não estrita; 11 tabelas comparadas, 5 transitórias vazias; app restaurada não aberta e arquivo físico ND | `dsh/MAPOS-DSH-093/RECIBO-BACKUP-RESTAURACAO.md` | — |
-| 094 | orçamento ordinário | histórico interrompido; jornada positiva coberta pela 098 sem apagar histórico | `dsh/MAPOS-DSH-094/RECIBO-ORCAMENTO-ORDINARIO.md` | — |
-| 095 | harness | ferramenta qualificada infra pré-import; adoção não derivada do candidato publicado | `dsh/MAPOS-DSH-095/RECIBO-HARNESS-CANONICO.md` | — |
-| 096 | import+migrations | PASS-through migration pré-adoção; seed/jornada ND | `dsh/MAPOS-DSH-096/RECIBO-QUALIFICACAO-MIGRATION.md` | — |
-| 097 | seed | PASS focal seed-only; comportamento das permissões e jornada ND | `dsh/MAPOS-DSH-097/RECIBO-SEED-CANONICO.md` | — |
-| 098 | jornada/freeze | PASS jornada e aceite focal; v1.0.3 adotada LOCAL; publicação não autorizada, gate Git ND | `dsh/MAPOS-DSH-098/RECIBO-JORNADA-CANONICA.md`; `dsh/MAPOS-DSH-098/RECIBO-FREEZE.md` | — |
-| 099 | preparação do Supervisor | não executada; ND | recibo inexistente | — |
-
-| Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
-|---|---|---|---|---|
 | 075 | ACH-051 | **PARCIAL, sem integração**; patch local não commitado no worktree `code-075-ach051`; S01/S03/S04: 3 testes/18 asserções RC0; S02: MySQL/FS com runner real 8/8 focal, sem GREEN formal; S05: REDs materiais, exclusividade, persistência independente e retry seguro não resolvidos; candidato não seguro fora do laboratório | `886c7fe` (consolidação PARTIAL) | — (nunca publicado) |
 | 076 | ACH-040 | aceite focal v4; branch isolada, não integrada | `447f412` / publicação `3520fca` | `d53943b31b8c0cb07935f9d9d856c5edd1c31922` |
 | 077 | ACH-003 | **adiada**; sem registro próprio no correio (ND) | — | — |

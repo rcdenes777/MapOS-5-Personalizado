@@ -384,6 +384,10 @@ Oráculo: gerar backup HTTP sintético, inspecionar DDL/dados do ZIP, importar e
 
 **Atualização focal ACH-039 (origem 038; aceito focal, compatibilidade legada parcial; execução relatada):** candidato `bf6ad94e94459f864f78604b454e2e60236e9ce1`, parent `ddd29535a4f087678931015e6cf77826591ef67c`; entrega `2272fda7631c6cafdc6ea705fc5ec9d7a9211311`, árvore `dsh/MAPOS-DSH-038`. Backup único SQL: cinco tabelas transitórias em DDL-only, sem INSERT/sentinelas; restauração em schema novo e existente, persistentes/migrations preservadas, 71 grupos FK sem órfãos e tabela de terceiro preservada. HTTP JWT não presumido: login web e guardas `cBackup`/`vCustoInterno`; ZIP, auditoria única e erro explícito relatados. Fixture `admin_created_at` corrigida sem relaxar modo estrito. Limites: ações FK ON UPDATE/DELETE não provadas; datas zero reais, schema legado incompleto, snapshot concorrente ACH-040 e tokens em email_queue ACH-013 sem cobertura. Focal 10/59, suíte 2387/12743, 3 skips/1 depreciação e PHPStan 0 relatados; não reexecutados nesta consolidação. Sem integração/homologação/produção.
 
+### Consolidação 100 — restauração ZIP sintética (missão 093)
+
+**Estado: PASS condicionado, evidência da missão registrada e revisão limitada; não é aceite integral de recuperação.** O recibo `dsh/MAPOS-DSH-093/RECIBO-BACKUP-RESTAURACAO.md` relata download UI de ZIP SQL íntegro e import em destino MySQL independente apenas com modo de sessão não estrito (configuração do produto); a tentativa em modo estrito falhou por data `0000-00-00`. Foram comparadas 11 tabelas persistentes, hashes/PKs e vínculos sintéticos; as cinco tabelas transitórias tinham DDL e contagem zero. A sessão restaurada não foi aberta. **Arquivo físico de anexo não foi recuperado nem ensaiado (ND)**; o backup testado é SQL, não cobertura de storage. A confirmação independente descrita no recibo não reexecutou a restauração; resultados são reportados/revistos, não verificados novamente nesta consolidação. Sem integração/produção. ACH-040 (consistência sob gravação concorrente) não é fechada por este run.
+
 ## ACH-040 — Backup SQL não demonstra snapshot consistente entre tabelas durante gravações
 
 **Prioridade alta de integridade de recuperação — ausência de snapshot explícito na cadeia examinada; reprodução concorrente pendente.** [Mapos::backup L458–477](../../application/controllers/Mapos.php#L458-L477) chama dbutil->backup sem transação de snapshot nem modo manutenção nesse método. [Driver mysqli pinado L81–209](https://github.com/bcit-ci/CodeIgniter/blob/bcb17eb8ba53a85de154439d0ab8ff1bed047bc9/system/database/drivers/mysqli/mysqli_utility.php#L81-L209) percorre tabelas, SHOW CREATE e SELECT * separadamente, sem trans_begin, lock global ou snapshot explícito. foreign_key_checks=false é SQL emitido para importação, não congelamento do banco de origem. Com gravações concorrentes e sem mecanismo externo de consistência, o dump pode conter projeções de um instante e eventos/obrigações de outro. Não afirmar que houve corrupção de backup real; verificar isolamento/controle externo e ordem de leitura efetivos.
@@ -589,11 +593,32 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 
 ## Consolidação 081 — reconciliação documental de estado e fila de integração (06/12/2026)
 
+## Consolidação 081 — reconciliação documental de estado e fila de integração (06/12/2026)
+
 **Escopo:** reconciliação de estado documental, sem teste, patch de produto, integração, merge, deploy ou publicação. Fontes lidas no correio `correio_humano` e nos refs do produto; o inventário local está em `dsh/MAPOS-DSH-080/INVENTARIO-RETOMADA.md` no commit `95c57702aee57f9f0a210db53d22c2105b65e791`. Base documental: `63d6e32695c69e7146d8619a8df37579ca492517`; candidato compartilhado do produto: `dd014512eca1179ddcba7299db0a38f6edf34e75`.
 
 **Preservação de contagem:** o registro mantém os 55 IDs (ACH-001–ACH-055) e o contador conservador citado em consolidações anteriores (técnico 28/55). Esta consolidação **não recalcula** a contagem, não soma aceite focal como fechamento integral e não renomeia achados.
 
 ### Estado das missões citadas
+
+| Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
+|---|---|---|---|---|
+| 084 | regressão ordinária | PASS focal complementar; funcional inicial ND, aceite integral não | `dsh/MAPOS-DSH-084/RECIBO-REGRESSAO.md`; `RECIBO-COMPLEMENTO.md` | — |
+| 085 | fluxo financeiro | PASS focal 19/19 checks relatados; tentativa anterior não executou; sem HTTP | `dsh/MAPOS-DSH-085/RECIBO-FLUXO-FINANCEIRO.md`; `RECIBO-COMPLEMENTO.md` | — |
+| 086 | composição comercial | PASS focal 5/5 checks relatados; models/MySQL sintético | `dsh/MAPOS-DSH-086/RECIBO-COMPOSICAO-COMERCIAL.md` | — |
+| 087 | estoque ordinário | PASS focal modelo; fixture preexistente, sem criação de item ou HTTP | `dsh/MAPOS-DSH-087/RECIBO-ESTOQUE-ORDINARIO.md` | — |
+| 088 | conclusão/garantia/entrega | PASS focal modelos; operações independentes; sem HTTP/browser | `dsh/MAPOS-DSH-088/RECIBO-CONCLUSAO-ENTREGA.md` | — |
+| 089 | jornada de entrada | evidência parcial relatada; entidade/flags/encoding então ND | `dsh/MAPOS-DSH-089/RECIBO-JORNADA-ENTRADA.md` | — |
+| 090 | equipamento/encoding | entidade provada no cenário e causa de encoding do runner identificada; charset da conexão da app ND | `dsh/MAPOS-DSH-090/RECIBO-EQUIPAMENTO-ENCODING.md` | — |
+| 091 | jornada financeira | PASS com ressalva; sub-claim “sem duplicação” ND | `dsh/MAPOS-DSH-091/RECIBO-JORNADA-FINANCEIRA.md` | — |
+| 092 | fechamento/garantia/entrega | PASS focal UI + conciliação nativa; sem homologação integral | `dsh/MAPOS-DSH-092/RECIBO-JORNADA-FECHAMENTO.md` | — |
+| 093 | backup ZIP SQL | PASS condicionado à sessão não estrita; 11 tabelas comparadas, 5 transitórias vazias; app restaurada não aberta e arquivo físico ND | `dsh/MAPOS-DSH-093/RECIBO-BACKUP-RESTAURACAO.md` | — |
+| 094 | orçamento ordinário | histórico interrompido; jornada positiva coberta pela 098 sem apagar histórico | `dsh/MAPOS-DSH-094/RECIBO-ORCAMENTO-ORDINARIO.md` | — |
+| 095 | harness | ferramenta qualificada infra pré-import; adoção não derivada do candidato publicado | `dsh/MAPOS-DSH-095/RECIBO-HARNESS-CANONICO.md` | — |
+| 096 | import+migrations | PASS-through migration pré-adoção; seed/jornada ND | `dsh/MAPOS-DSH-096/RECIBO-QUALIFICACAO-MIGRATION.md` | — |
+| 097 | seed | PASS focal seed-only; comportamento das permissões e jornada ND | `dsh/MAPOS-DSH-097/RECIBO-SEED-CANONICO.md` | — |
+| 098 | jornada/freeze | PASS jornada e aceite focal; v1.0.3 adotada LOCAL; publicação não autorizada, gate Git ND | `dsh/MAPOS-DSH-098/RECIBO-JORNADA-CANONICA.md`; `dsh/MAPOS-DSH-098/RECIBO-FREEZE.md` | — |
+| 099 | preparação do Supervisor | não executada; ND | recibo inexistente | — |
 
 | Missão | Achado | Estado registrado | Ref de aceite/encerramento | Produto publicado |
 |---|---|---|---|---|
@@ -631,3 +656,30 @@ Branches de documentação locais sem ref remota. Comparação por equivalência
 ### Limites
 
 Consolidação documental a partir de refs e relatórios pinados; não houve reexecução de testes nem verificação de bytes de produto nesta etapa. Snapshot e evidência continuam sendo os publicados pelas missões citadas. Nada foi integrado, implantado ou publicado em produto/docs por esta consolidação.
+
+### Consolidação 100 — estado documental das missões 084–099 (06/12/2026)
+
+Base documental real desta atualização: `29dde5071b9232f1c4bb0c43d74ea546d3572e50`; ancestralidade confirmada; delta posterior na branch de origem: **0 commits**. Produto candidato referido pelos recibos: `d80976f8db089db48e2077cec78b3b364a0a4aab` (sem inspeção ou alteração de código nesta consolidação). Esta seção registra estados e fontes, não promove a matriz de ACH nem reconta aceites. Os recibos são evidência documental/reportada; esta leitura não reexecuta nem autentica historicamente cada execução.
+
+| Missão | Recorte/estado reconciliado | Fonte primária | Limite de evidência |
+|---|---|---|---|
+| 084 | PASS focal do recorte unitário complementar; regressão funcional inicial ND; não integral | `dsh/MAPOS-DSH-084/RECIBO-REGRESSAO.md`; `dsh/MAPOS-DSH-084/RECIBO-COMPLEMENTO.md` | 48 testes/230 asserts relatados; HTTP/DB/browser e matrizes excluídas não cobertos |
+| 085 | PASS focal financeiro (19 checks) após recorte aditivo; tentativa anterior não executou | `dsh/MAPOS-DSH-085/RECIBO-FLUXO-FINANCEIRO.md`; `dsh/MAPOS-DSH-085/RECIBO-COMPLEMENTO.md` | Models/MySQL sintético; RC do log final não preservado conforme revisão; sem HTTP/histórico integral |
+| 086 | PASS focal da composição (5 checks) | `dsh/MAPOS-DSH-086/RECIBO-COMPOSICAO-COMERCIAL.md` | Um caso em models/MySQL sintético; resultado reportado e revisão limitada |
+| 087 | PASS focal de movimentos de estoque em modelos reais | `dsh/MAPOS-DSH-087/RECIBO-ESTOQUE-ORDINARIO.md` | Item fixture preexistente; devolução integral; sem controller/HTTP ou criação/exclusão de item |
+| 088 | PASS focal de conclusão, garantia e entrega em modelos | `dsh/MAPOS-DSH-088/RECIBO-CONCLUSAO-ENTREGA.md` | Operações independentes; sem HTTP/browser ou aceite integral |
+| 089 | Jornada de entrada parcial; encoding inicialmente observado, sem causalidade de produto provada | `dsh/MAPOS-DSH-089/RECIBO-JORNADA-ENTRADA.md` | Flags individuais e entidade de equipamento então ND; inspeção visual independente não feita |
+| 090 | Entidade equipamento provada no cenário; causa do U+FFFD atribuída ao cliente do runner | `dsh/MAPOS-DSH-090/RECIBO-EQUIPAMENTO-ENCODING.md` | Charset da conexão da aplicação e replay causal da 089 permanecem ND; nenhum patch de produto demonstrado |
+| 091 | Jornada financeira positiva reportada com ressalva | `dsh/MAPOS-DSH-091/RECIBO-JORNADA-FINANCEIRA.md` | Agregação normal “sem duplicação” ND; sem auth/CSRF/replay/concorrência/gateway |
+| 092 | PASS focal de jornada UI e conciliação nativa | `dsh/MAPOS-DSH-092/RECIBO-JORNADA-FECHAMENTO.md` | Uma jornada sintética; sem segurança, gateway, guardas negativas ou homologação integral |
+| 093 | PASS condicionado para ZIP SQL e restauração no modo de sessão não estrito | `dsh/MAPOS-DSH-093/RECIBO-BACKUP-RESTAURACAO.md` | 11 tabelas comparadas; 5 transitórias vazias; app restaurada não aberta e arquivo físico ND |
+| 094 | Jornada histórica interrompida; preservada; jornada positiva ordinária coberta pela 098 | `dsh/MAPOS-DSH-094/RECIBO-ORCAMENTO-ORDINARIO.md`; `dsh/MAPOS-DSH-098/RECIBO-JORNADA-CANONICA.md` | Runtime de orçamento da 094 ND; prova da 098 não apaga o histórico interrompido |
+| 095 | PASS de infraestrutura pré-import; pacote publicado era candidato, não adoção | `dsh/MAPOS-DSH-095/RECIBO-HARNESS-CANONICO.md` | Import/migration/seed/jornada ND nesta qualificação |
+| 096 | PASS-through import+migrations, pré-adoção | `dsh/MAPOS-DSH-096/RECIBO-QUALIFICACAO-MIGRATION.md` | Seed, HTTP, callback e jornada ND |
+| 097 | PASS focal seed-only após bloqueios e execução canônica | `dsh/MAPOS-DSH-097/RECIBO-SEED-CANONICO.md` | Não prova jornada nem comportamento funcional das permissões/configurações; v1.0.2 não adotada |
+| 098 | PASS_JORNADA com quatro estados e provas componentes; aceite focal do freeze e adoção local v1.0.3 | `dsh/MAPOS-DSH-098/RECIBO-JORNADA-CANONICA.md`; `dsh/MAPOS-DSH-098/RECIBO-FREEZE.md` | HTTP histórico ND; segurança fora; publicação não autorizada e gate Git ND |
+| 099 | Preparação do Supervisor, não executada | Recibo inexistente; estado comunicado pelo mandato | Execução, resultado e evidências ND |
+
+**Matriz de ACH e contagem:** nenhum ID alterado ou removido. As missões 084–098 registram estados de missão/prova de produto e infraestrutura; as fontes desta consolidação não adjudicam fechamento integral de ACH individual. ACH-044 permanece estacionada. `6/6` da infraestrutura não é progresso de produto nem fechamento de ACH. Preservam-se os 55 IDs (ACH-001–ACH-055), 38 P0/17 P1 e o contador conservador técnico 28/55, sem recálculo: não foi fornecido critério/tabela reproduzível para nova contagem.
+
+**Fontes de continuidade ND:** `HANDOFFS/mapos5-engenharia/CURRENT.md` não disponível no clone local; memória do Supervisor citada no mandato não consultada nesta sessão. Missão 099 sem recibo/execução. Nenhum conteúdo inferido.

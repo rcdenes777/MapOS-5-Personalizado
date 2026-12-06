@@ -469,6 +469,36 @@ try {
         insist(snapshot($id)===$before, 'Normal replay after delivery duplicated/mutated');
         invariants($id);
     });
+    testCase('public-replay-after-new-version-revalidates-version', function () use ($o) {
+        [$id,$v]=seed();
+        $a=['public',$id,$v,keyFor('public_replay_newver_'.$id)];
+        act($a);
+        $os = sql('SELECT * FROM os WHERE idOs=?', [$id])->row();
+        $nova = $o->publicar($id, $o->hash($o->retrato($os)), 7, keyFor('publish_newver_'.$id));
+        insist($nova !== $v, 'Nova versão não foi criada');
+        $before=snapshot($id);
+        try {
+            act($a);
+            throw new LogicException('Public replay accepted after new version');
+        } catch (DomainException $x) {
+        }
+        insist(snapshot($id)===$before, 'Public replay after new version mutated DB');
+        invariants($id);
+    });
+    testCase('public-replay-after-revocation-revalidates-token', function () use ($o) {
+        [$id,$v]=seed();
+        $a=['public',$id,$v,keyFor('public_replay_revoke_'.$id)];
+        act($a);
+        $o->retirar($id,$v,7,keyFor('retirar_'.$id));
+        $before=snapshot($id);
+        try {
+            act($a);
+            throw new LogicException('Public replay accepted after revocation');
+        } catch (DomainException $x) {
+        }
+        insist(snapshot($id)===$before, 'Public replay after revocation mutated DB');
+        invariants($id);
+    });
     foreach (['os','os_historico'] as $table) {
         testCase('rollback-after-event-'.$table, function () use ($table) {
             [$id,$v]=seed();

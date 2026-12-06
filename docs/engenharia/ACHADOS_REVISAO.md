@@ -593,8 +593,6 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 
 ## Consolidação 081 — reconciliação documental de estado e fila de integração (06/12/2026)
 
-## Consolidação 081 — reconciliação documental de estado e fila de integração (06/12/2026)
-
 **Escopo:** reconciliação de estado documental, sem teste, patch de produto, integração, merge, deploy ou publicação. Fontes lidas no correio `correio_humano` e nos refs do produto; o inventário local está em `dsh/MAPOS-DSH-080/INVENTARIO-RETOMADA.md` no commit `95c57702aee57f9f0a210db53d22c2105b65e791`. Base documental: `63d6e32695c69e7146d8619a8df37579ca492517`; candidato compartilhado do produto: `dd014512eca1179ddcba7299db0a38f6edf34e75`.
 
 **Preservação de contagem:** o registro mantém os 55 IDs (ACH-001–ACH-055) e o contador conservador citado em consolidações anteriores (técnico 28/55). Esta consolidação **não recalcula** a contagem, não soma aceite focal como fechamento integral e não renomeia achados.

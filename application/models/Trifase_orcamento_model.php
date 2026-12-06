@@ -400,7 +400,9 @@ class Trifase_orcamento_model extends CI_Model
         }
         $hash = $this->hash($identidade);
         $this->transacao($id, function ($os) use ($id, $token, $versao, $tipo, $nome, $chave, $hash, $usuario, $comunicacao, $regularizacao, $hashConfirmado, $atorClienteId) {
-            if ($atorClienteId === null && $this->reenvio($id, $chave, $hash)) {
+            // Canal interno: reenvio é idempotente sem nova autorização sob trava.
+            // Link público: só devolve replay depois de revalidar token e versão (ACH-002).
+            if ($atorClienteId === null && $usuario !== null && $this->reenvio($id, $chave, $hash)) {
                 return;
             }
             if ($atorClienteId !== null) {
@@ -459,6 +461,11 @@ class Trifase_orcamento_model extends CI_Model
             }
             if ($atual === null || (int) $atual->id !== $versao) {
                 throw new DomainException('Orçamento indisponível ou atualizado. Reabra e confira a versão.');
+            }
+            if ($usuario === null && $this->reenvio($id, $chave, $hash)) {
+                // Reenvio exato do link público: token e versão revalidados sob a trava antes de
+                // devolver sucesso. Entrega e decisão seguem valendo para operação nova (ACH-002).
+                return;
             }
             $entrega = $this->entregaAtiva($id);
             if ($regularizacao && $entrega === null) {

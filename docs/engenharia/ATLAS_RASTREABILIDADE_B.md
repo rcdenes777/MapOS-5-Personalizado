@@ -9,19 +9,19 @@ Contratos: [FINANCEIRO_OS](https://github.com/rcdenes777/MapOS-5-Personalizado/b
 ```mermaid
 flowchart TD
  N1["AT-T4.1 - Formalizar obrigação"] --> N1I["Obrigação única; total calculado"]
- N1I --> N1T["Trifase_financeiro_model L21"]
+ N1I --> N1T["TrifaseFinanceiroLabTest L306"]
  N1T --> N1E["PARCIAL / CONDICIONADO: 086/091/092"]
  class N1E parcial
  N2["AT-T4.2 - Receber e quitar"] --> N2I["Saldo = eventos líquidos"]
- N2I --> N2T["Trifase_financeiro_model L59"]
+ N2I --> N2T["TrifaseFinanceiroLabTest L126"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 085/092"]
  class N2E parcial
  N3["AT-T4.3 - Estornar e retificar"] --> N3I["Original e correção preservados"]
- N3I --> N3T["Trifase_financeiro_model L155"]
+ N3I --> N3T["TrifaseFinanceiroLabTest L340"]
  N3T --> N3E["PARCIAL / CONDICIONADO: 085"]
  class N3E parcial
  N4["AT-T4.4 - Conciliar legado"] --> N4I["Principal legado único"]
- N4I --> N4T["Trifase_financeiro_model L508"]
+ N4I --> N4T["TrifaseFinanceiroLabTest L274"]
  N4T --> N4E["ND - teste localizado: Teste localizado"]
  class N4E nd
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -80,15 +80,15 @@ Contratos: [CANCELAMENTO_OS](https://github.com/rcdenes777/MapOS-5-Personalizado
 ```mermaid
 flowchart TD
  N1["AT-T5.1 - Solicitar ou retirar pedido"] --> N1I["Pedido não é cancelamento"]
- N1I --> N1T["Trifase_cancelamento_model L102"]
+ N1I --> N1T["TrifaseCancelamentoTest L119"]
  N1T --> N1E["ND - teste localizado: Teste localizado"]
  class N1E nd
  N2["AT-T5.2 - Conferir destino e técnica"] --> N2I["Devolver só baixa comprovada"]
- N2I --> N2T["Trifase_cancelamento_model L186"]
+ N2I --> N2T["TrifaseCancelamentoTest L470"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 087 + Unit"]
  class N2E parcial
  N3["AT-T5.3 - Acertar e confirmar"] --> N3I["Acerto e status atômicos"]
- N3I --> N3T["Trifase_cancelamento_model L348"]
+ N3I --> N3T["TrifaseCancelamentoTest L251"]
  N3T --> N3E["ACEITE FOCAL: ACH-054 / 036"]
  class N3E aceito
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -136,15 +136,15 @@ Contratos: [ATENDIMENTO_ENTREGA](https://github.com/rcdenes777/MapOS-5-Personali
 ```mermaid
 flowchart TD
  N1["AT-T6.1 - Concluir atendimento"] --> N1I["Conclusão real; sem cobrança"]
- N1I --> N1T["Trifase_atendimento_model L10"]
+ N1I --> N1T["TrifaseAtendimentoTest L36"]
  N1T --> N1E["PARCIAL / CONDICIONADO: 088/092"]
  class N1E parcial
  N2["AT-T6.2 - Registrar referência manual"] --> N2I["Referência temporal válida"]
- N2I --> N2T["Trifase_atendimento_model L58"]
+ N2I --> N2T["TrifaseAtendimentoTest L60"]
  N2T --> N2E["PARCIAL / CONDICIONADO: AT-R01 V-SRC"]
  class N2E parcial
  N3["AT-T6.3 - Reabrir preservando fatos"] --> N3I["Entrega e histórico preservados"]
- N3I --> N3T["Trifase_atendimento_model L31"]
+ N3I --> N3T["TrifaseAtendimentoTest L75"]
  N3T --> N3E["PARCIAL / CONDICIONADO: AT-R02/03 V-SRC"]
  class N3E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -192,11 +192,11 @@ Contratos: [ATENDIMENTO_ENTREGA](https://github.com/rcdenes777/MapOS-5-Personali
 ```mermaid
 flowchart TD
  N1["AT-T7.1 - Registrar retirada"] --> N1I["Evento único; saldo intacto"]
- N1I --> N1T["Trifase_entrega_model L36"]
+ N1I --> N1T["TrifaseEntregaTest L42"]
  N1T --> N1E["PARCIAL / CONDICIONADO: 088/092"]
  class N1E parcial
  N2["AT-T7.2 - Corrigir e emitir comprovante"] --> N2I["Original de entrega preservado"]
- N2I --> N2T["Trifase_entrega_model L79"]
+ N2I --> N2T["TrifaseEntregaTest L92"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 092 (comprovante)"]
  class N2E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e

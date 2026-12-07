@@ -2,6 +2,10 @@
 
 Proposta de engenharia, não autorização de implementação ou execução. Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. [Rastreabilidade existente](TESTES_RASTREABILIDADE.md), [55 achados](ACHADOS_REVISAO.md). Não aumentar contagem por vaidade: primeiro aproveitar a suíte já disponível e fechar riscos. Nenhum caso abaixo foi executado nesta etapa; localizar eventual cobertura equivalente antes de escrever código novo. Uma família pode ser implementada como data provider, propriedade ou cenário compartilhado, não exige um arquivo por linha.
 
+## Estado posterior e reuso (07/12/2026)
+
+Este plano mantém as 55 famílias ACH e 12 transversais originalmente propostas; não representa lista de 67 testes pendentes nem todos executados. Consultar [reconciliação corrente](RECONCILIACAO_100.md), [QA core](TESTES_MODULOS_CRITICOS.md), [QA trace](TESTES_RASTREABILIDADE.md), [QA recuperação](TESTES_OPERACAO_RECUPERACAO.md) e [relatórios](RELATORIOS.md) para os recortes já comprovados e resíduos. Os aceites focais não extinguem famílias inteiras. Selecionar oráculos por risco, configuração e delta do candidato; não repetir matriz para documentar resultados existentes. A [fila de uso próprio](FILA_CORRECOES_MAPOS5.md) orienta a prioridade vigente sem autorização automática de execução. Não expandir 099 ou antecipar 102; preservar testes concorrentes e de escala no inventário para uso comercial/MapOS 7. Nenhuma cobertura, teste ou fechamento novo alegado.
+
 ## 1. Prioridades e níveis
 
 P0 = primeira rodada de validação: dinheiro, perda de evidência, autorização e segurança, corrupção de histórico/estoque ou gate que pode dar falso verde. P1 = próxima rodada: consistência comercial/operacional, paridade, exportação e casos de borda. P2 = aprofundamento de usabilidade, desempenho e manutenção após fluxo crítico. Prioridade de teste não é gravidade confirmada do bug. Se a política estiver indefinida, criar primeiro caracterização e abrir decisão explícita, não cristalizar comportamento errado.

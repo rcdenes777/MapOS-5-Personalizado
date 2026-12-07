@@ -9,19 +9,19 @@ Contratos: [ORDENS_SERVICO](https://github.com/rcdenes777/MapOS-5-Personalizado/
 ```mermaid
 flowchart TD
  N1["AT-T1.1 - Entrada e cabeçalho"] --> N1I["Entrada válida; OS íntegra"]
- N1I --> N1T["Os L182"]
+ N1I --> N1T["OsFormularioTest L40"]
  N1T --> N1E["PARCIAL / CONDICIONADO: 084/089/090"]
  class N1E parcial
  N2["AT-T1.2 - Vincular identidade física"] --> N2I["Unidade e retrato distintos"]
- N2I --> N2T["Trifase_equipamento_model L146"]
+ N2I --> N2T["TrifaseEquipamentoTest L89"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 090"]
  class N2E parcial
  N3["AT-T1.3 - Corrigir retrato e cadastro"] --> N3I["Histórico original preservado"]
- N3I --> N3T["Trifase_equipamento_model L86"]
+ N3I --> N3T["TrifaseEquipamentoTest L33"]
  N3T --> N3E["ND - teste localizado: Teste localizado"]
  class N3E nd
  N4["AT-T1.4 - Editar e preservar fatos"] --> N4I["Fatos e vínculo preservados"]
- N4I --> N4T["Os L432"]
+ N4I --> N4T["TrifaseFinanceiroLabTest L239"]
  N4T --> N4E["PARCIAL / CONDICIONADO: ACH-031 / AT-R03"]
  class N4E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -80,19 +80,19 @@ Contratos: [ITENS_CATALOGO](https://github.com/rcdenes777/MapOS-5-Personalizado/
 ```mermaid
 flowchart TD
  N1["AT-T2.1 - Incluir item e calcular"] --> N1I["Total e baixa coerentes"]
- N1I --> N1T["Os L1487"]
+ N1I --> N1T["ApiOsSegurancaTest L436"]
  N1T --> N1E["PARCIAL / CONDICIONADO: 086/098"]
  class N1E parcial
  N2["AT-T2.2 - Movimentar e devolver"] --> N2I["Saldo = razão de movimentos"]
- N2I --> N2T["Trifase_estoque_model L23"]
+ N2I --> N2T["TrifaseEstoqueTest L45"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 087"]
  class N2E parcial
  N3["AT-T2.3 - Capturar e corrigir custo"] --> N3I["Custo histórico fracionário"]
- N3I --> N3T["Trifase_estoque_model L106"]
+ N3I --> N3T["TrifaseEstoqueTest L92"]
  N3T --> N3E["ACEITE FOCAL: ACH-001 / 059"]
  class N3E aceito
  N4["AT-T2.4 - Editar valor e reconciliar desconto"] --> N4I["Desconto global coerente"]
- N4I --> N4T["Os_model L665"]
+ N4I --> N4T["ApiOsSegurancaTest L449"]
  N4T --> N4E["ACEITE FOCAL: 074: ACH-032/026"]
  class N4E aceito
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -151,15 +151,15 @@ Contratos: [ORCAMENTO_PUBLICACAO](https://github.com/rcdenes777/MapOS-5-Personal
 ```mermaid
 flowchart TD
  N1["AT-T3.1 - Compor retrato e publicar"] --> N1I["Versão congelada e única"]
- N1I --> N1T["Trifase_orcamento_model L14"]
+ N1I --> N1T["TrifaseOrcamentoTest L898"]
  N1T --> N1E["ACEITE FOCAL: 098"]
  class N1E aceito
  N2["AT-T3.2 - Negociar e substituir"] --> N2I["Nova versão sem reescrita"]
- N2I --> N2T["Trifase_orcamento_model L84"]
+ N2I --> N2T["TrifaseNegociacaoAtomicaTest L15"]
  N2T --> N2E["ND - teste localizado: Teste localizado"]
  class N2E nd
  N3["AT-T3.3 - Registrar resposta"] --> N3I["Decisão única sem nova baixa"]
- N3I --> N3T["Trifase_orcamento_model L383"]
+ N3I --> N3T["TrifaseOrcamentoTest L913"]
  N3T --> N3E["ACEITE FOCAL: 098 / 080"]
  class N3E aceito
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e

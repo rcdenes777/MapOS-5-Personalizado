@@ -131,7 +131,7 @@ flowchart TD
 - **Falha / efeitos:** Não alterar preço; manter histórico/linha vizinha; rollback de gravações relacionadas.
 - **Testes existentes:** [TrifaseEstoqueTest::testServicoFracionarioArredondaPorLinhaEPreservaQuantidade](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L92); [TrifaseEstoqueTest::testCapturaECorrecaoPreservamFracaoEHistorico](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L107); [TrifaseEstoqueTest::testCustoExplicitoLegadoIdempotentePreservaVersoesERecusaItemOutraOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L132); [TrifaseEstoqueTest::testCanceladaNaoSomaCustosEReativacaoPreservaReferencia](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L142).
 - **Evidência / limite:** ACH-001 / 059 aceite focal browser; 3 blobs preservados. **ACEITE FOCAL**.
-- **Lacuna / reuso:** Verde só ACH-001. EST-012 e DER histórico necessitam delta documental, não repetir 059; política de precisão residual.
+- **Lacuna / reuso:** Verde só ACH-001. [EST-009/011/012](ESTOQUE_CUSTOS.md) reconciliados no complemento Atlas: custo arredondado uma vez por linha (HALF_UP). DER histórico preservado; regeneração depende de extração física autorizada. Não repetir 059; política de precisão residual.
 
 ### AT-T2.4 — Editar valor e reconciliar desconto
 

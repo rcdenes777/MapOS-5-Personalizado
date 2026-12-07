@@ -8,9 +8,11 @@
 - [Arquitetura](ARQUITETURA_SEGURANCA.md), [OS](ORDENS_SERVICO.md), [orçamento](ORCAMENTO_DECISAO.md), [financeiro](FINANCEIRO_OS.md), [cancelamento](CANCELAMENTO_OS.md) e [entrega](ATENDIMENTO_ENTREGA.md) já contêm diagramas próprios. Reusar, sem substituir os contratos.
 - Este atlas acrescenta vistas transversais para navegação, revisão e planejamento; não é nova autoridade. Ler o contrato vinculado antes de alterar produto. Evidência V-LAB permanece focal, V-SRC é leitura estática, PROPOSTA não é prova.
 
+**Leitura visual:** diagramas largos são consultáveis com zoom; para celular prefira as vistas por domínio e o dicionário tabular. O Mermaid é a fonte editável, não um desenho independente.
+
 ## 1. Mapa de dependências de domínio
 
-Síntese conceitual, não grafo de chamadas PHP. Arestas representam vínculos de dados ou efeitos descritos nos contratos; não significam que todas as flags estão ativas. Fontes: [arquitetura](ARQUITETURA_SEGURANCA.md), [OS](ORDENS_SERVICO.md), [equipamentos](EQUIPAMENTOS_CADASTROS.md), [itens](ITENS_CATALOGO.md), [estoque](ESTOQUE_CUSTOS.md), [orçamento](ORCAMENTO_PUBLICACAO.md), [financeiro](FINANCEIRO_OS.md), [entrega](ATENDIMENTO_ENTREGA.md), [garantia](RETORNOS_GARANTIA.md), [arquivos](ARQUIVOS_ARMAZENAMENTO.md).
+Síntese conceitual, não grafo de chamadas PHP. Arestas representam vínculos de dados ou efeitos descritos nos contratos, não ordem cronológica; não significam que todas as flags estão ativas. Fontes: [arquitetura](ARQUITETURA_SEGURANCA.md), [OS](ORDENS_SERVICO.md), [equipamentos](EQUIPAMENTOS_CADASTROS.md), [itens](ITENS_CATALOGO.md), [estoque](ESTOQUE_CUSTOS.md), [orçamento](ORCAMENTO_PUBLICACAO.md), [financeiro](FINANCEIRO_OS.md), [entrega](ATENDIMENTO_ENTREGA.md), [garantia](RETORNOS_GARANTIA.md), [arquivos](ARQUIVOS_ARMAZENAMENTO.md).
 
 ```mermaid
 flowchart TD
@@ -44,7 +46,7 @@ flowchart TD
 V-SRC derivado de [EQP-002..011/CAD](EQUIPAMENTOS_CADASTROS.md) e [DER](banco/DER.md). As setas são relações conceituais, não cardinalidades físicas adicionais. Modelo, unidade, retrato e correção não são intercambiáveis.
 
 ```mermaid
-flowchart LR
+flowchart TD
  A[Modelo compartilhável] --> B[Unidade física do cliente]
  B --> C[Retrato da entrada na OS]
  D[OS] --> C
@@ -92,7 +94,7 @@ stateDiagram-v2
 
 ## 4. Inclusão de item e estoque: efeitos e limites
 
-V-SRC: [ITE-004..010](ITENS_CATALOGO.md), [EST-003..009](ESTOQUE_CUSTOS.md). Diagrama de responsabilidades e efeitos, não sequência exata de statements nem cobertura de todos os consumidores. Controle/razão/custo condicionados à configuração e ao ramo. DSH-087, 089 e 098 são evidências focais distintas, não uma jornada única.
+V-SRC: [ITE-004..010](ITENS_CATALOGO.md), [EST-003..009](ESTOQUE_CUSTOS.md). Diagrama de responsabilidades e efeitos, com verificação como oráculo de revisão (não nova etapa do código), não sequência exata de statements nem cobertura de todos os consumidores. Controle/razão/custo condicionados à configuração e ao ramo. DSH-087, 089 e 098 são evidências focais distintas, não uma jornada única.
 
 ```mermaid
 flowchart TD
@@ -128,25 +130,30 @@ sequenceDiagram
  participant D as MySQL
  O->>M: Publicar orçamento
  M->>D: Trava OS e transação
- M->>D: Inserir versão e evento, apontar versão ativa
- alt Validações e gravações bem-sucedidas
-   M->>D: Commit
+ M->>M: Conferir operação, vigência e guardas de publicação
+ alt Nova publicação válida
+   M->>D: Inserir versão e evento, apontar versão ativa
+   M->>D: Commit se gravações válidas
    M-->>O: Versão publicada
- else Falha
-   M->>D: Rollback
+ else Reenvio idêntico
+   M-->>O: Versão existente
+ else Recusa ou falha
+   M->>D: Sem commit ou rollback se iniciado
    M-->>O: Recusa ou erro
  end
  C->>M: Aprovar versão vigente
  M->>D: Trava OS e revalidar posse e vigência
  alt Decisão válida e inédita
    M->>D: Registrar autoria e decisão, andamento se elegível
-   M->>D: Commit
+   M->>D: Commit se gravações válidas
    M-->>C: Decisão registrada
+ else Reenvio autorizado idêntico
+   M-->>C: Resultado anterior
  else Decisão inválida ou falha
-   M->>D: Recusar ou reverter
+   M->>D: Sem commit ou rollback se iniciado
    M-->>C: Sem nova decisão
  end
- Note over M,D: Reenvio idêntico segue contrato próprio; não duplica evento
+ Note over M,D: Falha de gravação reverte a transação
 ```
 
 ## 6. Transação financeira e rollback
@@ -188,12 +195,14 @@ V-SRC: [CAN-001..013](CANCELAMENTO_OS.md), [FIN-CAN](FINANCEIRO_CORRECOES.md). S
 flowchart TD
  A[Solicitar cancelamento] --> B{Retirar pedido?}
  B -- Sim --> C[Registrar retirada sem apagar histórico]
- B -- Não --> D[Conferir peças e serviços]
- D --> E{Baixa comprovada para devolução?}
- E -- Sim --> F[Devolução elegível conforme contrato]
- E -- Não --> G[Sem entrada de estoque indevida]
- F --> H[Conferência técnica vigente]
- G --> H
+ B -- Não --> D[Conferir destino de peças e serviços]
+ D --> E{Devolução elegível e baixa comprovada?}
+ E -- Sim --> F[Devolver conforme contrato]
+ E -- Não --> G[Consumo, perda ou conciliação conforme contrato]
+ F --> Q{Ainda há peças restantes?}
+ G --> Q
+ Q -- Sim --> D
+ Q -- Não --> H[Conferência técnica vigente]
  H --> I[Conferência e acerto financeiro]
  I --> J{Guardas finais e confirmação válidas?}
  J -- Não --> X[Não confirmar]
@@ -208,16 +217,16 @@ flowchart TD
 V-SRC derivado de [ARQ-OS-01..05](ARQUIVOS_ARMAZENAMENTO.md). O vínculo físico é por os_id; nome aleatório não é hash. A tentativa de compensação em falha de metadado não comprova atomicidade integral banco/disco. Ver ACH-016/051 e 099.
 
 ```mermaid
-flowchart LR
+flowchart TD
  A[OS validada] --> B[Upload validado]
  B --> C[Original no storage]
  C --> D[Miniatura se gerada]
  C --> E[Registro anexos: os_id, path e nome]
- D --> E
+ D -. se existente .-> E
  E --> F[Leitura autorizada do registro]
  F --> G[Localizar bytes na raiz permitida]
  G --> H[Resposta]
- E -. falha de inserção .-> J[Tentativa de remover original]
+ C -. falha de inserção do registro .-> J[Tentativa de remover original]
  J -. lacuna .-> K[Atomicidade integral ND]
 ```
 
@@ -289,7 +298,7 @@ classDiagram
 PROPOSTA, não arquitetura aprovada: [TRANSFERENCIA_MAPOS7](TRANSFERENCIA_MAPOS7.md) e [candidatos](DECISOES_ARQUITETURA_MAPOS7.md). Preservar significado, identidade, história e oráculos. Esquema destino, transformação, cutover e política de tokens ND. Não migrar segredos/sessões nem fundir registros pela aparência.
 
 ```mermaid
-flowchart LR
+flowchart TD
  A[MapOS 5: fontes e dados] --> B[Contratos e invariantes]
  A --> C[Inventário físico e identidade]
  A --> D[Provas e oráculos]

@@ -8,26 +8,26 @@ Contratos: [RETORNOS_GARANTIA](https://github.com/rcdenes777/MapOS-5-Personaliza
 
 ```mermaid
 flowchart TD
- C11["AT-T8.1 - Criar retorno com origem"] --> C11I["RET-001–007"]
- C11I --> C11T["TrifaseRetornoTest"]
- C11T --> C11E["ND - teste localizado: Testes versionados; 088/092 não executam retorno"]
- class C11E nd
- C12["AT-T8.2 - Avaliar e registrar custo"] --> C12I["RET-008–011"]
- C12I --> C12T["TrifaseRetornoTest"]
- C12T --> C12E["ND - teste localizado: Testes versionados; execução específica ND"]
- class C12E nd
- C13["AT-T8.3 - Trocar unidade"] --> C13I["GAR-001–005/010"]
- C13I --> C13T["TrifaseGarantiaOperacoesTest"]
- C13T --> C13E["ND - teste localizado: Testes versionados; 088/092 não provam troca"]
- class C13E nd
- C14["AT-T8.4 - Reembolsar e corrigir"] --> C14I["GAR-006–010"]
- C14I --> C14T["TrifaseGarantiaOperacoesTest"]
- C14T --> C14E["ND - teste localizado: Testes versionados; 085/092 sem reembolso garantia"]
- class C14E nd
- C15["AT-T8.5 - Novo orçamento de retorno"] --> C15I["GAR-011"]
- C15I --> C15T["TrifaseGarantiaOperacoesTest"]
- C15T --> C15E["ND - teste localizado: QA-014 teste existente, negativos parciais; 098 não é retorno"]
- class C15E nd
+ N1["AT-T8.1 - Criar retorno com origem"] --> N1I["Linhagem e prazo da raiz"]
+ N1I --> N1T["Trifase_retorno_model L61"]
+ N1T --> N1E["ND - teste localizado: Teste localizado"]
+ class N1E nd
+ N2["AT-T8.2 - Avaliar e registrar custo"] --> N2I["Avaliação não executa solução"]
+ N2I --> N2T["Trifase_retorno_model L171"]
+ N2T --> N2E["ND - teste localizado: Teste localizado"]
+ class N2E nd
+ N3["AT-T8.3 - Trocar unidade"] --> N3I["Uma baixa; nova unidade"]
+ N3I --> N3T["Trifase_garantia_model L41"]
+ N3T --> N3E["ND - teste localizado: Teste localizado"]
+ class N3E nd
+ N4["AT-T8.4 - Reembolsar e corrigir"] --> N4I["Crédito distinto de devolução"]
+ N4I --> N4T["Trifase_garantia_model L120"]
+ N4T --> N4E["ND - teste localizado: Teste localizado"]
+ class N4E nd
+ N5["AT-T8.5 - Novo orçamento de retorno"] --> N5I["Versão vigente e aprovada"]
+ N5I --> N5T["Trifase_garantia_model L34"]
+ N5T --> N5E["ND - teste localizado: QA-014 / teste localizado"]
+ class N5E nd
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -35,7 +35,7 @@ flowchart TD
 
 ### AT-T8.1 — Criar retorno com origem
 
-**Regras:** RET-001–007. **Implementação:** [Trifase_retorno_model.php L61](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L61); [Trifase_retorno_model.php L103](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L103); [Trifase_retorno_model.php L109](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L109). **Tabelas relacionadas:** `os`, `trifase_garantia_retornos`, `trifase_os_equipamentos`, `trifase_atendimentos`, `trifase_financeiro_obrigacoes`.
+**Regras:** RET-001–007. **Implementação:** [Trifase_retorno_model::referencia](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L61); [Trifase_retorno_model::ativoDaUnidade](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L103); [Trifase_retorno_model::criar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L109). **Tabelas relacionadas:** `os`, `trifase_garantia_retornos`, `trifase_os_equipamentos`, `trifase_atendimentos`, `trifase_financeiro_obrigacoes`.
 
 - **Invariante / positivo:** Nova OS aberta da mesma linhagem e cliente; prazo da raiz, garantia própria zero; origem intocada.
 - **Rejeição / fronteiras:** Prazo vencido não decide cobertura; referência ausente, cliente incompatível, retorno ativo, reenvio.
@@ -46,7 +46,7 @@ flowchart TD
 
 ### AT-T8.2 — Avaliar e registrar custo
 
-**Regras:** RET-008–011. **Implementação:** [Trifase_retorno_model.php L171](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L171); [Trifase_retorno_model.php L203](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L203); [Trifase_retorno_model.php L218](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L218). **Tabelas relacionadas:** `trifase_garantia_eventos`, `trifase_garantia_retornos`, `os`.
+**Regras:** RET-008–011. **Implementação:** [Trifase_retorno_model::avaliar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L171); [Trifase_retorno_model::custo](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L203); [Trifase_retorno_model::corrigirCusto](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_retorno_model.php#L218). **Tabelas relacionadas:** `trifase_garantia_eventos`, `trifase_garantia_retornos`, `os`.
 
 - **Invariante / positivo:** Avaliação versionada não executa solução; custo/tempo interno não gera lançamento; correção preserva original.
 - **Rejeição / fronteiras:** Versão antiga, zero/zero, limites 999999999c e 100000min, Cancelado, correção repetida.
@@ -57,7 +57,7 @@ flowchart TD
 
 ### AT-T8.3 — Trocar unidade
 
-**Regras:** GAR-001–005/010. **Implementação:** [Trifase_garantia_model.php L41](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L41); [Trifase_estoque_model.php L36](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L36). **Tabelas relacionadas:** `trifase_garantia_trocas`, `trifase_garantia_operacoes`, `trifase_equipamentos`, `trifase_estoque_eventos`, `produtos`.
+**Regras:** GAR-001–005/010. **Implementação:** [Trifase_garantia_model::trocar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L41); [Trifase_estoque_model::movimentar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L36). **Tabelas relacionadas:** `trifase_garantia_trocas`, `trifase_garantia_operacoes`, `trifase_equipamentos`, `trifase_estoque_eventos`, `produtos`.
 
 - **Invariante / positivo:** Externa sem baixa; estoque baixa exatamente uma; nova unidade, antiga e histórico preservados.
 - **Rejeição / fronteiras:** Última peça/insuficiente, selo duplicado, outra OS aberta, solução já executada.
@@ -68,7 +68,7 @@ flowchart TD
 
 ### AT-T8.4 — Reembolsar e corrigir
 
-**Regras:** GAR-006–010; FIN-009. **Implementação:** [Trifase_garantia_model.php L120](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L120); [Trifase_garantia_model.php L175](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L175); [Trifase_financeiro_model.php L576](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_financeiro_model.php#L576); [trifase_garantia_helper.php L26](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/trifase_garantia_helper.php#L26). **Tabelas relacionadas:** `trifase_garantia_reembolsos`, `trifase_garantia_operacoes`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_projecoes`, `lancamentos`.
+**Regras:** GAR-006–010; FIN-009. **Implementação:** [Trifase_garantia_model::reembolsar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L120); [Trifase_garantia_model::corrigirReembolso](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L175); [Trifase_financeiro_model::sincronizarSaldoGarantia](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_financeiro_model.php#L576); [trifase_garantia_helper::trifaseGarantiaResumo](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/trifase_garantia_helper.php#L26). **Tabelas relacionadas:** `trifase_garantia_reembolsos`, `trifase_garantia_operacoes`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_projecoes`, `lancamentos`.
 
 - **Invariante / positivo:** Crédito e dinheiro devolvido distintos; preservar obrigação/eventos originais; despesa e projeção coerentes; correção não transfere dinheiro.
 - **Rejeição / fronteiras:** Excesso, total exige recebido líquido, parcial zero, total zero em dinheiro com crédito, futuro, prévia antiga.
@@ -79,7 +79,7 @@ flowchart TD
 
 ### AT-T8.5 — Novo orçamento de retorno
 
-**Regras:** GAR-011; FIN-003. **Implementação:** [Trifase_garantia_model.php L34](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L34); [Trifase_financeiro_model.php L29](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_financeiro_model.php#L29). **Tabelas relacionadas:** `trifase_garantia_eventos`, `trifase_orcamento_versoes`, `trifase_financeiro_obrigacoes`, `os`.
+**Regras:** GAR-011; FIN-003. **Implementação:** [Trifase_garantia_model::registrarOrcamento](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_garantia_model.php#L34); [Trifase_financeiro_model::formalizarBloqueada](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_financeiro_model.php#L29). **Tabelas relacionadas:** `trifase_garantia_eventos`, `trifase_orcamento_versoes`, `trifase_financeiro_obrigacoes`, `os`.
 
 - **Invariante / positivo:** Avaliação novo_orcamento precede publicação, decisão vigente e formalização; origem intocada.
 - **Rejeição / fronteiras:** Versão sem aprovação, itens alterados, solução anterior, entrega do retorno; origem entregue não equivale a bloqueio do retorno.
@@ -94,18 +94,18 @@ Contratos: [ARQUIVOS_ARMAZENAMENTO](https://github.com/rcdenes777/MapOS-5-Person
 
 ```mermaid
 flowchart TD
- C21["AT-T9.1 - Cadastrar e anexar"] --> C21I["ARQ-002/003/007/008"]
- C21I --> C21T["ArquivosTest"]
- C21T --> C21E["ACEITE FOCAL: ACH-016 A–E recortes prévios; 066 ACH-034 TXT multipart aceito focal"]
- class C21E aceito
- C22["AT-T9.2 - Ler e conferir identidade"] --> C22I["ARQ-004/009–011"]
- C22I --> C22T["MineAnexosViewTest"]
- C22T --> C22E["PARCIAL / CONDICIONADO: 066 GET TXT focal; arquivo físico pós-restore ND"]
- class C22E parcial
- C23["AT-T9.3 - Excluir com consistência"] --> C23I["ARQ-005"]
- C23I --> C23T["ArquivosTest"]
- C23T --> C23E["PARCIAL / CONDICIONADO: ACH-016 A–E, 066 DELETE TXT; 079 sem patch"]
- class C23E parcial
+ N1["AT-T9.1 - Cadastrar e anexar"] --> N1I["Metadado e arquivo coerentes"]
+ N1I --> N1T["Os L1754"]
+ N1T --> N1E["ACEITE FOCAL: ACH-034 / 066 TXT"]
+ class N1E aceito
+ N2["AT-T9.2 - Ler e conferir identidade"] --> N2I["Original e identidade íntegros"]
+ N2I --> N2T["Arquivos L245"]
+ N2T --> N2E["PARCIAL / CONDICIONADO: 066 GET / 099 ND"]
+ class N2E parcial
+ N3["AT-T9.3 - Excluir com consistência"] --> N3I["Remoção sem perder vizinhos"]
+ N3I --> N3T["Os L1872"]
+ N3T --> N3E["PARCIAL / CONDICIONADO: ACH-016 / 066"]
+ class N3E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -113,7 +113,7 @@ flowchart TD
 
 ### AT-T9.1 — Cadastrar e anexar
 
-**Regras:** ARQ-002/003/007/008; ARQ-OS-01–04. **Implementação:** [Os.php L1754](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1754); [Arquivos.php L68](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L68). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
+**Regras:** ARQ-002/003/007/008; ARQ-OS-01–04. **Implementação:** [Os::anexar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1754); [Arquivos::adicionar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L68). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
 
 - **Invariante / positivo:** Arquivo validado e metadado do mesmo recurso; nome aleatório não é hash; miniatura opcional.
 - **Rejeição / fronteiras:** Tipo/tamanho/pixels, estado impeditivo, arquivo inválido, falha de INSERT, lote misto.
@@ -124,7 +124,7 @@ flowchart TD
 
 ### AT-T9.2 — Ler e conferir identidade
 
-**Regras:** ARQ-004/009–011; ARQ-OS-01/03/05. **Implementação:** [Arquivos.php L245](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L245); [Os_model.php L706](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L706). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
+**Regras:** ARQ-004/009–011; ARQ-OS-01/03/05. **Implementação:** [Arquivos::download](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L245); [Os_model::getAnexoDaOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L695). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
 
 - **Invariante / positivo:** Resolver metadado para arquivo correspondente; original íntegro; miniatura ausente não implica ausência do original.
 - **Rejeição / fronteiras:** Arquivo/miniatura ausente, metadado incoerente, vizinho preservado.
@@ -135,7 +135,7 @@ flowchart TD
 
 ### AT-T9.3 — Excluir com consistência
 
-**Regras:** ARQ-005; ARQ-OS-04. **Implementação:** [Os.php L1872](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1872); [Arquivos.php L265](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L265). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
+**Regras:** ARQ-005; ARQ-OS-04. **Implementação:** [Os::excluirAnexo](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1872); [Arquivos::excluir](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Arquivos.php#L265). **Tabelas relacionadas:** `anexos`, `documentos`, `os`.
 
 - **Invariante / positivo:** Remover somente recurso pretendido, preservar vizinho e histórico aplicável.
 - **Rejeição / fronteiras:** Falha DB/unlink, estado impeditivo, arquivo compartilhado/ausente.
@@ -150,22 +150,22 @@ Contratos: [ADMINISTRACAO_OPERACOES](https://github.com/rcdenes777/MapOS-5-Perso
 
 ```mermaid
 flowchart TD
- C31["AT-T10.1 - Exportar SQL consistente"] --> C31I["ADM-001/002/004"]
- C31I --> C31T["BackupSqlTest"]
- C31T --> C31E["ACEITE FOCAL: 076 ACH-040 correção focal integrada; 093 ZIP SQL condicionado"]
- class C31E aceito
- C32["AT-T10.2 - Importar em destino independente"] --> C32I["OPS-G01"]
- C32I --> C32T["BackupSqlTest"]
- C32T --> C32E["PARCIAL / CONDICIONADO: 093 PASS condicionado; strict RC1 ERROR1292"]
- class C32E parcial
- C33["AT-T10.3 - Recuperar arquivo e sessão nova"] --> C33I["OPS-G01"]
- C33I --> C33T["MigracaoUploadsTest"]
- C33T --> C33E["ND - teste localizado: 099 em curso; 093 não abriu app nem recuperou arquivo"]
- class C33E nd
- C34["AT-T10.4 - Migrar e aferir schema"] --> C34I["MIG-G01"]
- C34I --> C34T["InstalacaoCompletaTest"]
- C34T --> C34E["PARCIAL / CONDICIONADO: 078-D integrado; ACH-052 focal; 075/051 parcial não publicado"]
- class C34E parcial
+ N1["AT-T10.1 - Exportar SQL consistente"] --> N1I["Snapshot SQL consistente"]
+ N1I --> N1T["Mapos L450"]
+ N1T --> N1E["ACEITE FOCAL: ACH-040 / 076"]
+ class N1E aceito
+ N2["AT-T10.2 - Importar em destino independente"] --> N2I["Destino independente"]
+ N2I --> N2T["backup_helper L6"]
+ N2T --> N2E["PARCIAL / CONDICIONADO: 093 condicionado"]
+ class N2E parcial
+ N3["AT-T10.3 - Recuperar arquivo e sessão nova"] --> N3I["Sessão nova e bytes iguais"]
+ N3I --> N3T["Os L1754"]
+ N3T --> N3E["ND - teste localizado: 099 ND"]
+ class N3E nd
+ N4["AT-T10.4 - Migrar e aferir schema"] --> N4I["Schema efetivo = esperado"]
+ N4I --> N4T["20261204010000_trifase_custo_quantidade L7"]
+ N4T --> N4E["PARCIAL / CONDICIONADO: 078-D / 075 parcial"]
+ class N4E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -173,7 +173,7 @@ flowchart TD
 
 ### AT-T10.1 — Exportar SQL consistente
 
-**Regras:** ADM-001/002/004; OPS-G01; ACH-039/040. **Implementação:** [Mapos.php L450](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Mapos.php#L450); [backup_helper.php L6](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L6); [backup_helper.php L195](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L195); [backup_helper.php L225](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L225). **Tabelas relacionadas:** `os`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_eventos`, `trifase_financeiro_projecoes`, `anexos`, `ci_sessions`, `login_attempts`, `api_refresh_tokens`, `api_rate_limit`, `resets_de_senha`.
+**Regras:** ADM-001/002/004; OPS-G01; ACH-039/040. **Implementação:** [Mapos::backup](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Mapos.php#L450); [backup_helper::backupSqlSemDadosTemporarios](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L6); [backup_helper::backupValidarMotoresPersistentes](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L195); [backup_helper::backupValidarEstruturasExportadas](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L225). **Tabelas relacionadas:** `os`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_eventos`, `trifase_financeiro_projecoes`, `anexos`, `ci_sessions`, `login_attempts`, `api_refresh_tokens`, `api_rate_limit`, `resets_de_senha`.
 
 - **Invariante / positivo:** ZIP SQL, DDL-only das cinco transitórias; persistentes coerentes; verificar snapshot/motores.
 - **Rejeição / fronteiras:** Tabela ausente, DDL omitida, transação prévia, rollback falho, concorrência residual.
@@ -184,7 +184,7 @@ flowchart TD
 
 ### AT-T10.2 — Importar em destino independente
 
-**Regras:** OPS-G01; OPS-J03; MIG-G01; QA-021/022. **Implementação:** [backup_helper.php L6](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L6). **Tabelas relacionadas:** `os`, `anexos`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_eventos`, `trifase_financeiro_projecoes`.
+**Regras:** OPS-G01; OPS-J03; MIG-G01; QA-021/022. **Implementação:** [backup_helper::backupSqlSemDadosTemporarios](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/backup_helper.php#L6). **Tabelas relacionadas:** `os`, `anexos`, `trifase_financeiro_obrigacoes`, `trifase_financeiro_eventos`, `trifase_financeiro_projecoes`.
 
 - **Invariante / positivo:** Destino independente vazio, modo de sessão do produto, vínculos/valores/temporárias conferidos.
 - **Rejeição / fronteiras:** Destino errado/não vazio, versão correta com drift, modo estrito padrão falhou no 093.
@@ -195,7 +195,7 @@ flowchart TD
 
 ### AT-T10.3 — Recuperar arquivo e sessão nova
 
-**Regras:** OPS-G01; OPS-J03/04; ARQ-OS-01/03/04; ACH-016/051. **Implementação:** [Os.php L1754](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1754); [Os.php L1872](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1872). **Tabelas relacionadas:** `anexos`, `os`, `documentos`.
+**Regras:** OPS-G01; OPS-J03/04; ARQ-OS-01/03/04; ACH-016/051. **Implementação:** [Os::anexar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1754); [Os::excluirAnexo](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1872). **Tabelas relacionadas:** `anexos`, `os`, `documentos`.
 
 - **Invariante / positivo:** SQL e storage da mesma janela autorizada; nova sessão e bytes/hash; detectar arquivo ausente.
 - **Rejeição / fronteiras:** Cópia incompleta, hash diferente, miniatura conflitante, raiz incorreta, janela sem escritores ND.
@@ -206,7 +206,7 @@ flowchart TD
 
 ### AT-T10.4 — Migrar e aferir schema
 
-**Regras:** MIG-G01; QA-020/022/023; ACH-052. **Implementação:** [20261204010000_trifase_custo_quantidade.php L7](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/database/migrations/20261204010000_trifase_custo_quantidade.php#L7); [20261009020000_fix_decimal_scale_of_prices.php L7](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/database/migrations/20261009020000_fix_decimal_scale_of_prices.php#L7). **Tabelas relacionadas:** `trifase_os_custos`, `produtos`, `servicos`.
+**Regras:** MIG-G01; QA-020/022/023; ACH-052. **Implementação:** [20261204010000_trifase_custo_quantidade::up](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/database/migrations/20261204010000_trifase_custo_quantidade.php#L7); [20261009020000_fix_decimal_scale_of_prices::up](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/database/migrations/20261009020000_fix_decimal_scale_of_prices.php#L13). **Tabelas relacionadas:** `trifase_os_custos`, `produtos`, `servicos`.
 
 - **Invariante / positivo:** Schema efetivo, tipos, índices e versão concordam; preservar dados e IDs; reexecução segura.
 - **Rejeição / fronteiras:** Falha DDL/UPDATE/arquivo, versão latest com drift, tipo inesperado, migração incompleta.

@@ -105,3 +105,9 @@ Pendências: flags e renderização por perfil, teste HTTP/CSRF, impressão real
 ### Complemento de interface
 
 [Manual UI-02](MANUAL_OPERACOES_ESPECIALIZADAS.md) documenta conclusão, retirada e correção. ACH-043 registra dependência da apresentação piloto no atalho pós-cancelamento e na rota de retorno de entrega; validação em navegador com flags/capacidades isoladas pendente. Não confundir navegação com falha do comando.
+
+## Evidência focal de conclusão, garantia e entrega — DSH-088/092 (06/12/2026)
+
+Candidato `d80976f8db089db48e2077cec78b3b364a0a4aab`. DSH-088, `dsh/MAPOS-DSH-088/RECIBO-CONCLUSAO-ENTREGA.md`: modelos reais, saldo formalizado 13500c e recebido zero antes/depois; Em Andamento→Finalizado, conclusão 06/12, previsão 14/12, garantia 90 dias a partir da conclusão até 06/03/2027. Registro de entrega/retirada pelo próprio cliente sintético e evento/estado ativo vinculados. Cinco checks, RC0, manifesto 12/12 reportados; tentativa de bootstrap anterior RC255 registrada. São operações independentes compostas, não prova de que uma exige a outra.
+
+DSH-092: via UI, OS quitada 13500c; Aberto→Em Andamento→Finalizado, conclusão 06/12, previsão 20/12 preservada, garantia 90 dias, entrega ativa e comprovante acessível. Após fechamento, saldo zero, pagamentos não repetidos e datas preservadas; oráculo nativo 9 PASS, manifesto 14/14. Ver [FIN](FINANCEIRO_OS.md). Em ambos os cenários, fatos técnicos, financeiros e entrega não são intercambiáveis. A retirada com saldo aberto observada no modelo não autoriza presumir política universal de entrega ou fluxo web idêntico. Sem provas de concorrência, autorização negativa, cancelamento, retorno em garantia e todos os ramos; nenhum novo teste.

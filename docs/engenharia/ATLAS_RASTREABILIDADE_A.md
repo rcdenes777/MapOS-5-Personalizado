@@ -8,22 +8,22 @@ Contratos: [ORDENS_SERVICO](https://github.com/rcdenes777/MapOS-5-Personalizado/
 
 ```mermaid
 flowchart TD
- A11["AT-T1.1 - Entrada e cabeçalho"] --> A11I["OS-001–003/006"]
- A11I --> A11T["OsFormularioTest"]
- A11T --> A11E["PARCIAL / CONDICIONADO: 084 recorte Unit; 089 entrada parcial; 090 vínculo UI"]
- class A11E parcial
- A12["AT-T1.2 - Vincular identidade física"] --> A12I["EQP-002–008"]
- A12I --> A12T["TrifaseEquipamentoTest"]
- A12T --> A12E["PARCIAL / CONDICIONADO: 090 UI+DB positivo, charset do app ND"]
- class A12E parcial
- A13["AT-T1.3 - Corrigir retrato e cadastro"] --> A13I["EQP-009–011"]
- A13I --> A13T["TrifaseEquipamentoTest"]
- A13T --> A13E["ND - teste localizado: Testes existentes; execução focal específica ND"]
- class A13E nd
- A14["AT-T1.4 - Editar e preservar fatos"] --> A14I["OS-002/004/005/008–015"]
- A14I --> A14T["TrifaseFinanceiroLabTest"]
- A14T --> A14E["PARCIAL / CONDICIONADO: ACH-031 aceite focal anterior; AT-R03 V-SRC condicional"]
- class A14E parcial
+ N1["AT-T1.1 - Entrada e cabeçalho"] --> N1I["Entrada válida; OS íntegra"]
+ N1I --> N1T["Os L182"]
+ N1T --> N1E["PARCIAL / CONDICIONADO: 084/089/090"]
+ class N1E parcial
+ N2["AT-T1.2 - Vincular identidade física"] --> N2I["Unidade e retrato distintos"]
+ N2I --> N2T["Trifase_equipamento_model L146"]
+ N2T --> N2E["PARCIAL / CONDICIONADO: 090"]
+ class N2E parcial
+ N3["AT-T1.3 - Corrigir retrato e cadastro"] --> N3I["Histórico original preservado"]
+ N3I --> N3T["Trifase_equipamento_model L86"]
+ N3T --> N3E["ND - teste localizado: Teste localizado"]
+ class N3E nd
+ N4["AT-T1.4 - Editar e preservar fatos"] --> N4I["Fatos e vínculo preservados"]
+ N4I --> N4T["Os L432"]
+ N4T --> N4E["PARCIAL / CONDICIONADO: ACH-031 / AT-R03"]
+ class N4E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -31,7 +31,7 @@ flowchart TD
 
 ### AT-T1.1 — Entrada e cabeçalho
 
-**Regras:** OS-001–003/006. **Implementação:** [Os.php L182](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L182); [os_helper.php L204](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L204). **Tabelas relacionadas:** `os`, `clientes`, `usuarios`, `os_historico`.
+**Regras:** OS-001–003/006. **Implementação:** [Os::formulario](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L182); [os_helper::osDadosDoFormulario](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L204). **Tabelas relacionadas:** `os`, `clientes`, `usuarios`, `os_historico`.
 
 - **Invariante / positivo:** Cliente e técnico elegíveis; data inicial e previsão ordenadas; OS/histórico coerentes.
 - **Rejeição / fronteiras:** Data inválida; previsão anterior à entrada; ID inexistente/inativo; prazo 0/9999 e fora do intervalo.
@@ -42,7 +42,7 @@ flowchart TD
 
 ### AT-T1.2 — Vincular identidade física
 
-**Regras:** EQP-002–008. **Implementação:** [Trifase_equipamento_model.php L146](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L146); [Trifase_equipamento_model.php L252](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L252). **Tabelas relacionadas:** `trifase_equipamentos`, `trifase_equipamento_modelos`, `trifase_os_equipamentos`, `os`.
+**Regras:** EQP-002–008. **Implementação:** [Trifase_equipamento_model::vincular](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L146); [Trifase_equipamento_model::obterModelo](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L252). **Tabelas relacionadas:** `trifase_equipamentos`, `trifase_equipamento_modelos`, `trifase_os_equipamentos`, `os`.
 
 - **Invariante / positivo:** Modelo compartilhável, unidade individual, retrato específico da OS; replay sem duplicação.
 - **Rejeição / fronteiras:** Selo duplicado, cliente incompatível, campos opcionais vazios, histórico de entrega; limites EQP.
@@ -53,7 +53,7 @@ flowchart TD
 
 ### AT-T1.3 — Corrigir retrato e cadastro
 
-**Regras:** EQP-009–011; CAD-001–005. **Implementação:** [Trifase_equipamento_model.php L86](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L86); [Trifase_cadastro_model.php L20](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_cadastro_model.php#L20). **Tabelas relacionadas:** `trifase_equipamento_correcoes`, `trifase_cadastros_eventos`, `trifase_os_equipamentos`, `trifase_equipamentos`.
+**Regras:** EQP-009–011; CAD-001–005. **Implementação:** [Trifase_equipamento_model::corrigir](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_equipamento_model.php#L86); [Trifase_cadastro_model::alterar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_cadastro_model.php#L20). **Tabelas relacionadas:** `trifase_equipamento_correcoes`, `trifase_cadastros_eventos`, `trifase_os_equipamentos`, `trifase_equipamentos`.
 
 - **Invariante / positivo:** Correção versionada e auditada; retrato original, propriedade e outras OS preservados.
 - **Rejeição / fronteiras:** Versão obsoleta, nenhum delta, selo duplicado, motivo vazio/limite.
@@ -64,7 +64,7 @@ flowchart TD
 
 ### AT-T1.4 — Editar e preservar fatos
 
-**Regras:** OS-002/004/005/008–015. **Implementação:** [Os.php L432](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L432); [Os_model.php L580](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L580); [Os_model.php L596](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L596). **Tabelas relacionadas:** `os`, `os_historico`, `trifase_atendimentos`, `trifase_entregas_estado`, `trifase_financeiro_obrigacoes`.
+**Regras:** OS-002/004/005/008–015. **Implementação:** [Os::salvarOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L432); [Os_model::isEditableTecnico](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L580); [Os_model::isEditable](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L596). **Tabelas relacionadas:** `os`, `os_historico`, `trifase_atendimentos`, `trifase_entregas_estado`, `trifase_financeiro_obrigacoes`.
 
 - **Invariante / positivo:** Alterar campos elegíveis sem trocar cliente/unidade, valor, prazo capturado ou fatos indevidamente.
 - **Rejeição / fronteiras:** Gerida/faturada/cancelada, pedido pendente; data de entrada posterior a fato existente (AT-R03); previsão é distinta.
@@ -79,22 +79,22 @@ Contratos: [ITENS_CATALOGO](https://github.com/rcdenes777/MapOS-5-Personalizado/
 
 ```mermaid
 flowchart TD
- A21["AT-T2.1 - Incluir item e calcular"] --> A21I["ITE-004/006–008/010"]
- A21I --> A21T["ApiOsSegurancaTest"]
- A21T --> A21E["PARCIAL / CONDICIONADO: 098 inclusão ordinária; 086 composição separada"]
- class A21E parcial
- A22["AT-T2.2 - Movimentar e devolver"] --> A22I["EST-001–008/013"]
- A22I --> A22T["TrifaseEstoqueTest"]
- A22T --> A22E["PARCIAL / CONDICIONADO: 087 7 checks modelo, devolução integral de fixture"]
- class A22E parcial
- A23["AT-T2.3 - Capturar e corrigir custo"] --> A23I["EST-009–012"]
- A23I --> A23T["TrifaseEstoqueTest"]
- A23T --> A23E["ACEITE FOCAL: ACH-001 / 059 aceite focal browser; 3 blobs preservados"]
- class A23E aceito
- A24["AT-T2.4 - Editar valor e reconciliar desconto"] --> A24I["ITE-009/010"]
- A24I --> A24T["ApiOsSegurancaTest"]
- A24T --> A24E["ACEITE FOCAL: 074 ACH-032 e ACH-026 aceites focais"]
- class A24E aceito
+ N1["AT-T2.1 - Incluir item e calcular"] --> N1I["Total e baixa coerentes"]
+ N1I --> N1T["Os L1487"]
+ N1T --> N1E["PARCIAL / CONDICIONADO: 086/098"]
+ class N1E parcial
+ N2["AT-T2.2 - Movimentar e devolver"] --> N2I["Saldo = razão de movimentos"]
+ N2I --> N2T["Trifase_estoque_model L23"]
+ N2T --> N2E["PARCIAL / CONDICIONADO: 087"]
+ class N2E parcial
+ N3["AT-T2.3 - Capturar e corrigir custo"] --> N3I["Custo histórico fracionário"]
+ N3I --> N3T["Trifase_estoque_model L106"]
+ N3T --> N3E["ACEITE FOCAL: ACH-001 / 059"]
+ class N3E aceito
+ N4["AT-T2.4 - Editar valor e reconciliar desconto"] --> N4I["Desconto global coerente"]
+ N4I --> N4T["Os_model L665"]
+ N4T --> N4E["ACEITE FOCAL: 074: ACH-032/026"]
+ class N4E aceito
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -102,7 +102,7 @@ flowchart TD
 
 ### AT-T2.1 — Incluir item e calcular
 
-**Regras:** ITE-004/006–008/010; EST-003/004/008. **Implementação:** [Os.php L1487](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1487); [Os_model.php L553](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L553); [Produtos_model.php L156](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Produtos_model.php#L156). **Tabelas relacionadas:** `produtos_os`, `servicos_os`, `produtos`, `os`, `trifase_estoque_eventos`, `trifase_os_custos`.
+**Regras:** ITE-004/006–008/010; EST-003/004/008. **Implementação:** [Os::adicionarItem](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1487); [Os_model::valorTotalOS](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L553); [Produtos_model::updateEstoque](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Produtos_model.php#L156). **Tabelas relacionadas:** `produtos_os`, `servicos_os`, `produtos`, `os`, `trifase_estoque_eventos`, `trifase_os_custos`.
 
 - **Invariante / positivo:** Quantidade válida, preço/subtotal coerentes; produto baixa quando aplicável, serviço não baixa peças.
 - **Rejeição / fronteiras:** Produto inteiro 1/0/fração, insuficiente, serviço fracionário; desconto por item até bruto, global não zera total.
@@ -113,7 +113,7 @@ flowchart TD
 
 ### AT-T2.2 — Movimentar e devolver
 
-**Regras:** EST-001–008/013. **Implementação:** [Trifase_estoque_model.php L23](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L23); [Trifase_estoque_model.php L36](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L36); [Produtos_model.php L156](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Produtos_model.php#L156). **Tabelas relacionadas:** `produtos`, `trifase_estoque_eventos`, `produtos_os`.
+**Regras:** EST-001–008/013. **Implementação:** [Trifase_estoque_model::saldoBaixaDaLinha](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L23); [Trifase_estoque_model::movimentar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L36); [Produtos_model::updateEstoque](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Produtos_model.php#L156). **Tabelas relacionadas:** `produtos`, `trifase_estoque_eventos`, `produtos_os`.
 
 - **Invariante / positivo:** Saldo anterior + movimentos = saldo final; devolução só da baixa daquela linha.
 - **Rejeição / fronteiras:** Zero só contagem/inicial; insuficiente; máximo 2147483647; saldo esperado diferente; linha sem baixa.
@@ -124,7 +124,7 @@ flowchart TD
 
 ### AT-T2.3 — Capturar e corrigir custo
 
-**Regras:** EST-009–012; ITE-008. **Implementação:** [Trifase_estoque_model.php L106](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L106); [Trifase_estoque_model.php L156](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L156); [Trifase_estoque_model.php L225](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L225); [Trifase_estoque_model.php L245](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L245). **Tabelas relacionadas:** `trifase_os_custos`, `trifase_servico_custos`, `servicos_os`, `produtos_os`.
+**Regras:** EST-009–012; ITE-008. **Implementação:** [Trifase_estoque_model::capturarItem](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L106); [Trifase_estoque_model::resumoOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L156); [Trifase_estoque_model::quantidadeCusto](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L225); [Trifase_estoque_model::custoDaLinha](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L245). **Tabelas relacionadas:** `trifase_os_custos`, `trifase_servico_custos`, `servicos_os`, `produtos_os`.
 
 - **Invariante / positivo:** Custo histórico e descrição preservados; serviço fracionário arredonda por linha, desconhecido ≠ zero.
 - **Rejeição / fronteiras:** 0, 0.001, 2.751; custo nulo/zero; versão conflitante; overflow; cancelada.
@@ -135,7 +135,7 @@ flowchart TD
 
 ### AT-T2.4 — Editar valor e reconciliar desconto
 
-**Regras:** ITE-009/010; OS-015. **Implementação:** [Os_model.php L665](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L665); [os_helper.php L500](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L500); [os_helper.php L627](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L627). **Tabelas relacionadas:** `os`, `produtos_os`, `servicos_os`, `trifase_orcamento_versoes`.
+**Regras:** ITE-009/010; OS-015. **Implementação:** [Os_model::totais](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L665); [os_helper::osTotaisDeServicosParaLeitura](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L500); [os_helper::osTotais](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/os_helper.php#L627). **Tabelas relacionadas:** `os`, `produtos_os`, `servicos_os`, `trifase_orcamento_versoes`.
 
 - **Invariante / positivo:** Mudança de total invalida trio; no-op preserva; arredondar por linha e manter política histórica.
 - **Rejeição / fronteiras:** Aumento/redução/igual, subtotal igual, desconto individual/global, fallback nulo/zero.
@@ -150,18 +150,18 @@ Contratos: [ORCAMENTO_PUBLICACAO](https://github.com/rcdenes777/MapOS-5-Personal
 
 ```mermaid
 flowchart TD
- A31["AT-T3.1 - Compor retrato e publicar"] --> A31I["ORC-PUB-001–008"]
- A31I --> A31T["TrifaseOrcamentoTest"]
- A31T --> A31E["ACEITE FOCAL: 098 jornada ordinária, aceite focal conforme registro"]
- class A31E aceito
- A32["AT-T3.2 - Negociar e substituir"] --> A32I["ORC-NEG-001–006"]
- A32I --> A32T["TrifaseNegociacaoAtomicaTest"]
- A32T --> A32E["ND - teste localizado: Testes existentes; 098 não percorre negociação"]
- class A32E nd
- A33["AT-T3.3 - Registrar resposta"] --> A33I["ORC-DEC-003–005/008–010/012"]
- A33I --> A33T["TrifaseOrcamentoTest"]
- A33T --> A33E["ACEITE FOCAL: 098 aprovação ordinária; 080 ACH-002 integração focal"]
- class A33E aceito
+ N1["AT-T3.1 - Compor retrato e publicar"] --> N1I["Versão congelada e única"]
+ N1I --> N1T["Trifase_orcamento_model L14"]
+ N1T --> N1E["ACEITE FOCAL: 098"]
+ class N1E aceito
+ N2["AT-T3.2 - Negociar e substituir"] --> N2I["Nova versão sem reescrita"]
+ N2I --> N2T["Trifase_orcamento_model L84"]
+ N2T --> N2E["ND - teste localizado: Teste localizado"]
+ class N2E nd
+ N3["AT-T3.3 - Registrar resposta"] --> N3I["Decisão única sem nova baixa"]
+ N3I --> N3T["Trifase_orcamento_model L383"]
+ N3T --> N3E["ACEITE FOCAL: 098 / 080"]
+ class N3E aceito
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
  classDef parcial fill:#fff0b3,stroke:#a16207,color:#442c00
  classDef nd fill:#e5e7eb,stroke:#64748b,color:#1f2937
@@ -169,7 +169,7 @@ flowchart TD
 
 ### AT-T3.1 — Compor retrato e publicar
 
-**Regras:** ORC-PUB-001–008. **Implementação:** [Trifase_orcamento_model.php L14](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L14); [Trifase_orcamento_model.php L72](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L72). **Tabelas relacionadas:** `os`, `produtos_os`, `servicos_os`, `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`.
+**Regras:** ORC-PUB-001–008. **Implementação:** [Trifase_orcamento_model::retrato](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L14); [Trifase_orcamento_model::publicar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L72). **Tabelas relacionadas:** `os`, `produtos_os`, `servicos_os`, `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`.
 
 - **Invariante / positivo:** Retrato e valores congelados, versão/evento únicos, sem obrigação ou baixa adicional.
 - **Rejeição / fronteiras:** Quantidade zero/não finita, hash antigo, JSON >60000 bytes, no-op, estado impeditivo.
@@ -180,7 +180,7 @@ flowchart TD
 
 ### AT-T3.2 — Negociar e substituir
 
-**Regras:** ORC-NEG-001–006. **Implementação:** [Trifase_orcamento_model.php L84](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L84); [Trifase_orcamento_model.php L14](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L14). **Tabelas relacionadas:** `os`, `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`, `trifase_financeiro_obrigacoes`.
+**Regras:** ORC-NEG-001–006. **Implementação:** [Trifase_orcamento_model::publicarSobTrava](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L84); [Trifase_orcamento_model::retrato](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L14). **Tabelas relacionadas:** `os`, `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`, `trifase_financeiro_obrigacoes`.
 
 - **Invariante / positivo:** Prévia sem escrita; nova versão preserva anterior; desconto e publicação atômicos.
 - **Rejeição / fronteiras:** Sem alteração, prévia obsoleta, obrigação/entrega/pedido ativo, prazo 600s pelo contrato.
@@ -191,7 +191,7 @@ flowchart TD
 
 ### AT-T3.3 — Registrar resposta
 
-**Regras:** ORC-DEC-003–005/008–010/012; ORC-COM-004/005/007. **Implementação:** [Trifase_orcamento_model.php L383](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L383); [Trifase_orcamento_model.php L301](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L301). **Tabelas relacionadas:** `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`, `os`, `os_historico`.
+**Regras:** ORC-DEC-003–005/008–010/012; ORC-COM-004/005/007. **Implementação:** [Trifase_orcamento_model::registrarResposta](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L383); [Trifase_orcamento_model::registrarRespostaInterna](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_orcamento_model.php#L301). **Tabelas relacionadas:** `trifase_orcamento_versoes`, `trifase_orcamento_eventos`, `trifase_orcamento_estado`, `os`, `os_historico`.
 
 - **Invariante / positivo:** Uma decisão por versão e autoria; andamento muda somente elegível; estoque/financeiro/entrega intactos.
 - **Rejeição / fronteiras:** Versão obsoleta, segunda decisão, fase avançada, dados inválidos, regularização e data conforme contrato.

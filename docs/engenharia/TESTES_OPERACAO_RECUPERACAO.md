@@ -87,3 +87,15 @@ ACH-052 amplia MIG-G01 e QA-022: falha isolada de DDL com retorno false em runne
 
 ### SEM-REV S05 — oráculos operacionais
 QA-020–024/031 e ACH-039/040/051/052/054 mantidos: instalador pode retornar sucesso com falha de migration; backup precisa de ZIP real e restauração em ambiente descartável, sentinelas sintéticas, verificação de integridade e separação storage/env. Não usar downgrade latest como estratégia. ACH-015 inclui worker fake que já carregou a fila, exclusão concorrente, erro de delete, data/status e tentativa de envio; cron configurado não é recibo de execução.
+
+## Evidência reutilizável e recorte de uso próprio — 07/12/2026
+
+O plano histórico de testes acima permanece como inventário; não implica execução obrigatória de todas as famílias antes do recorte ordinário. Referências: [EVID-REST](EVIDENCIA_RESTAURACAO_20261130.md), [ADM](ADMINISTRACAO_OPERACOES.md), [ARQ](ARQUIVOS_ARMAZENAMENTO.md), [ACHADOS](ACHADOS_REVISAO.md). Os resultados abaixo são provenientes dos recibos consolidados, não reexecução pelo autor documental.
+
+| Prova | Estado/limite |
+|---|---|
+| Pacote externo do serviço em 30/11 | V-LAB reportado: checksums, importação, árvore de arquivos e stack isolada com login/público HTTP 200; não confundir com validação individual de acesso a cada anexo nem com candidato atual. |
+| ZIP nativo, DSH-093 | V-LAB focal condicionado: UI, import MySQL vazio no modo de sessão do produto, 11 tabelas/PK/hashes, cinco transitórias vazias. Strict padrão falhou por data zero. Não repetir a falha conhecida sem mudança pertinente. |
+| DSH-099 | Preparação offline; prova de recuperação do arquivo físico e sessão nova ainda ND. Sem start ou aceite operacional nesta atualização. |
+
+Recorte de uso próprio autorizado em 07/12: recuperação ordinária, com gravações suspensas, fonte preservada, ZIP SQL e cópia separada de storage, destino compatível vazio e independente. Conferir identidade, schema necessário, relações, dados/valores, arquivos e miniaturas presentes, acesso autorizado pela UI e bytes/hash. Preservar os negativos focais já definidos, inclusive controle de arquivo ausente; não inferir restauração de arquivo pela presença de metadado. Se houver incerteza de isolamento/encerramento ou risco à origem, preservar evidências e bloquear efeitos, sem improvisar cleanup. Não ampliar infraestrutura ou matriz de falhas apenas para concluir essa missão. ACH-040 concorrência de gravação, recuperação em outro host e cenários amplos continuam explicitamente residuais; não são encerrados por restauração em janela sem escritores. Conclusão da 099 não equivale à liberação geral do produto.

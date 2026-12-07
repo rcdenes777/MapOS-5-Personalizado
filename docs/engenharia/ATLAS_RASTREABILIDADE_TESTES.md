@@ -101,3 +101,24 @@ Fonte: [TRANSFERENCIA_MAPOS7](https://github.com/rcdenes777/MapOS-5-Personalizad
 
 35 etapas em 10 domínios, 12 diagramas Mermaid (dez vistas de rastreabilidade, limite 093 e proposta MapOS7). 116 ocorrências de referência a métodos de testes em 19 arquivos; 90 referências a métodos de produto em 20 arquivos. As contagens são ocorrências documentais, não testes executados ou cobertura de código. Os nomes/linhas dos testes foram confrontados com os arquivos pinados; duas âncoras de produto foram corrigidas (getAnexoDaOs L695 e migration decimal up L13) durante a conferência. Sintaxe/renderização e checagem final: relatório de validação separado se disponível. Revisão independente, ambiente e commits locais ND. Nenhum teste de produto, execução de container, acesso a dados reais, alteração operacional ou despacho realizado.
 
+## 8. Recibo de validação documental — autor, 07/12/2026
+
+Conjunto avaliado: [74981946](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/7498194637bbb68322df1d0e953f6fce93c58303). Nenhum teste do produto executado nesta missão. Este recibo não constitui aceite independente.
+
+| Verificação | Resultado |
+|---|---|
+| Estrutura das fichas e IDs AT-T únicos | 35/35; dez domínios |
+| Links de métodos de testes, confrontados com declarações no candidato d80976f8 | 116/116 ocorrências; 112 métodos distintos, 19 arquivos; zero divergências finais |
+| Referências de implementação confrontadas com declarações e corrigidas | 90 ocorrências; 79 métodos distintos, 20 arquivos; duas âncoras ajustadas |
+| Relação caixa de teste do Mermaid com a primeira referência da ficha correspondente | 35/35; conferida novamente após corrigir erro inicial do gerador (selecionava link de método do produto) |
+| Regras e famílias de testes referenciadas | 219 ocorrências / 187 IDs distintos localizados nos 16 documentos canônicos respectivos; zero IDs ausentes |
+| Tabelas relacionadas | 155 ocorrências / 39 tabelas distintas, todas presentes no snapshot físico histórico |
+| Sintaxe e renderização local Mermaid / Chromium, temas claro e escuro | 12/12 em cada tema; 24/24 parse + SVG + captura sem erro |
+| Inspeção das montagens visuais | 12/12 presentes em cada tema; rótulos e cores coerentes; vistas largas de 370–1571 px, zoom recomendado no celular |
+| Execução de produto, containers, banco, testes, revisão independente ou renderizador autenticado do GitHub | Não realizados |
+
+Distribuição **somente das 35 caixas de navegação**, não indicador de cobertura ou de aceite de produto: 7 remetem a recortes com aceite focal, 18 a evidências parciais/condicionadas e 10 a teste localizado/execução focal ND. O diagrama 093 tem um ramo RED histórico e o de MapOS7 é PROPOSTA. Nenhuma promoção de status.
+
+Método de renderização: reconstrução dos 12 blocos a partir da leitura Git, conferência das impressões FNV-1a 32 bits de cada bloco antes de processar (transporte, não hash criptográfico). Mermaid 11.12.2 e Chromium local previamente disponíveis; apenas parse/render/captura do texto documental, sem instalação nova ou acesso ao produto. As impressões na ordem A1–A3, B1–B4, C1–C4 e índice são `d4c3dcd1 ab858da2 d716d890 24e107ba b6f04436 07c5913d f2e59593 23280bc7 bc022a54 cf8b6320 a808ba62 d9fbb390`. O renderizador GitHub pode diferir. Não afirmar legibilidade integral em todos os viewports; a ficha textual é alternativa.
+
+**Limites:** existência de métodos não garante assert específico ou resultado de execução; as fontes dos oráculos e limites são as matrizes canônicas e recibos, não o nome de teste. A conferência é de rastreabilidade e coerência focal, não inspeção exaustiva de todos os asserts/caminhos, rehash de evidências do DSH, validação de cada teste do projeto ou auditoria defensiva. Dados reais, execução viva, commits exclusivamente locais e revisão independente ND. A referência 099 é o estado documental pinado; não uma inferência do estado operacional atual. O Supervisor principal deverá comparar deltas publicados/locais e decidir a integração quando autorizado. Manter 099, AT-R01–04, controles D109 e aceites anteriores intactos.

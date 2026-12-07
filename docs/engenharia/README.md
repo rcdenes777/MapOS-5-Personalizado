@@ -14,6 +14,10 @@ Este índice preserva o baseline histórico d2f9b2e0; os complementos V-LAB/V-SR
 - [Transferência MapOS 7](TRANSFERENCIA_MAPOS7.md) consolida invariantes e propostas, sem autorização de desenvolvimento.
 - Documentação GPT em branch separada, preservar trabalho local da Luna-docs e reconciliar somente o delta comprovável. Nenhuma homologação integral ou alteração de produção.
 
+## Navegação visual complementar
+
+[Atlas visual de engenharia](ATLAS_VISUAL.md) — dependências entre domínios, identidade física, estados separados da OS, estoque, sequências de orçamento/financeiro, transações, cancelamento, anexos, recuperação, classes e transferência MapOS 7. [DER detalhado](banco/DER_DETALHADO.md) — cinco diagramas com os 574 campos e tipos SQL do snapshot, preservando as 75 relações físicas do DER compacto. Vistas derivadas, não novas provas; consultar contratos e fonte pinada, atualizar somente recortes afetados por mudanças verificadas.
+
 ## 1. Controle documental
 
 O código observado descreve a implementação existente, não necessariamente a intenção original ou todos os requisitos do negócio. Uma divergência é um achado a revisar, não autorização para alterar o software. IDs de requisitos servem para rastreabilidade e não representam novas funcionalidades aprovadas.

@@ -81,3 +81,9 @@ A descrição é semântica da escrita observada; campos adicionais não explica
 - EST-004/005: [TrifaseCancelamentoTest](../../tests/Unit/TrifaseCancelamentoTest.php), casos retirada parcial, baixa de outra linha e falha de devolução.
 
 Pendências: consumidores em Os, API, Vendas, Produtos, migrations de inicialização e proteção com flag desativada; asserts, concorrência real, quantidade fracionária e tela. Não propor mudanças funcionais com base apenas na leitura.
+
+## Evidência focal de estoque ordinário — DSH-087/089/098 (06/12/2026)
+
+Candidato `d80976f8db089db48e2077cec78b3b364a0a4aab`. DSH-087, recibo `dsh/MAPOS-DSH-087/RECIBO-ESTOQUE-ORDINARIO.md`: modelos reais/MySQL 8.4.11, linha de duas peças previamente persistida; entrada via Trifase_estoque_model::movimentar, baixa e devolução via Produtos_model::updateEstoque. Estoque 5→8→6→8; saldo líquido da linha 0→0→2→0. Razão: entrada +3, os_saida −2, os_devolucao +2, estes dois ligados à OS/linha; histórico decrescente. Sete checks, RC0, manifesto 7/7 reportados. FKs reabilitadas antes dos movimentos; não prova criação/exclusão da linha, devolução parcial, repetição, concorrência nem custo histórico. Revisão independente limitada, sem rerun.
+
+DSH-089: UI cria OS e inclui duas peças; estoque 10→8. DSH-098: fixture/jornada de publicação e aprovação, estoque 10→8 pela inclusão e 8→8 durante a publicação/aprovação; sem nova baixa. Não somar as duas jornadas como se fossem uma única execução, nem inferir que toda transição de estado preserva saldo. A fonte do movimento permanece a linha e sua razão, não status isolado. Ver [Orçamento](ORCAMENTO_PUBLICACAO.md), [QA core](TESTES_MODULOS_CRITICOS.md) e [reconciliação](RECONCILIACAO_100.md).

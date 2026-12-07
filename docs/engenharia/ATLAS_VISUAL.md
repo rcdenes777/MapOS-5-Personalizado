@@ -316,3 +316,23 @@ flowchart TD
 ## Manutenção incremental
 
 Ao publicar delta de produto/documentação, verificar se mudou schema, transição, efeito, dependência ou contrato representado. Atualizar apenas a vista afetada a partir da fonte canônica, registrar identidade/escopo e separar evidência de hipótese; não obrigar alteração visual se o comportamento não mudou. Em alteração física, regenerar DER detalhado do dicionário atualizado e preservar cardinalidade e tipos exatos. Revisar conteúdo e renderização, sem criar outro workflow, agente ou fonte de autoridade. Não duplicar critérios de aceite do mandato, status dos achados ou resultados de testes. Nenhum novo ensaio foi executado. A integração de alterações locais futuras dependerá de publicação e confronto com os documentos; não inferir seu conteúdo. Este atlas não autoriza trabalho operacional, merge, deploy ou mudanças de produto.
+
+## Validação documental e visual — 07/12/2026
+
+**Escopo:** os 11 diagramas deste atlas e os cinco do DER detalhado, na revisão [cec0ad84](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/cec0ad84f159bac0d41da2706358cf081673562c). Não é homologação do MapOS nem revisão independente por outro agente.
+
+| Verificação | Resultado |
+|---|---|
+| Sintaxe e renderização em Chromium 144.0.7559.96 / Mermaid 11.12.2, instalação local | 16/16 diagramas em tema claro e 16/16 em escuro, 32/32 parse + SVG + captura após correção |
+| Conferência visual das montagens dos dois temas | 16/16 presentes; DERs extensos precisam de zoom; não se certifica legibilidade de todos os rótulos no celular |
+| DER confrontado diretamente com JSONs físicos originais DOC-DB-01 (7bd52194), por rotina de verificação separada da geração | 63/63 tabelas, 574/574 colunas em ordem, tipos SQL/base, nulabilidade, PK/FK; 75/75 relações com cardinalidades derivadas de nulabilidade e índices únicos; 15/15 referências externas reduzidas; zero divergências |
+| Links relativos de documentos no atlas | 20/20 caminhos localizados no commit |
+| Revisão semântica do autor dos 11 diagramas contra contratos de domínio | 11/11 examinados, cinco diagramas ajustados; escopo parcial/conceitual e propostas mantidos explícitos |
+| Revisão por outro agente ou pessoa e renderização no serviço GitHub | ND; não realizadas nesta sessão |
+
+**Correções:** a sequência de orçamento falhava no parser por ponto e vírgula na nota; foi corrigida e explicitadas as guardas, reenvios e fronteiras transacionais. Cancelamento: distingue devolução elegível, consumo/perda/conciliação e conferência de peças restantes. Anexos: miniatura condicional e compensação tentativa, não atomicidade banco/disco. Equipamentos, anexos e transferência: orientação vertical para leitura menos larga. As vistas de estados são parciais, não máquina universal; a de classes identifica responsabilidades, não grafo completo; 099 e MapOS 7 permanecem planejamento/condicionais.
+
+**Método de renderização:** blocos Mermaid reconstruídos localmente e conferidos por impressões FNV-1a de 32 bits contra o conteúdo do Git (verificação de transporte, não hash criptográfico); execução offline do Mermaid disponível no ambiente, com adaptação apenas do carregamento de módulos e desativação de preload opcional do empacotador. Não houve execução do MapOS, acesso a banco vivo, CI, alteração de código ou despacho ao Farol. A primeira renderização evidenciou o erro de sintaxe; após ajuste, todos os blocos finais renderizaram. O GitHub pode empregar outra versão/tema; validar no navegador autenticado antes de declarar aceite visual específico do GitHub. Usar zoom nos DERs (larguras locais ~3.858–7.190 px) ou o dicionário por tabela.
+
+**Manutenção:** nova publicação de código não invalida automaticamente todos os diagramas. Conferir deltas e regenerar/revisar somente as vistas afetadas. Commits exclusivamente locais e resultados de missões posteriores não foram consultados. Nenhum status de achado foi promovido.
+

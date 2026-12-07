@@ -296,3 +296,8 @@ O material de evidência apontado para a missão 066 é `dsh/MAPOS-DSH-066/RELAT
 - **Técnico conservador: 29/55 (52,7%) + parciais** (28 anteriores + ACH-026). ACH-032/ACH-020 já estavam no contador; não somar novamente.
 - Delta 074: ACH-026 passa de ABERTO puro para QUALIFICADO focal (documental +1, técnico +1); ACH-032/020 mantêm posição, com evidência HTTP500/PDF atualizada.
 - Integração apenas no candidato `dsh/mapos-063-ach046`; sem produção/deploy. Tabela auditável em [RECONCILIACAO_074.md](RECONCILIACAO_074.md).
+
+## Checkpoint posterior — 07/12/2026, consolidação GPT
+[Reconciliação 100 atualizada](RECONCILIACAO_100.md) distingue referências históricas, integração atual e evidência focal. O Git confirma cinco blobs idênticos para 076/078/080 integrados em d80976f8; não confundir com homologação. 075/ACH-051 parcial não integrado, 079/ACH-016 sem patch e com ressalvas. 099 offline WIP e prova integrada ainda ND. 102 estacionada. A [fila de uso próprio](FILA_CORRECOES_MAPOS5.md) delimita os próximos recortes autorizáveis sem expansão automática.
+
+Divergência de contagens preservada: 074 29/55 técnico e 31/55 documental versus 100 28/55 técnico conservador. Não recalcular/elevar sem conciliação nominal e adjudicação; não somar integração, checks, infraestrutura ou jornadas a fechamento de ACH. Atualização dos documentos de domínio feita pelo GPT a partir de fontes Git e recibos, sem reexecutar laboratório. Lacunas locais e resultados novos continuam a cargo de validação real quando autorizada. O trabalho local da Luna-docs deve ser reconciliado por delta, sem repetir os trechos agora publicados.

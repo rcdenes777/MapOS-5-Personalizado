@@ -578,6 +578,11 @@ Cada achado recebe evidência de reprodução ou refutação, impacto real, deci
 
 - **Atualização DSH-102 — residual comercial em validação (mandato de preparação, não resultado):** `gpt/MAPOS-DSH-102/MANDATO.md` (ref `30c8d22`) delimita validação futura de duas linhas legítimas de venda idênticas, inseridas pelo fluxo normal, preservadas nos relatórios SKU rapid/custom e exportações PDF/XLSX. Evidências focais já aceitas, sem expansão: 027 SQL/`UNION ALL` nas projeções de SKU (Consolidação 061); 071 jornada UI de OS e XLSX (Consolidação 071); 101 oráculo rapid aceito offline (A22) e PDFs custom aceitos em runtime (A30), detalhados acima. Esses aceites componentes não comprovam o novo percurso de venda do 102 nem fecham ACH-020. **Residual comercial em validação; ACH-020 integral, concorrência, faturamento e homologação permanecem ND.**
 
+**Atualização contemporânea de prioridade — uso próprio (07/12/2026):** por ordem do proprietário (`d75d5c13`; sequenciamento `c136857`), a fila declarada é **099 → preservação de arquivos ACH-016/051/052 → segurança/privacidade ACH-002/044/014/055 → jornada OS 085–092/098 → homologação**. Esta é ordem de prioridade, não execução nem autorização automática dos passos futuros.
+- **099 — PREPARAÇÃO OFFLINE:** objetivo simplificado: backup nativo ZIP SQL + cópia física separada, destino independente, sessão nova e download/restauração do arquivo provados por bytes/hash. Limites atuais: sem start, Docker, browser, porta ou roots runtime; runners/setter antigos seguem bloqueados; A71 opção 1; canônica v1.0.3 (`07e6…`) intacta. Fonte: mandato `gpt/MAPOS-DSH-099/MANDATO-PREPARACAO.md` (`8ae7ffa9`) e recibo de retomada `dsh/MAPOS-DSH-099/RECIBO-RETOMADA-099.md` (autorização `7b32f29e`).
+- **102 — ESTACIONADA_WIP_PRESERVADO:** checkpoint preservado `47/47` (`e182a8b7…`); WIP não é resultado, sem retomada automática ou start; retomada exige mandato específico novo. Este estado corrente supersede o sequenciamento comercial anterior sem descartar o contrato/WIP. Fonte: `dsh/MAPOS-DSH-102/RECIBO-DESPACHO.md` e `gpt/MAPOS-DSH-102/MANDATO.md`.
+- A matriz de 55 achados e o contador conservador 28/55 permanecem inalterados; nenhum achado é fechado por esta atualização.
+
 ## Consolidação 074 — ACH-032, ACH-026 e ACH-020 (05/12/2026)
 
 ### ACH-032 — aceite focal HTTP500/rollback; v4 opcional

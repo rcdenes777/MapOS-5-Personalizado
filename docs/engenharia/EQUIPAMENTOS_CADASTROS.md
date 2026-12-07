@@ -80,3 +80,9 @@ Relações físicas de unidade e retrato verificadas no [DER](banco/DER.md). Rel
 - CAD-001–005: [TrifaseCadastroTest](../../tests/Unit/TrifaseCadastroTest.php#L30-L95), métodos testClassificacaoPrivadaIdempotenteComHistoricoEConflito, testCategoriaInvalidaEMotivoVazioNaoGravam, testCorrecaoUnidadeNaoTransfereClienteNemAlteraModelo, testSeloDuplicadoNaoGravaCorrecao, testAlteracaoModeloPreservaUnidadesEGuardaAntesDepois.
 
 Vínculos por nome de teste, não confirmação de execução. Pendente: ler asserts, helper de categorias/permissões, fluxo de exclusão/proteção de legado, views e concorrência MySQL.
+
+## Evidência focal de identidade física e Unicode — DSH-090 (06/12/2026)
+
+Candidato `d80976f8db089db48e2077cec78b3b364a0a4aab`; recibo `dsh/MAPOS-DSH-090/RECIBO-EQUIPAMENTO-ENCODING.md`. Pelo menu Ordens de Serviço → Nova OS, o cenário criou OS Aberto e vínculos físicos cliente→unidade→modelo e OS→retrato→unidade. Selo, série e IMEI vazios, aceitos no caso executado; descrição canônica com separador U+00B7, estado de entrada manual. Não equivale a teste de unicidade, troca de titularidade ou todas as flags/permissões.
+
+O caractere de substituição visto na missão 089 não deve ser classificado como corrupção comprovada: em 090, DOM/POST, HEX da coluna utf8mb4 e HTML/DOM final da descrição mostram C2 B7; o cliente de consulta do runner negociava latin1 e entregou B7, depois decodificado como UTF-8. A primeira alteração de bytes observada está nesse canal de evidência. Causa retrospectiva de 089 é inferência apoiada, não prova; charset efetivo da conexão da app, valores individuais de flags e DOM final do estado manual ND. Em 091 o cliente do runner explicitamente UTF-8 produziu C2B7. Não alterar charset de produto com base nesse falso diagnóstico; verificar bytes e configuração do cliente de evidência. RC0 e manifesto 9/9 reportados, revisão limitada. A evidência amplia o entendimento da entrada 089, sem substituir testes negativos.

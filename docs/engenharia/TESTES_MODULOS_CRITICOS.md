@@ -95,3 +95,18 @@ Reutilizar barreiras de [TrifaseOrcamentoMysql](../../tests/Integration/TrifaseO
 
 ### SEM-REV S05 — oráculos
 QA-012: corrigida a linha EST-001/002 para não tratar origem vazia como inválida. QA-009/010: replay legítimo não deve recriar efeito; para testar conflito entre OS, construir versão válida da segunda OS antes de reutilizar chave; expiração/revogação precisam de tentativa de escrita direta, não só listagem. QA-011: alteração de quantidade não prova hash independente de preço. Reutilizar evidência focal anterior sem reexecutar; separar guardas, estados, mensagens, valores e controle positivo em cada caso.
+
+## Reuso dos ensaios ordinários — candidato d80976f8 (07/12/2026)
+
+A [reconciliação](RECONCILIACAO_100.md) reúne estados 084–098. As provas abaixo são focalmente reaproveitáveis sob mesmas premissas (código efetivo, configuração, fixture e regra), não execução de todos os CORE-J. Não fazer rerun apenas para produzir relatório.
+
+| Recorte já demonstrado | Fonte de conhecimento | Residual pertinente |
+|---|---|---|
+| Formulários, cálculos, cadastros comuns: 48 Unit/230 asserts | 084 complemento | Não HTTP/MySQL integral; baseline de issues, vendor não autenticado byte a byte |
+| Formalização, recebimentos, estorno ordinário | 085/086/091/092, [FIN](FINANCEIRO_OS.md) | Estorno UI, cancelamento, guardas e composição de exceções, histórico integral |
+| Entrada de estoque, baixa e devolução integral da linha | 087, [EST](ESTOQUE_CUSTOS.md) | Criação/exclusão, retirada parcial, cancelamento/repetição, custo |
+| Entrada OS e unidade/modelo/retrato | 089/090, [EQP](EQUIPAMENTOS_CADASTROS.md) | Identidade em todos canais/flags, negativos |
+| Publicar/aprovar versão uma vez, sem novos efeitos | 098, [ORC](ORCAMENTO_PUBLICACAO.md) | Demais versões/canais, reenvio e segurança |
+| Concluir, garantia e entrega | 088/092, [ATE](ATENDIMENTO_ENTREGA.md) | Cancelamento/retorno de garantia e exceções; não fundir fixtures |
+
+Para uso próprio, preparar a próxima jornada focal a partir da regra residual realmente utilizada, com um controle positivo e negativo material, não repetir toda matriz concorrente/comercial. A integração de 076/078/080 tem identidade de bytes confirmada no Git, mas não amplia por si só a cobertura funcional. Despacho e execução dependem de mandato/gates próprios.

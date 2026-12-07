@@ -105,3 +105,16 @@ ACH-030 incorpora variantes de mudança de exigir_2fa e grupo inativo em princip
 
 ### Refinamento da fila — SEM-REV S04
 ACH-015 inclui remoção administrativa concorrente com worker já carregado, retorno de delete ignorado e rótulo de data mutável. Manter prioridade/família original, validar transporte fake e política de cancelamento, sem alegar envio real. ACH-018/019/024/025/026/041 e readiness permanecem abertos; nenhum novo ID.
+
+## Sequência operacional de uso próprio — 07/12/2026
+Esta seção orienta prioridade, não altera P0/P1 históricos nem autoriza execução. A [reconciliação atual](RECONCILIACAO_100.md) confirma 076/078/080 presentes por identidade de bytes no candidato d80976f8; não reaplicar os três patches. 075/ACH-051 parcial com RED material, 079/ACH-016 contraprova focal sem patch. Contador conservador de 100: 28/55, divergência 074 explícita; nenhum fechamento novo.
+
+| Ordem | Recorte | Critério mínimo e fronteira |
+|---|---|---|
+| 1 | DSH-099 recuperação ordinária | Concluir preparação offline e revisão antes de runtime autorizado; SQL + storage, destino vazio independente, nova sessão, hash/download, origem preservada. Sem nova infraestrutura. |
+| 2 | ACH-016/051/052, instalação/upgrade/arquivos | Reusar 079/075/078; verificar aplicabilidade da migração ao candidato e instalação pretendida; preservar fontes e rollback. Se a atualização exige migration não segura, bloqueio focal. Não reexecutar migration já aplicada em produção por curiosidade. |
+| 3 | ACH-002/044/014/055, identidade e canais em uso | Confirmar configuração efetiva e guardas aplicáveis; proteger dados internos, sessão, autenticação e valores. Reusar evidência 080 no recorte aceito. Sem reabrir operações restritas ou ampliar canais não usados. |
+| 4 | OS integrada: cancelamento/devolução/garantia/financeiro | Reusar provas ordinárias 085–092/098; testar somente riscos materiais residuais e interações ainda não provadas. Não confundir aprovação, pagamento, entrega e garantia. |
+| 5 | Homologação de candidato exato | Instalação/reinício, smoke, backup local e externo protegido, recuperação e rollback demonstráveis, escopo de uso explícito; autorização do proprietário antes de produção. |
+
+Vendas avulsas/102, API/gateways/portal não usados e escala avançada podem ser adiados somente quando indisponibilidade/desativação efetiva e ausência de dependência nos fluxos usados forem verificadas. Não retirar requisito crítico de segurança por baixo volume. Lista ampla histórica preservada para MapOS 7. Execução, revisão e autorização em mandatos próprios; nenhum start, deploy, dados reais, compra ou merge por esta publicação.

@@ -14,10 +14,10 @@ Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC: [Trifase_estoque_model
 | EST-006 | Contagem exige saldo esperado exatamente igual ao saldo sob trava; rejeita desatualizado, aceita contagem zero. | movimentar L80–83 |
 | EST-007 | Estoque nunca negativo nem acima de 2147483647; entrada altera precoCompra de referência, não preço de venda. | movimentar L84–96 |
 | EST-008 | Atualizar saldo e registrar evento em mesma transação; replay idêntico retorna evento existente; conflito de hash recusa. | movimentar L53–102, transacao/reenvio |
-| EST-009 | Capturar custo unitário na inclusão do item nativo: produto usa precoCompra vigente ou null, serviço usa última definição ou null. Capturar descrição e quantidade inteira. | capturarItem L106–130 |
+| EST-009 | Capturar custo unitário na inclusão do item nativo: produto usa precoCompra vigente ou null, serviço usa última definição ou null. Capturar descrição e quantidade: inteira para produto, decimal persistido para serviço (ACH-001). | [capturarItem](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L106), [quantidadeCusto](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L225) |
 | EST-010 | Definir custo de serviço com motivo, versão esperada do último evento ou 0, custo inteiro em centavos; gravar novo evento, preservar anteriores. | definirServico L137–154 |
-| EST-011 | Complementar/corrigir custo do item sob trava OS, item pertence à OS e tipo, comparar versão anterior, gravar evento; não alterar preço comercial. | registrarCustoItem L186–217 |
-| EST-012 | Resumo usa última versão de custo por linha, multiplica pela quantidade atual convertida para int. Desconhecido permanece null na linha e incrementa contador; somatório de conhecidos exclui OS Cancelado. | resumoOs L156–183 |
+| EST-011 | Complementar/corrigir custo do item sob trava OS, item pertence à OS e tipo, comparar versão anterior, gravar evento com quantidade preservada (inteira para produto, decimal para serviço); não alterar preço comercial. | [registrarCustoItem](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L191) |
+| EST-012 | Resumo usa a última versão do custo unitário em centavos por linha e a quantidade atual persistida (produto inteiro, serviço decimal sem truncamento). Multiplica e arredonda uma única vez por linha ao centavo mais próximo, meio centavo para cima (HALF_UP); soma os valores de linha, sem arredondar novamente o total. Custo ou quantidade desconhecidos mantêm valor null; zero conhecido é distinto. Em OS Cancelado, mantém linhas e exclui valores e desconhecidos dos agregados. Excesso do limite inteiro é rejeitado. | [resumoOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L156), [quantidadeCusto](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L225), [custoDaLinha](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L245) |
 | EST-013 | Exibir histórico ordenado ID desc, filtro data/tipo e página de 50 registros. | historico L9–21 |
 
 ## Movimento e efeito físico
@@ -33,7 +33,7 @@ Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC: [Trifase_estoque_model
 
 Não somar todos os eventos para deduzir saldo físico: consumo/conciliação registram baixa resolvida sem movimentação física. Exemplo: saída 3 da linha, consumo 1 → razão pendente 2; estoque não volta 1. Se quantidade atual da linha excede a baixa comprovada, os_devolucao retorna null. A chamada superior de cancelamento define como conciliar/excluir a linha; ver [cancelamento](CANCELAMENTO_OS.md). Não equiparar null retornado a sucesso de devolução.
 
-Custo de compra é referência para novos usos, não FIFO/média ponderada. Custo histórico é snapshot ou correção explícita. O resumo converte quantidade de serviço para int; a compatibilidade com serviços de quantidade fracionária precisa de validação específica. Não alterar algoritmo nesta documentação.
+Custo de compra é referência para novos usos, não FIFO/média ponderada. Custo histórico é snapshot ou correção explícita. No baseline histórico d2f9b2e0, o resumo truncava a quantidade de serviço para inteiro. ACH-001 corrigiu esse comportamento: no candidato publicado `d80976f8db089db48e2077cec78b3b364a0a4aab`, captura, correção e resumo preservam a fração persistida e o custo em centavos é arredondado uma vez por linha (HALF_UP). Exemplo aritmético: 0,5 × 15 centavos = 7,5 centavos → 8 centavos; 1,5 × R$ 80,00 = R$ 120,00. O aceite focal DSH-059 permanece intacto; não equivale a homologação de todos os consumidores. Nenhuma mudança de algoritmo nesta documentação.
 
 ## Contratos HTTP
 
@@ -60,7 +60,7 @@ Produto pode mostrar histórico mesmo com flag desligada se há eventos. Serviç
 | os_id/os_item_id | vínculo lógico à OS e linha de produto; ambos validados com produto_id |
 | motivo/usuario_id/operacao/payload_hash/id | justificativa, autor, chave/hash e identidade do evento |
 | trifase_os_custos.os_id/tipo/item_id | linha de OS polimórfica produto→produtos_os.idProdutos_os, servico→servicos_os.idServicos_os; FK apenas OS |
-| quantidade/custo_unitario_c | quantidade capturada (int) e custo de referência nullable |
+| quantidade/custo_unitario_c | quantidade capturada (produto inteiro, serviço decimal); custo unitário de referência nullable, em centavos. O snapshot físico de 29/11 registra INT; a [migration de 04/12](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/database/migrations/20261204010000_trifase_custo_quantidade.php) do candidato define DOUBLE NOT NULL. Não afirmar schema vivo. |
 | descricao/origem | descrição capturada ou motivo de correção, origem distingue inclusão e custo informado |
 | id/usuario_id/criado_em/operacao/payload_hash | versão/evento e auditoria |
 | trifase_servico_custos.servico_id/valor_c | serviço e custo unitário conhecido em centavos |
@@ -71,16 +71,17 @@ A descrição é semântica da escrita observada; campos adicionais não explica
 
 ## Testes localizados (nome, não execução)
 
-[TrifaseEstoqueTest](../../tests/Unit/TrifaseEstoqueTest.php):
-- EST-002/007/008: [testEntradaAtualizaReferenciaPreservaVendaEReenvioNaoDuplica](../../tests/Unit/TrifaseEstoqueTest.php#L45).
-- EST-007: [testSaidaInsuficienteNaoAlteraSaldoOuHistorico](../../tests/Unit/TrifaseEstoqueTest.php#L59).
-- EST-006: [testContagemExigeSaldoEsperadoEAceitaZerar](../../tests/Unit/TrifaseEstoqueTest.php#L69).
-- EST-009/010/011: [testCustoNoUsoNaoMudaComPrecoFuturoNemIncluiLegadoComoZero](../../tests/Unit/TrifaseEstoqueTest.php#L80), [testServicoSnapshotMantemCustoAnteriorAposAlteracao](../../tests/Unit/TrifaseEstoqueTest.php#L92), [testCustoExplicitoLegadoIdempotentePreservaVersoesERecusaItemOutraOs](../../tests/Unit/TrifaseEstoqueTest.php#L101).
-- EST-012: [testCanceladaNaoSomaCustosEReativacaoPreservaReferencia](../../tests/Unit/TrifaseEstoqueTest.php#L111).
-- EST-008: [testRollbackExternoReverteItemSaldoECusto](../../tests/Unit/TrifaseEstoqueTest.php#L119).
-- EST-004/005: [TrifaseCancelamentoTest](../../tests/Unit/TrifaseCancelamentoTest.php), casos retirada parcial, baixa de outra linha e falha de devolução.
+[TrifaseEstoqueTest](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php) (candidato publicado):
+- EST-002/007/008: [TrifaseEstoqueTest::testEntradaAtualizaReferenciaPreservaVendaEReenvioNaoDuplica](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L45).
+- EST-007: [TrifaseEstoqueTest::testSaidaInsuficienteNaoAlteraSaldoOuHistorico](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L59).
+- EST-006: [TrifaseEstoqueTest::testContagemExigeSaldoEsperadoEAceitaZerar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L69).
+- EST-009/010/011: [TrifaseEstoqueTest::testCustoNoUsoNaoMudaComPrecoFuturoNemIncluiLegadoComoZero](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L80), [TrifaseEstoqueTest::testServicoSnapshotMantemCustoAnteriorAposAlteracao](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L123), [TrifaseEstoqueTest::testCustoExplicitoLegadoIdempotentePreservaVersoesERecusaItemOutraOs](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L132).
+- EST-009/011/012, ACH-001: [TrifaseEstoqueTest::testServicoFracionarioArredondaPorLinhaEPreservaQuantidade](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L92), [TrifaseEstoqueTest::testCapturaECorrecaoPreservamFracaoEHistorico](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L107).
+- EST-012: [TrifaseEstoqueTest::testCanceladaNaoSomaCustosEReativacaoPreservaReferencia](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L142).
+- EST-008: [TrifaseEstoqueTest::testRollbackExternoReverteItemSaldoECusto](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseEstoqueTest.php#L150).
+- EST-004/005: [TrifaseCancelamentoTest::testDevolucaoParcialMantemSaldoDaLinhaECustoEPerdaNaoVoltaAoEstoque](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseCancelamentoTest.php#L470), [TrifaseCancelamentoTest::testLinhaSemBaixaComprovadaConciliaSemUsarMovimentoDeOutraLinha](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseCancelamentoTest.php#L527), [TrifaseCancelamentoTest::testFalhaNaDevolucaoParcialReverteMovimentoEQuantidade](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/tests/Unit/TrifaseCancelamentoTest.php#L553).
 
-Pendências: consumidores em Os, API, Vendas, Produtos, migrations de inicialização e proteção com flag desativada; asserts, concorrência real, quantidade fracionária e tela. Não propor mudanças funcionais com base apenas na leitura.
+Pendências: consumidores em Os, API, Vendas, Produtos, migrations de inicialização e proteção com flag desativada; asserts residuais, concorrência real e consumidores/telas não cobertos pelo aceite focal de quantidade fracionária ACH-001/059. Não propor mudanças funcionais com base apenas na leitura.
 
 ## Evidência focal de estoque ordinário — DSH-087/089/098 (06/12/2026)
 

@@ -43,3 +43,16 @@ Baseline MapOS 5 d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado PROPOSTA, rast
 6. **T7-G06 — Revisão:** aprovar política do negócio, ADR de destino e resultado de ensaio com revisão independente; registrar divergências MapOS 5 em COR-5, não transportar defeito como requisito; nenhuma implantação por aceite documental isolado.
 
 Nenhum teste executado. Não há mapeamento coluna a coluna de destino porque o schema MapOS 7 não foi aprovado nesta rodada. Gate proposto não equivale a requisito aceito; evitar complexidade antes de avaliar necessidade e custo.
+
+## 4. Complemento de transferência — aprendizado das jornadas e recuperação (07/12/2026)
+
+Preservar A7-01–14 e gates anteriores; não é ADR aprovado, autorização para iniciar o MapOS 7 ou nova obrigação de implementar tudo na V1. Referências: [ARQ](ARQUIVOS_ARMAZENAMENTO.md), [ADM](ADMINISTRACAO_OPERACOES.md), [QA-OPS](TESTES_OPERACAO_RECUPERACAO.md), [ORC](ORCAMENTO_PUBLICACAO.md), [FIN](FINANCEIRO_OS.md), [ACHADOS](ACHADOS_REVISAO.md). O planejamento vigente do MapOS 7 já prevê arquivo privado, checksum, restauração, concorrência real, idempotência e vínculos com ciclos independentes; especificar detalhes no G0, sem antecipar infraestrutura.
+
+| Candidato | Aprendizado transferível / proposta técnica revisável |
+|---|---|
+| A7-09 | Separar identidade do registro, vínculo autorizado, nome original, localização e integridade dos bytes. Avaliar SHA-256 em fluxo de upload/restore como checksum persistido; não usar hash como credencial ou autorização. Deduplicação física é opcional, condicionada a benefício e isolamento; remover vínculo não apaga outro legítimo. Não deduzir nome original de nome aleatório legado. |
+| A7-10/13 | Backup completo é conjunto coerente banco + storage + configuração/material de recuperação protegidos. Manifesto de versão/schema e arquivos com tamanho/checksum, restore em destino independente, nova sessão e acesso aos bytes originais. SQL e formato estrutural nativo para recuperação, CSV/JSON para intercâmbio se necessário. Provar recuperação ordinária primeiro; ampliar automação e falhas segundo risco. Não transportar permissividade de datas zero como política nova sem migração explícita. |
+| A7-01/02/03/04 | Aprovação de versão não gera recebimento ou entrega nem duplica baixa de estoque (098 focal); pagamento parcial/total, projeção reconciliada, finalização, previsão, garantia e entrega são fatos distintos (092 focal). Não combinar as duas fixtures como uma prova ponta a ponta. |
+| A7-01/04/06/13 | Projetar controle de edição concorrente (avaliar versão de registro e conflito explícito), transações e restrições para dinheiro/estoque, idempotência para reenvios; não introduzir mecanismo distribuído sem requisito. Casos com duas conexões no motor alvo; política de resolução de conflito a definir. |
+
+A 093 demonstra portabilidade condicionada do dump e não prova restauração física; 099 em preparação, resultado ND. As propostas não alteram o MapOS 5 nem a contagem conservadora 28/55. Reutilizar oráculos qualificados sob premissas válidas e revisar deltas materiais; não copiar todo o laboratório nem reexecutar evidência somente para gerar documentação.

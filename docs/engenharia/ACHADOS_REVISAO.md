@@ -665,3 +665,9 @@ Base documental real desta atualização: `29dde5071b9232f1c4bb0c43d74ea546d3572
 **Matriz de ACH e contagem:** nenhum ID alterado ou removido. As missões 084–098 registram estados de missão/prova de produto e infraestrutura; as fontes desta consolidação não adjudicam fechamento integral de ACH individual. ACH-044 permanece estacionada. `6/6` da infraestrutura não é progresso de produto nem fechamento de ACH. Preservam-se os 55 IDs (ACH-001–ACH-055), 38 P0/17 P1 e o contador conservador técnico 28/55 até adjudicação própria, sem recálculo.
 
 **Fontes de continuidade ND:** `HANDOFFS/mapos5-engenharia/CURRENT.md` não disponível no clone local; memória do Supervisor citada no mandato não consultada nesta sessão. Missão 099 com recibo de proposta offline `4070689`; staging e execução ND. Nenhum conteúdo inferido.
+
+### Atualização de estado — 07/12/2026 (sem promoção de ACH)
+
+A [reconciliação corrente](RECONCILIACAO_100.md) confirma por comparação Git e igualdade de cinco blobs que os candidatos isolados 076 (ACH-040), 078 (ACH-052-D) e 080 (ACH-002) estão presentes no candidato d80976f8. A fila de integração da 081 é histórica; não reaplicar esses patches. Os aceites focais e resíduos originais permanecem, inclusive a ressalva de outros canais e segurança na 080. A 075 continua parcial e não integrada, a 079 sem patch. Ver [MIG](MIGRACAO_INTEGRIDADE.md), [ADM](ADMINISTRACAO_OPERACOES.md), [ARQ](ARQUIVOS_ARMAZENAMENTO.md).
+
+099: preparação offline com checkpoint A85 e 75/75 reportados, discriminante de destino simulado, WIP sem revisão final; janela sem escritores, execução real e cleanup ND. A ordem de 07/12 delimita uso próprio e proíbe expansão; 102 estacionada. A diferença entre contadores 074 e 100 está registrada na reconciliação; não recalcular por inferência nem declarar novo fechamento. Os 55 IDs preservados. Nenhum novo teste, código ou produção alterado nesta consolidação.

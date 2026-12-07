@@ -26,3 +26,9 @@ Quantidade decimal de serviço preservada na linha e nos valores comerciais; est
 ### Complemento SEM-REV S02B — quantidade, preço e configuração
 
 Reabertos osItemDoFormulario L363–453 e Os::adicionarItem L1403–1483. ITE-004/006 mantêm serviço decimal e desconto individual integral válido; ITE-005 recusa presença dos três campos de preço/desconto sem consulta financeira e usa preço do cadastro, não inferir ausência de persistência de preço. ITE-008: captura de custo condicionada a trifaseEstoqueHabilitado, baixa de produto ao control_estoque e razão por linha disponível; flags não equivalentes. Não transportar regra da OS para venda ou API sem comparar seus writers. Preservar proteção e fixtures isoladas (ACH-001/006/035).
+
+## Evidência focal de composição — DSH-086/089 (06/12/2026)
+
+Candidato `d80976f8db089db48e2077cec78b3b364a0a4aab`. DSH-086 (`dsh/MAPOS-DSH-086/RECIBO-COMPOSICAO-COMERCIAL.md`): produto 2×5000c + serviço 2×2500c, desconto geral 10%; oráculo deriva quantidade/preço relidos do DB, não total pré-fornecido. Os_model::totais com callback real a Trifase_financeiro_model::formalizarCalculado: bruto 15000c, desconto 1500c, líquido/saldo 13500c, obrigação e projeção ativa coerentes. Cinco checks RC0, manifesto 7/7 reportados; duas tentativas anteriores falharam no harness antes da prova final. Não é teste de bordas de arredondamento ou concorrência.
+
+DSH-089 (`dsh/MAPOS-DSH-089/RECIBO-JORNADA-ENTRADA.md`): UI criou OS Aberto, incluiu as mesmas quantidades/valores e desconto 10.00 tipo porcento; DB e UI 15000/1500/13500c, estoque 10→8. Manifesto 22/22 reportado; entrada parcial por equipamento/encoding então não comprovados (ver [EQP](EQUIPAMENTOS_CADASTROS.md), DSH-090). Preservar semântica de preço, quantidade, subtotal e desconto; nenhuma prova geral de fallback legado, custo, edição simultânea, API ou todas as combinações de desconto. Relacionar [FIN](FINANCEIRO_OS.md).

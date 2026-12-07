@@ -4,6 +4,16 @@
 **Baseline de código:** [`d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b), branch v5-trifase.  
 **Método:** engenharia reversa de fontes primárias no Git, referências a classes, métodos, migrations e testes; nenhum documento histórico usado como autoridade. O material anterior não é sobrescrito. Nenhum código ou dados de produção alterados.
 
+## Estado corrente — 07/12/2026
+
+Este índice preserva o baseline histórico d2f9b2e0; os complementos V-LAB/V-SRC posteriores são explicitamente associados ao candidato d80976f8. Para continuidade operacional, ler primeiro [RECONCILIACAO_100.md](RECONCILIACAO_100.md), seção de consolidação GPT, e [FILA_CORRECOES_MAPOS5.md](FILA_CORRECOES_MAPOS5.md), sequência de uso próprio. As tabelas históricas abaixo não significam que todos os testes ainda estejam pendentes: os complementos de domínio e QA registram evidências focais de 084–098, limites de 075–080 e resultados anteriores.
+
+- Integração de 076/078/080 confirmada por igualdade dos cinco blobs no candidato; não reaplicar patches por causa de fila histórica.
+- 55 IDs preservados; contagem conservadora da 100 é 28/55, divergência da 074 registrada, não percentual do produto pronto.
+- 099 em preparação offline (sem recuperação integrada provada), 102 estacionada.
+- [Transferência MapOS 7](TRANSFERENCIA_MAPOS7.md) consolida invariantes e propostas, sem autorização de desenvolvimento.
+- Documentação GPT em branch separada, preservar trabalho local da Luna-docs e reconciliar somente o delta comprovável. Nenhuma homologação integral ou alteração de produção.
+
 ## 1. Controle documental
 
 O código observado descreve a implementação existente, não necessariamente a intenção original ou todos os requisitos do negócio. Uma divergência é um achado a revisar, não autorização para alterar o software. IDs de requisitos servem para rastreabilidade e não representam novas funcionalidades aprovadas.

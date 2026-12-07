@@ -576,6 +576,8 @@ Oráculo H/M em laboratório isolado: operador sintético ativo com 2FA e versã
 
 Cada achado recebe evidência de reprodução ou refutação, impacto real, decisão de produto e, quando autorizado, regressão focal. Não transformar achados em autorização de patch. Revisar outros pontos anotados nos contratos (chaves derivadas de devolução, regularização de orçamento, relações lógicas, consumidores de legado). Não repetir leitura ou testes sem objetivo. Nenhum agente Hermes foi acionado nesta etapa.
 
+- **Atualização DSH-102 — residual comercial em validação (mandato de preparação, não resultado):** `gpt/MAPOS-DSH-102/MANDATO.md` (ref `30c8d22`) delimita validação futura de duas linhas legítimas de venda idênticas, inseridas pelo fluxo normal, preservadas nos relatórios SKU rapid/custom e exportações PDF/XLSX. Evidências focais já aceitas, sem expansão: 027 SQL/`UNION ALL` nas projeções de SKU (Consolidação 061); 071 jornada UI de OS e XLSX (Consolidação 071); 101 oráculo rapid aceito offline (A22) e PDFs custom aceitos em runtime (A30), detalhados acima. Esses aceites componentes não comprovam o novo percurso de venda do 102 nem fecham ACH-020. **Residual comercial em validação; ACH-020 integral, concorrência, faturamento e homologação permanecem ND.**
+
 ## Consolidação 074 — ACH-032, ACH-026 e ACH-020 (05/12/2026)
 
 ### ACH-032 — aceite focal HTTP500/rollback; v4 opcional

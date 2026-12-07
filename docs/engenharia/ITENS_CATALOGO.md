@@ -17,7 +17,7 @@ Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC: [produtos helper](../.
 
 ## Exemplo sintético
 
-Serviço 1,5 unidades × R$ 200,00 = R$ 300,00 bruto; 10% individual = R$ 270,00. O custo unitário interno é um dado diferente. Se R$ 80,00 por unidade, espera-se R$ 120,00 de custo para 1,5 unidades sob interpretação unitária. Código do resumo atual converte quantidade para inteiro, portanto calcula R$ 80,00. Ver ACH-001 para evidências, limites e teste de reprodução. Não modificar dados ou regras nesta documentação.
+Serviço 1,5 unidades × R$ 200,00 = R$ 300,00 bruto; 10% individual = R$ 270,00. O custo unitário interno é um dado diferente. Se R$ 80,00 por unidade, o custo de 1,5 unidades é R$ 120,00. No baseline histórico, o resumo truncava para inteiro e calculava R$ 80,00; no candidato publicado `d80976f8db089db48e2077cec78b3b364a0a4aab`, ACH-001 preserva o decimal persistido e arredonda o custo em centavos uma única vez por linha (HALF_UP), antes da soma. Ver [EST-009/011/012](ESTOQUE_CUSTOS.md), [custoDaLinha](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Trifase_estoque_model.php#L245) e o aceite focal DSH-059 registrado em ACH-001. Não confundir custo interno com preço comercial nem ampliar o aceite para outros consumidores. Não modificar dados ou regras nesta documentação.
 
 ## Critérios de verificação
 

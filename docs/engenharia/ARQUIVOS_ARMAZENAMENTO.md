@@ -47,3 +47,17 @@ Critérios: validar arquivo sintético permitido/inválido, limites, acesso com/
 ### Complemento SEM-REV S02B — escopo de consistência e cache
 
 Reabertos Arquivos L100–149 e L166–212: o erro de metadados após upload não chama limpeza nesse ramo; delete primeiro banco e depois unlink sem conferir resultado. Preservar as guardas de localização e MIME, não classificar byte órfão como exposição demonstrada (ACH-016). Download geral usa cache padrão; mídia agregada verifica sessão, posse, publicação e MIME antes de entregar (Publico_cliente L173–200). Não atribuir política no-store do portal a todo arquivo; revogar acesso futuro não apaga cópia já entregue.
+
+## Complemento de engenharia — anexos de OS (07/12/2026)
+
+V-SRC no candidato `d80976f8db089db48e2077cec78b3b364a0a4aab`, distinto do baseline original. [Os::anexar](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/controllers/Os.php#L1754-L1865), [Os_model::anexar/getAnexos](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/models/Os_model.php#L518-L534), [helper](https://github.com/rcdenes777/MapOS-5-Personalizado/blob/d80976f8db089db48e2077cec78b3b364a0a4aab/application/helpers/armazenamento_helper.php).
+
+| ID | Regra observada no candidato |
+|---|---|
+| ARQ-OS-01 | O vínculo autoritativo é `anexos.os_id → os.idOs`; `idAnexos` identifica a linha. O model consulta por os_id. O nome aleatório do arquivo não codifica a identidade da OS. |
+| ARQ-OS-02 | Upload pelo painel organiza a pasta relativa `anexos/MM-AAAA/OS-{idOs}`, usando ID da OS validada e mês do envio. Campos gravados: anexo (nome físico), url vazia, thumb, path (pasta relativa), os_id. A mesma OS pode receber arquivos em meses diferentes. |
+| ARQ-OS-03 | A imagem pode gerar `thumbs/thumb_{nome}`; thumb vazio significa que não houve miniatura registrada. Não inventar miniatura ausente. A leitura combina path, nome ou thumbs/nome e resolve a raiz configurada; há compatibilidade de leitura com caminho absoluto legado dentro de raiz autorizada. |
+| ARQ-OS-04 | O upload usa nome aleatório, não SHA-256 do conteúdo. Se a inserção da linha falhar, o controller tenta remover o original; a atomicidade integral entre banco, original e miniatura não decorre disso. |
+| ARQ-OS-05 | O controller de anexo/download exige vOs e resolve o registro pelo ID antes de localizar o arquivo. A proteção de outros canais e a política de escopo continuam sujeitas aos testes próprios. |
+
+Recuperação: preservar os registros do banco e a árvore de arquivos relativa à STORAGE_PATH, inclusive miniaturas registradas e bytes originais. Não renomear arquivos em massa nem reconstruir associação pela pasta. Verificar caminhos legados e o vínculo em vez de presumir que mover a raiz resolve todos os casos. O ZIP SQL do painel não contém os bytes. Ver [ADM](ADMINISTRACAO_OPERACOES.md#complemento-de-engenharia--recuperação-07122026) e [QA-OPS](TESTES_OPERACAO_RECUPERACAO.md). O ensaio 093 recuperou metadados, não os arquivos; a 099 prepara a prova integrada. Nenhum novo teste nesta atualização. Não converter proposta de hash/deduplicação do MapOS 7 em mudança no v5.

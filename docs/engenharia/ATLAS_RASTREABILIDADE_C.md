@@ -9,23 +9,23 @@ Contratos: [RETORNOS_GARANTIA](https://github.com/rcdenes777/MapOS-5-Personaliza
 ```mermaid
 flowchart TD
  N1["AT-T8.1 - Criar retorno com origem"] --> N1I["Linhagem e prazo da raiz"]
- N1I --> N1T["Trifase_retorno_model L61"]
+ N1I --> N1T["TrifaseRetornoTest L57"]
  N1T --> N1E["ND - teste localizado: Teste localizado"]
  class N1E nd
  N2["AT-T8.2 - Avaliar e registrar custo"] --> N2I["Avaliação não executa solução"]
- N2I --> N2T["Trifase_retorno_model L171"]
+ N2I --> N2T["TrifaseRetornoTest L82"]
  N2T --> N2E["ND - teste localizado: Teste localizado"]
  class N2E nd
  N3["AT-T8.3 - Trocar unidade"] --> N3I["Uma baixa; nova unidade"]
- N3I --> N3T["Trifase_garantia_model L41"]
+ N3I --> N3T["TrifaseGarantiaOperacoesTest L147"]
  N3T --> N3E["ND - teste localizado: Teste localizado"]
  class N3E nd
  N4["AT-T8.4 - Reembolsar e corrigir"] --> N4I["Crédito distinto de devolução"]
- N4I --> N4T["Trifase_garantia_model L120"]
+ N4I --> N4T["TrifaseGarantiaOperacoesTest L83"]
  N4T --> N4E["ND - teste localizado: Teste localizado"]
  class N4E nd
  N5["AT-T8.5 - Novo orçamento de retorno"] --> N5I["Versão vigente e aprovada"]
- N5I --> N5T["Trifase_garantia_model L34"]
+ N5I --> N5T["TrifaseGarantiaOperacoesTest L271"]
  N5T --> N5E["ND - teste localizado: QA-014 / teste localizado"]
  class N5E nd
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -95,15 +95,15 @@ Contratos: [ARQUIVOS_ARMAZENAMENTO](https://github.com/rcdenes777/MapOS-5-Person
 ```mermaid
 flowchart TD
  N1["AT-T9.1 - Cadastrar e anexar"] --> N1I["Metadado e arquivo coerentes"]
- N1I --> N1T["Os L1754"]
+ N1I --> N1T["ArquivosTest L54"]
  N1T --> N1E["ACEITE FOCAL: ACH-034 / 066 TXT"]
  class N1E aceito
  N2["AT-T9.2 - Ler e conferir identidade"] --> N2I["Original e identidade íntegros"]
- N2I --> N2T["Arquivos L245"]
+ N2I --> N2T["MineAnexosViewTest L143"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 066 GET / 099 ND"]
  class N2E parcial
  N3["AT-T9.3 - Excluir com consistência"] --> N3I["Remoção sem perder vizinhos"]
- N3I --> N3T["Os L1872"]
+ N3I --> N3T["ArquivosTest L68"]
  N3T --> N3E["PARCIAL / CONDICIONADO: ACH-016 / 066"]
  class N3E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e
@@ -151,19 +151,19 @@ Contratos: [ADMINISTRACAO_OPERACOES](https://github.com/rcdenes777/MapOS-5-Perso
 ```mermaid
 flowchart TD
  N1["AT-T10.1 - Exportar SQL consistente"] --> N1I["Snapshot SQL consistente"]
- N1I --> N1T["Mapos L450"]
+ N1I --> N1T["BackupSqlTest L136"]
  N1T --> N1E["ACEITE FOCAL: ACH-040 / 076"]
  class N1E aceito
  N2["AT-T10.2 - Importar em destino independente"] --> N2I["Destino independente"]
- N2I --> N2T["backup_helper L6"]
+ N2I --> N2T["BackupSqlTest L136"]
  N2T --> N2E["PARCIAL / CONDICIONADO: 093 condicionado"]
  class N2E parcial
  N3["AT-T10.3 - Recuperar arquivo e sessão nova"] --> N3I["Sessão nova e bytes iguais"]
- N3I --> N3T["Os L1754"]
+ N3I --> N3T["MigracaoUploadsTest L148"]
  N3T --> N3E["ND - teste localizado: 099 ND"]
  class N3E nd
  N4["AT-T10.4 - Migrar e aferir schema"] --> N4I["Schema efetivo = esperado"]
- N4I --> N4T["20261204010000_trifase_custo_quantidade L7"]
+ N4I --> N4T["InstalacaoCompletaTest L254"]
  N4T --> N4E["PARCIAL / CONDICIONADO: 078-D / 075 parcial"]
  class N4E parcial
  classDef aceito fill:#d8f3dc,stroke:#238636,color:#12351e

@@ -42,4 +42,15 @@ Baseline MapOS 5 d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. Estado PROPOSTA, rast
 5. **T7-G05 — Retomada:** repetir lote, interromper após escrita e antes de checkpoint, refazer com identidade idempotente; comparar bytes e estado, simular rollback/restauração; preservar origem até aceite e autorização.
 6. **T7-G06 — Revisão:** aprovar política do negócio, ADR de destino e resultado de ensaio com revisão independente; registrar divergências MapOS 5 em COR-5, não transportar defeito como requisito; nenhuma implantação por aceite documental isolado.
 
-Nenhum teste executado. Não há mapeamento coluna a coluna de destino porque o schema MapOS 7 não foi aprovado nesta rodada. Gate proposto não equivale a requisito aceito; evitar complexidade antes de avaliar necessidade e custo.
+Nenhum teste de transferência V7 executado. Não há mapeamento coluna a coluna de destino porque o schema MapOS 7 não foi aprovado nesta rodada. Gate proposto não equivale a requisito aceito; evitar complexidade antes de avaliar necessidade e custo.
+
+## 4. Aprendizado focal da recuperação sintética (DSH-099)
+
+O [ACK A165](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/commit/a52a85b2f78afb74a192cf18629dfec07561c644) aceitou a recuperação sintética no MapOS 5, conforme [recibo 738840c](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/blob/738840cb9b8236c647a77859f9ffa4b2817a4cfa/dsh/MAPOS-DSH-099/RECIBO-A164-RESTORE-SINTETICO.md). A revisão independente permaneceu **PARTIAL/C**: conferiu artefatos retidos, não reproduziu a jornada de destino.
+
+- Separar a formação da origem da restauração. Capturar sem escritores, identificar origem e destino independente vazio, preservar originais e tentativas parciais e não executar seed sobre o restore.
+- Conferir banco **e** mídia: manifesto por arquivo, comparação de dados e metadados, integridade referencial e jornada autenticada com sessão nova e download com hash. Hash do bundle ou RC0 de importação, isoladamente, não comprovam recuperação.
+- Registrar e checar diagnósticos por instrução; delimitar qualquer transformação aos bytes, versão e efeito comprovados. Os avisos de largura, o alias `BOOLEAN` e a remoção de diretivas de índices foram específicos do MySQL e da fixture daquele ensaio, não padrões para a V7.
+- Definir deliberadamente o tratamento de dados transitórios, sessões e tokens. O recorte da 099 (54 tabelas persistentes e DDL de cinco transitórias sem linhas) não é regra de migração da V7, prova de backup concorrente ou recuperação de configurações/chaves em desastre completo.
+
+São insumos para T7-G01, G03, G05 e G06, sem promover gates, escolher arquitetura, copiar exceções legadas ou homologar produção.

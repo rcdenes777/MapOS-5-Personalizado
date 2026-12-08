@@ -45,6 +45,8 @@ T0 inventário (nome/arquivo); T1 estrutural (assert texto/rota/HTML); T2 lógic
 | [Relatórios](RELATORIOS.md): rota/permissão | [RelatoriosTest L42–60](../../tests/Unit/RelatoriosTest.php#L42-L60): reflexão e mapa contêm ações | T1; não prova autorização financeira real nem valores de XLSX | ACH-019–023 |
 | Cancelamento JS | [cancelamento.test.mjs L5–14](../../tests/js/cancelamento.test.mjs#L5-L14): POST simulado idItem 7, erro de negócio e exceção propagados | T2; não prova clique, CSRF, estoque ou tela real | CAN-G01 |
 
+**DSH-099 — evidência de missão, não teste novo da matriz:** [ACK A165](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/commit/a52a85b2f78afb74a192cf18629dfec07561c644) aceitou o recorte sintético de backup/restauração e jornada OS/anexo ([recibo 738840c](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/commit/738840cb9b8236c647a77859f9ffa4b2817a4cfa)). Luna PARTIAL/C para revisão independente de artefatos retidos; os oráculos de runtime são da execução do Farol. Não muda cobertura ou contagem ACH.
+
 ## 3. Achados sobre a própria qualidade (QA, separados de ACH de produto)
 
 | ID | Evidência objetiva | Risco e ação proposta |

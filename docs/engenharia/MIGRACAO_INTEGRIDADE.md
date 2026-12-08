@@ -4,6 +4,23 @@ Baseline d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b. V-SRC parcial; nenhum comando
 
 **Evidência executada (2026-11-30):** os pacotes de backup v5 e 4.55.2 foram restaurados em MySQL descartável, com checksums e storage conferidos — ver [EVID-REST](EVIDENCIA_RESTAURACAO_20261130.md). Isso prova recuperação de SQL, arquivos e configuração; a migração de caminho também foi executada (V-PROD, seção 8 da mesma página). **Não** prova upgrade de versão nem os cenários MIG-S/MIG-D, que continuam pendentes.
 
+## Evidência de recuperação sintética — DSH-099 (2026-12-08)
+
+O [ACK A165](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/commit/a52a85b2f78afb74a192cf18629dfec07561c644) aceitou o recorte focal do [recibo 738840c](https://github.com/rcdenes777/DSH-supervisor-bridge-lab/commit/738840cb9b8236c647a77859f9ffa4b2817a4cfa): no candidato `d80976f8`, MySQL 8.4.11 e migração `20261204010000`, a captura cooperativa sem escritores reuniu dados de 54 tabelas persistentes, DDL de cinco transitórias sem linhas e oito arquivos de mídia/proteção. O destino independente recebeu o backup sem seed ou migração, e a execução verificou schema, relações, dados, sessão nova, OS, PNG e miniatura. As 59 tabelas observadas nesse ensaio não substituem o baseline físico histórico acima. A revisão independente permaneceu **PARTIAL/C**; não reproduziu a jornada no destino.
+
+```mermaid
+flowchart LR
+    O[Origem sintética funcional] --> Q[Captura sem escritores]
+    Q --> D[Dump CLI e manifesto]
+    Q --> M[Árvore de mídia e hashes]
+    D --> R[Destino vazio independente]
+    M --> R
+    R --> V[Comparação de schema e dados]
+    V --> U[Sessão nova e download verificado]
+```
+
+O método efetivo foi dump CLI + cópia da mídia, não ZIP nativo. O ensaio não qualifica backup com escritores ativos, restauração de sessões antigas, recuperação completa de configurações/chaves, upgrade de versão nem produção. As derivações SQL descritas no recibo são específicas do ensaio, não regras gerais.
+
 ## 1. Proveniência e disposição
 
 | Estrutura | Fonte observada | Decisão/limite |

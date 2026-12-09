@@ -4,6 +4,9 @@
 **Baseline de código:** [`d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b`](https://github.com/rcdenes777/MapOS-5-Personalizado/commit/d2f9b2e0aaa7c04e66edbd10de7082997f0e9e6b), branch v5-trifase.  
 **Método:** engenharia reversa de fontes primárias no Git, referências a classes, métodos, migrations e testes; nenhum documento histórico usado como autoridade. O material anterior não é sobrescrito. Nenhum código ou dados de produção alterados.
 
+## Revisão final — pré-congelamento (09/12/2026)
+[ENC-001 — revisão final e preparação para congelamento](ENCERRAMENTO_MAPOS5.md): implantação reportada de d80976f8, evidências e limites, checklist de uso real, política de manutenção sob demanda, procedimentos e transferência ao MapOS 7. Aceite definitivo do proprietário pendente. Esta atualização documental não altera o baseline histórico abaixo nem implica homologação integral, merge ou deploy.
+
 ## 1. Controle documental
 
 O código observado descreve a implementação existente, não necessariamente a intenção original ou todos os requisitos do negócio. Uma divergência é um achado a revisar, não autorização para alterar o software. IDs de requisitos servem para rastreabilidade e não representam novas funcionalidades aprovadas.

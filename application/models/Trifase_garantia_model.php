@@ -39,6 +39,16 @@ class Trifase_garantia_model extends CI_Model
         $this->evento($id, (int) $v->origem_id, (int) $a->id, 'orcamento', ['versao_id' => $versao], $usuario, bin2hex(random_bytes(16)), hash('sha256', 'orcamento:' . $versao));
     }
 
+    /** Sem dados técnicos novos, os mesmos bytes do código anterior: o reenvio de uma troca já gravada continua reconhecido. */
+    public function hashTroca(int $id, array $d, array $atributos, int $avaliacao, int $usuario): string
+    {
+        if ($atributos === [] && array_filter(array_intersect_key($d, array_flip(Trifase_equipamento_model::CAMPOS_REFERENCIA)), static fn ($v) => $v !== '') === []) {
+            return hash('sha256', json_encode(['troca', $id, array_diff_key($d, array_flip(Trifase_equipamento_model::CAMPOS_REFERENCIA)), $avaliacao, $usuario], JSON_THROW_ON_ERROR));
+        }
+
+        return hash('sha256', json_encode($atributos === [] ? ['troca', $id, $d, $avaliacao, $usuario] : ['troca', $id, $d, $avaliacao, $usuario, $atributos], JSON_THROW_ON_ERROR));
+    }
+
     public function trocar(int $id, array $d, int $avaliacao, int $usuario, string $chave): int
     {
         $this->operador($usuario, $chave);
@@ -56,7 +66,7 @@ class Trifase_garantia_model extends CI_Model
             || $d['motivo'] === '' || ($d['selo'] === '' && $d['serie'] === '' && $d['imei'] === '')) {
             throw new DomainException('Informe origem da substituta, identificação, destino da antiga e motivo.');
         }
-        $hash = hash('sha256', json_encode($atributos === [] ? ['troca',$id,$d,$avaliacao,$usuario] : ['troca',$id,$d,$avaliacao,$usuario,$atributos], JSON_THROW_ON_ERROR));
+        $hash = $this->hashTroca($id, $d, $atributos, $avaliacao, $usuario);
         return $this->transacao($id, function ($v, $os) use ($id, $d, $atributos, $avaliacao, $usuario, $chave, $hash) {
             if ($r = $this->reenvio($chave, $hash)) {
                 return $r;

@@ -23,8 +23,10 @@ $v = static fn (string $campo): string => is_scalar($valoresCampos[$campo] ?? nu
         <?php } ?>
         <?= component('input', ['name' => $p . 'revisao', 'id' => $i . '-revisao', 'label' => 'Revisão', 'value' => $v('revisao'), 'help' => 'Ex.: V1.5. Revisões diferentes são referências diferentes.', 'attrs' => ['maxlength' => 40]]) ?>
         <?= component('input', ['name' => $p . 'linha', 'id' => $i . '-linha', 'label' => 'Linha ou família', 'value' => $v('linha'), 'attrs' => ['maxlength' => 100]]) ?>
-        <?php $this->load->view('trifase/catalogo-tecnico', ['prefixoTecnico' => $p, 'idTecnico' => $i, 'tipoTecnico' => $v('tipo_id'),
-            'valoresTecnico' => is_array($valoresCampos['atributos'] ?? null) ? $valoresCampos['atributos'] : [], 'exigirTecnico' => ! empty($exigirCampos)]); ?>
+        <?php if (trifaseCatalogoTecnicoDisponivel($this->db ?? null)) { ?>
+            <?php $this->load->view('trifase/catalogo-tecnico', ['prefixoTecnico' => $p, 'idTecnico' => $i, 'tipoTecnico' => $v('tipo_id'),
+                'valoresTecnico' => is_array($valoresCampos['atributos'] ?? null) ? $valoresCampos['atributos'] : [], 'exigirTecnico' => ! empty($exigirCampos)]); ?>
+        <?php } ?>
         <div class="grid min-w-0 gap-3 sm:col-span-2">
             <?= component('input', ['name' => $p . 'variante', 'id' => $i . '-variante', 'label' => 'Diferença desta variante', 'value' => $v('variante'), 'help' => 'Somente quando já existe uma placa com o mesmo código e revisão, mas com firmware, EEPROM, parâmetros ou aplicação diferentes.', 'attrs' => ['maxlength' => 100]]) ?>
             <?= component('input', ['name' => $p . 'justificativa_variante', 'id' => $i . '-justificativa', 'label' => 'Justificativa da variante', 'value' => $v('justificativa_variante'), 'attrs' => ['maxlength' => 2000]]) ?>

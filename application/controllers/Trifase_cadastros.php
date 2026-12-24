@@ -268,8 +268,13 @@ class Trifase_cadastros extends MY_Controller
                 $usuario = (int) $this->session->userdata('id_admin');
                 $texto = fn (string $campo): string => is_string($this->input->post($campo)) ? $this->input->post($campo) : '';
                 $numero = fn (string $campo): int => (int) filter_var($this->input->post($campo), FILTER_VALIDATE_INT, ['options' => ['default' => 0]]);
-                $dadosAtributo = fn (): array => ['rotulo' => $texto('rotulo'), 'unidade' => $texto('unidade'), 'obrigatorio' => $this->input->post('obrigatorio'),
-                    'filtravel' => $this->input->post('filtravel'), 'ordem' => $texto('ordem')];
+                // A unidade só vai quando o campo foi enviado: atributo em uso não a exibe, e omitir não é o mesmo que apagar.
+                $dadosAtributo = fn (): array => ['rotulo' => $texto('rotulo'), 'obrigatorio' => $this->input->post('obrigatorio'), 'filtravel' => $this->input->post('filtravel'), 'ordem' => $texto('ordem')]
+                    + ($this->input->post('unidade') === null ? [] : ['unidade' => $texto('unidade')]);
+                // Configuração e histórico na mesma transação: falha no histórico desfaz a configuração.
+                if (! $this->db->trans_begin()) {
+                    throw new RuntimeException('Catálogo indisponível.');
+                }
                 switch ($texto('acao')) {
                     case 'categoria':
                         $atributos->adicionarCategoria($texto('rotulo'), $usuario);
@@ -308,13 +313,18 @@ class Trifase_cadastros extends MY_Controller
                     default:
                         throw new DomainException('Ação inválida.');
                 }
+                if (! $this->db->trans_status() || ! $this->db->trans_commit()) {
+                    throw new RuntimeException('Não foi possível confirmar a configuração.');
+                }
                 $this->session->set_flashdata('success', 'Configuração registrada. Referências e OS existentes não foram alteradas.');
 
                 return redirect('trifase_cadastros/tipos' . ($tipoEscolhido ? '?tipo=' . (int) $tipoEscolhido : ''));
             } catch (DomainException $e) {
+                $this->db->trans_rollback();
                 $erro = $e->getMessage();
                 $this->output->set_status_header(422);
             } catch (RuntimeException $e) {
+                $this->db->trans_rollback();
                 $erro = 'Não foi possível confirmar a alteração.';
                 $this->output->set_status_header(500);
             }

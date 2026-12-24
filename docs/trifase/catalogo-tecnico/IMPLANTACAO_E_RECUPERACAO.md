@@ -47,11 +47,18 @@ SELECT m.id, m.modelo, c.valor FROM trifase_equipamento_modelos m JOIN trifase_c
 -- possíveis duplicidades por grafia (decisão manual, nunca automática)
 SELECT marca, REGEXP_REPLACE(UPPER(modelo),'[^A-Z0-9]','') k, COUNT(*) n, GROUP_CONCAT(id) ids FROM trifase_equipamento_modelos GROUP BY marca, k HAVING n > 1;
 ```
+Outro efeito, observado no teste: o código antigo, ao editar uma referência **com revisão ou variante**, recalcula a chave sem esses campos (as colunas permanecem). O código novo, ao receber um pedido cuja chave coincide mas cuja revisão/variante gravadas não conferem, **recusa** com a mensagem "tem a mesma chave, mas outra revisão ou variante" em vez de reatribuir a referência. Isso protege, mas indica que o catálogo precisa de conferência.
+
+Recomendação: **não voltar ao código anterior depois que as novas funções foram usadas**; corrigir para a frente. Se for inevitável: bloquear escritas do catálogo durante a janela, reabrir só depois de conferir as três consultas acima e de salvar de novo as referências afetadas (a edição na ficha recalcula o código principal e as duas chaves, sem fundir nada).
+
 Correção: salvar de novo a identificação da referência na ficha (com motivo) recria o código principal e a guarda. Duplicidades confirmadas exigem decisão do proprietário: o sistema **nunca funde** referências sozinho, e unidades e OS continuam apontando para a referência em que foram gravadas.
 
 ## Limitações conhecidas
 - A guarda de duplicidade vale para referências criadas ou editadas pelo código novo. Referências existentes antes da migration recebem a guarda na migration, **exceto** se já houvesse duas equivalentes (nesse caso a segunda fica sem guarda e é apenas listada pela consulta acima).
-- Valores numéricos aceitam até 14 dígitos inteiros e 6 casas. Entradas no formato brasileiro de milhar (`12.000`) são **recusadas** com orientação, para não serem lidas como 12.
+- Códigos têm até **160 caracteres** (o mesmo limite do campo legado `modelo`); nada é cortado antes disso, nem na cópia do código principal nem na normalização de pesquisa. A migration já copia assim, inclusive para referências legadas no limite.
+- Valores numéricos aceitam até 14 dígitos inteiros e 6 casas, são exibidos e devolvidos ao formulário com **vírgula** (`0,125`) e aceitam vírgula ou ponto decimal. Entradas no formato brasileiro de milhar (`12.000`, `1.234,5`) são **recusadas** com orientação, para não serem lidas como 12 ou 1,234. `0.125` é aceito (não é milhar).
+- **Primeira criação simultânea:** se duas OS cadastram a mesma referência nova no mesmo instante, a que perde a disputa pode receber o aviso "Outra operação cadastrou esta mesma referência neste instante. Salve novamente". Nada é gravado pela tentativa (sem resíduo); reenviar reaproveita a referência. Isso decorre do isolamento REPEATABLE READ das transações de OS e já existia, como erro bruto, no código anterior. Verificado em MySQL com barreira.
+- **Flag desligada:** com `TRIFASE_CADASTROS_ENABLED` desligada, as telas de OS (identificação, Nova OS e troca em garantia) não mostram tipo nem atributos técnicos e não chamam o catálogo; revisão, linha e variante continuam. Verificado nas duas posições da flag.
 - Trocar o tipo de uma referência **não apaga** valores: os do tipo anterior ficam guardados e visíveis na ficha. Não há mapeamento automático entre tipos.
 - Atributo desativado sai das novas entradas e dos filtros; os valores continuam gravados.
 - A obrigatoriedade de um atributo vale só no cadastro técnico completo e impede esvaziar um valor já preenchido; nunca invalida registros antigos nem o cadastro rápido da OS.

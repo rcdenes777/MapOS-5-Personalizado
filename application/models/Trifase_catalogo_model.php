@@ -67,35 +67,25 @@ class Trifase_catalogo_model extends CI_Model
         $linha = $this->opcional($extra['linha'] ?? null, 100);
         $chave = trifaseCatalogoChave($tipo, $marca, $nome, $revisao, $variante);
         $identidade = trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
-        $tentativa = 0;
-        while (true) {
-            // Após uma colisão, a releitura precisa ver o que o outro processo acabou de confirmar: a leitura simples
-            // de uma transação em REPEATABLE READ não enxerga. Só então a leitura trava (a linha existe, sem trava de intervalo).
-            $sufixo = $tentativa > 0 && $this->db->dbdriver === 'mysqli' ? ' FOR SHARE' : '';
-            $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1' . $sufixo, [$chave])->row();
-            if ($existente) {
-                return ['id' => (int) $existente->id, 'novo' => false];
-            }
-            $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?' . $sufixo, [$identidade])->result();
-            // Outro processo gravou esta mesma referência entre as duas consultas: é reaproveitamento, não equivalência.
-            foreach ($parecidos as $parecido) {
-                if ($parecido->chave === $chave) {
-                    return ['id' => (int) $parecido->id, 'novo' => false];
-                }
-            }
-            if ($parecidos !== []) {
-                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
-            }
-            $gravou = $this->gravar('trifase_equipamento_modelos', ['tipo' => $tipo, 'marca' => $marca, 'modelo' => $nome, 'chave' => $chave, 'chave_identidade' => $identidade,
-                'revisao' => $revisao, 'variante' => $variante, 'linha' => $linha, 'tipo_id' => $tipoId, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')]);
-            if ($gravou) {
-                break;
-            }
-            if (++$tentativa >= 2) {
-                throw new DomainException('Outra operação cadastrou esta referência ao mesmo tempo. Busque novamente.');
+        $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1', [$chave])->row();
+        if ($existente) {
+            return $this->reaproveitar($existente, $revisao, $variante);
+        }
+        $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$identidade])->result();
+        foreach ($parecidos as $parecido) {
+            if ($parecido->chave === $chave) {
+                return $this->reaproveitar($parecido, $revisao, $variante);
             }
         }
-        $id = (int) $this->db->insert_id();
+        if ($parecidos !== []) {
+            throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+        }
+        [$id, $novo, $linhaGravada] = $this->gravarReferencia(['tipo' => $tipo, 'marca' => $marca, 'modelo' => $nome, 'chave' => $chave, 'chave_identidade' => $identidade,
+            'revisao' => $revisao, 'variante' => $variante, 'linha' => $linha, 'tipo_id' => $tipoId, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')]);
+        if (! $novo) {
+            // Outro processo gravou a mesma referência entre a consulta e a gravação: reaproveita, sem tocar no cadastro universal.
+            return $this->reaproveitar($linhaGravada, $revisao, $variante);
+        }
         $this->atributos()->aplicar($id, $plano, $usuario);
         $this->incluirCodigo($id, 'principal', $nome, null, null, $usuario);
         if ($tipoCodigo !== '') {
@@ -108,6 +98,64 @@ class Trifase_catalogo_model extends CI_Model
         }
 
         return ['id' => $id, 'novo' => true];
+    }
+
+    /**
+     * Grava a referência sem provocar erro de chave duplicada: um erro marcaria como falha a transação do chamador
+     * (a OS que está sendo identificada) mesmo depois de tratado. Colisão pela mesma chave devolve a linha existente;
+     * colisão só pela identidade (equivalente por grafia, gravado ao mesmo tempo) vira aviso de duplicidade, nunca fusão.
+     *
+     * @return array{0: int, 1: bool, 2: object} id, se foi gravada agora, linha
+     */
+    private function gravarReferencia(array $linha): array
+    {
+        $debug = $this->db->db_debug;
+        $this->db->db_debug = false;
+        try {
+            $colunas = array_keys($linha);
+            $mysql = $this->db->dbdriver === 'mysqli';
+            $sql = ($mysql ? 'INSERT' : 'INSERT OR IGNORE') . ' INTO trifase_equipamento_modelos (' . implode(', ', $colunas) . ') VALUES (' . implode(', ', array_fill(0, count($colunas), '?')) . ')'
+                . ($mysql ? ' ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)' : '');
+            if (! $this->db->query($sql, array_values($linha))) {
+                throw new RuntimeException('Não foi possível gravar a referência.');
+            }
+            $novo = $this->db->affected_rows() === 1;
+            $id = $mysql ? (int) $this->db->insert_id() : ($novo ? (int) $this->db->insert_id() : 0);
+            $leitura = $mysql ? ' FOR SHARE' : '';
+            $gravada = $id > 0 ? $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id = ?' . $leitura, [$id])->row()
+                : $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ?' . $leitura, [$linha['chave']])->row();
+            if (! $gravada || $gravada->chave !== $linha['chave']) {
+                $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$linha['chave_identidade']])->result();
+                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+            }
+
+            // A leitura travada enxerga a linha que o outro processo acabou de confirmar; as leituras comuns seguintes da transação
+            // (REPEATABLE READ) só a enxergam se o instantâneo for posterior. Se não for, aborta já, antes de gravar mais nada:
+            // o chamador desfaz tudo sem resíduo e o reenvio reaproveita a referência.
+            if (! $novo && $mysql && ! $this->db->query('SELECT id FROM trifase_equipamento_modelos WHERE id = ?', [(int) $gravada->id])->row()) {
+                throw new DomainException('Outra operação cadastrou esta mesma referência neste instante. Salve novamente: ela será reaproveitada.');
+            }
+
+            return [(int) $gravada->id, $novo, $gravada];
+        } finally {
+            $this->db->db_debug = $debug;
+        }
+    }
+
+    /**
+     * Reaproveita a referência de mesma chave. Se a revisão ou a variante gravadas não conferem com as pedidas,
+     * a chave foi alterada por fora (ex.: código anterior editando a referência): não reatribui, pede conferência.
+     *
+     * @return array{id: int, novo: bool}
+     */
+    private function reaproveitar(object $existente, string $revisao, string $variante): array
+    {
+        $normalizar = static fn (string $v): string => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($v)), 'UTF-8');
+        if ($normalizar((string) $existente->revisao) !== $normalizar($revisao) || $normalizar((string) $existente->variante) !== $normalizar($variante)) {
+            throw new DomainException('O cadastro #' . (int) $existente->id . ' tem a mesma chave, mas outra revisão ou variante. Isso indica alteração feita fora do fluxo atual (por exemplo, pelo código anterior). Confira o catálogo antes de continuar; nada foi alterado.');
+        }
+
+        return ['id' => (int) $existente->id, 'novo' => false];
     }
 
     /** Tipo escolhido (id) ou null; só aceita tipo existente e ativo. */
@@ -255,7 +303,7 @@ class Trifase_catalogo_model extends CI_Model
             $antes = $this->resumoCodigos($modeloId);
             if ($acao === 'adicionar') {
                 $tipo = $this->texto($dados['tipo'] ?? '', 16, true);
-                $valor = $this->texto($dados['valor'] ?? '', 100, true);
+                $valor = $this->texto($dados['valor'] ?? '', 160, true);
                 $estado = $this->opcional($dados['estado'] ?? null, 24);
                 $fonte = $this->opcional($dados['fonte'] ?? null, 255);
                 if ($tipo === 'principal' || ! isset(trifaseCatalogoTiposCodigo()[$tipo]) || trifaseCatalogoBusca($valor) === ''
@@ -377,7 +425,7 @@ class Trifase_catalogo_model extends CI_Model
             $porPalavra = [];
             $v = [];
             foreach ($palavras as $palavra) {
-                $cru = '%' . $this->db->escape_like_str($palavra) . '%';
+                $cru = '%' . trifaseCatalogoLike($palavra) . '%';
                 $parte = "(m.marca LIKE ? ESCAPE '!' OR m.modelo LIKE ? ESCAPE '!' OR m.revisao LIKE ? ESCAPE '!' OR m.linha LIKE ? ESCAPE '!'";
                 array_push($v, $cru, $cru, $cru, $cru);
                 if (trifaseCatalogoBusca($palavra) !== '') {

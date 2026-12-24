@@ -31,3 +31,7 @@ Aprovada a arquitetura de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md), 
 Cuidados de integridade exigidos e como foram atendidos: um valor por atributo e referência (índice único); valores validados no servidor conforme o tipo de dado; opção de lista precisa pertencer ao atributo; atributo de outro tipo recusado; valores de tipos anteriores preservados e fora dos filtros do tipo atual; alterações de definição não modificam retratos de OS; troca de tipo com valores exige confirmação; atributos desativados não perdem dados; números gravados e pesquisados como números.
 
 Proposta de classificação dos 17 modelos existentes: entregue ao proprietário **fora do repositório** (contém dados reais do catálogo). Nada foi aplicado.
+
+## 24/12/2026 — revisão independente e correções
+
+O Sol revisou `b288d0ea` (NÃO CONFERE: 1 bloqueante, 7 importantes, 1 menor). As correções constam no item 11 de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md) e os limites remanescentes em [IMPLANTACAO_E_RECUPERACAO.md](IMPLANTACAO_E_RECUPERACAO.md). O delta é submetido a nova revisão antes de qualquer aceite.

@@ -89,8 +89,8 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
         ]);
         $this->criar('trifase_catalogo_codigos', [
             'id' => ['type' => 'INT', 'auto_increment' => true], 'modelo_id' => ['type' => 'INT'],
-            'tipo' => ['type' => 'VARCHAR', 'constraint' => 16], 'valor' => ['type' => 'VARCHAR', 'constraint' => 100],
-            'busca' => ['type' => 'VARCHAR', 'constraint' => 120],
+            'tipo' => ['type' => 'VARCHAR', 'constraint' => 16], 'valor' => ['type' => 'VARCHAR', 'constraint' => 160],
+            'busca' => ['type' => 'VARCHAR', 'constraint' => 160],
             'estado' => ['type' => 'VARCHAR', 'constraint' => 24, 'null' => true], 'fonte' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
             'usuario_id' => ['type' => 'INT'], 'criado_em' => ['type' => 'DATETIME'],
         ]);

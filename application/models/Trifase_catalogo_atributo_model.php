@@ -158,7 +158,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
         $unidade = $antes->unidade;
         if (array_key_exists('tipo_dado', $dados) || array_key_exists('unidade', $dados)) {
             $novoTipo = array_key_exists('tipo_dado', $dados) ? $this->tipoDado($dados['tipo_dado']) : $tipoDado;
-            $novaUnidade = $this->unidade($novoTipo, $dados['unidade'] ?? '');
+            $novaUnidade = $this->unidade($novoTipo, array_key_exists('unidade', $dados) ? $dados['unidade'] : (string) ($antes->unidade ?? ''));
             if (($novoTipo !== $tipoDado || $novaUnidade !== $unidade) && $emUso) {
                 throw new DomainException('Há valores gravados neste atributo: o tipo de dado e a unidade não podem mudar. Crie outro atributo e desative este.');
             }
@@ -250,7 +250,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
     {
         $texto = match ($valor->tipo_dado) {
             'texto' => (string) $valor->valor_texto,
-            'numero' => $this->decimal((string) $valor->valor_numero),
+            'numero' => str_replace('.', ',', $this->decimal((string) $valor->valor_numero)),
             'lista' => (string) ($valor->opcao_rotulo ?? ''),
             'booleano' => (int) $valor->valor_booleano === 1 ? 'Sim' : 'Não',
             default => '',
@@ -354,7 +354,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
         foreach ($this->valoresDoModelo($modeloId) as $id => $valor) {
             if ((int) $valor->tipo_id === $tipoId) {
                 $saida[$id] = match ($valor->tipo_dado) {
-                    'numero' => $this->decimal((string) $valor->valor_numero),
+                    'numero' => str_replace('.', ',', $this->decimal((string) $valor->valor_numero)),
                     'lista' => (string) $valor->opcao_id,
                     'booleano' => (string) (int) $valor->valor_booleano,
                     default => (string) $valor->valor_texto,
@@ -435,7 +435,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                     $busca = trifaseCatalogoBusca($tipoDeFiltro('attr', $id));
                     if ($busca !== '') {
                         $onde[] = $base . " AND v.valor_busca LIKE ? ESCAPE '!')";
-                        array_push($valores, $id, '%' . $this->db->escape_like_str($busca) . '%');
+                        array_push($valores, $id, '%' . trifaseCatalogoLike($busca) . '%');
                     }
             }
         }
@@ -502,7 +502,8 @@ class Trifase_catalogo_atributo_model extends CI_Model
     {
         $texto = str_replace([' ', "\u{a0}"], '', trim($texto));
         // "12.000" ou "1.234,5" é separador de milhar à brasileira: ler como 12 seria um erro silencioso, então recusa.
-        if (preg_match('/\A-?\d{1,3}(\.\d{3})+(,\d+)?\z/', $texto)) {
+        // "0.125" não é milhar (não começa por 1-9), e o formulário devolve decimais com vírgula ("0,125").
+        if (preg_match('/\A-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?\z/', $texto)) {
             return null;
         }
         $texto = str_replace(',', '.', $texto);

@@ -182,7 +182,7 @@ class Trifase_equipamento_model extends CI_Model
         }
         $itens = $this->texto($dados['itens_recebidos'], 10000);
         $estado = $this->texto($dados['estado_entrada'], 10000);
-        $hash = hash('sha256', json_encode($atributos === [] ? [$osId, $dados, $usuario] : [$osId, $dados, $usuario, $atributos], JSON_THROW_ON_ERROR));
+        $hash = $this->hashIdentificacao($osId, $dados, $atributos, $usuario);
         $lock = new Trifase_os_lock($this->db, $osId);
         try {
             $os = $lock->os;
@@ -272,6 +272,19 @@ class Trifase_equipamento_model extends CI_Model
     public function obterModelo(mixed $tipo, mixed $marca, mixed $nome, int $usuario, array $extra = []): int
     {
         return $this->catalogo()->criar($tipo, $marca, $nome, $usuario, $extra)['id'];
+    }
+
+    /**
+     * Impressão digital da identificação para o reenvio idempotente. Sem nenhum dado técnico novo, devolve exatamente os
+     * bytes que o código anterior gravava: um reenvio de OS gravada antes da Tarefa 002 continua reconhecido.
+     */
+    public function hashIdentificacao(int $osId, array $dados, array $atributos, int $usuario): string
+    {
+        if ($atributos === [] && array_filter(array_intersect_key($dados, array_flip(self::CAMPOS_REFERENCIA)), static fn ($v) => $v !== '') === []) {
+            return hash('sha256', json_encode([$osId, array_diff_key($dados, array_flip(self::CAMPOS_REFERENCIA)), $usuario], JSON_THROW_ON_ERROR));
+        }
+
+        return hash('sha256', json_encode($atributos === [] ? [$osId, $dados, $usuario] : [$osId, $dados, $usuario, $atributos], JSON_THROW_ON_ERROR));
     }
 
     /** @return array<string, mixed> */

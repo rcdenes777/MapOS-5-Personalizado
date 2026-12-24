@@ -324,7 +324,7 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertSame(['potencia_nominal', 'modo_de_controle', 'possui_sto', 'observacoes_tecnicas'], array_map(static fn ($d) => $d->chave, $a->definicoes($tipo)));
         $this->assertCount(2, $a->definicoes($tipo)[1]->opcoes);
         $id = $this->nova('WEG', 'SCA06-CPU', $tipo, [$potencia => '3,5', $modo => (string) $posicao, $sto => '1', $obs => 'Entrada 24 V']);
-        $this->assertSame(['3.5 kW', 'Posição', 'Sim', 'Entrada 24 V'], array_map(fn ($atributo) => $a->formatar($this->valor($id, $atributo)), [$potencia, $modo, $sto, $obs]));
+        $this->assertSame(['3,5 kW', 'Posição', 'Sim', 'Entrada 24 V'], array_map(fn ($atributo) => $a->formatar($this->valor($id, $atributo)), [$potencia, $modo, $sto, $obs]));
         $this->assertSame('SCA06-CPU', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->modelo, 'O código principal não é afetado pelos atributos.');
         // Recusas
         $recusas = [
@@ -574,6 +574,142 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertNull(json_decode($this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row()->referencia, true)['tipo'], 'Sem tipo, o retrato não inventa classificação.');
         $this->expectException(DomainException::class);
         $this->eq->vincular(2, $this->dados(['marca' => 'Sem', 'modelo' => 'Tipo', 'atributos' => [(string) $capacidade => '12000']]), 7, $this->chave());
+    }
+
+    public function testCodigosNoLimiteDoCampoLegadoNaoSaoCortadosNemFundidosPeloNormalizador(): void
+    {
+        $base = str_repeat('A', 100);
+        $cento20 = $base . str_repeat('B', 20) . 'X';   // 121 caracteres
+        $outro120 = $base . str_repeat('B', 20) . 'Y';   // difere só depois do 120
+        $limite = str_repeat('Z', 160);
+        $this->assertSame($limite, trifaseCatalogoBusca($limite), 'O normalizador não corta antes do limite do campo (160).');
+        $this->assertNotSame(trifaseCatalogoBusca($cento20), trifaseCatalogoBusca($outro120), 'Sufixos distintos depois do caractere 120 continuam distintos.');
+        $a = $this->cat->criar('placa', 'Longo', $cento20, 7)['id'];
+        $b = $this->cat->criar('placa', 'Longo', $outro120, 7)['id'];
+        $c = $this->cat->criar('placa', 'Longo', $limite, 7)['id'];
+        $this->assertCount(3, array_unique([$a, $b, $c]), 'Referências cujo código só difere no sufixo não são equivalentes.');
+        foreach ([$a => $cento20, $b => $outro120, $c => $limite] as $id => $codigo) {
+            $this->assertSame($codigo, $this->db->where(['modelo_id' => $id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->valor, 'O código principal guarda o texto inteiro, igual ao campo legado.');
+            $this->assertSame($codigo, $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->modelo);
+        }
+        $this->assertSame([$a], $this->ids($cento20));
+        $this->assertSame([$b], $this->ids($outro120));
+        $v = $this->cat->versao($c);
+        $this->cat->alterarCodigo($c, 'adicionar', ['tipo' => 'oem', 'valor' => str_repeat('9', 160), 'estado' => '', 'fonte' => ''], $v, 'Código no limite', 7, $this->chave());
+        $this->expectException(DomainException::class);
+        $this->cat->alterarCodigo($c, 'adicionar', ['tipo' => 'oem', 'valor' => str_repeat('8', 161), 'estado' => '', 'fonte' => ''], $this->cat->versao($c), 'Acima do limite', 7, $this->chave());
+    }
+
+    public function testReenvioDeOsGravadaPeloCodigoAnteriorContinuaReconhecidoENaoAceitaPayloadAlterado(): void
+    {
+        $dados = $this->dados(['selo' => 'S-LEG', 'serie' => 'SER-LEG']);
+        $chave = $this->chave();
+        $unidade = $this->eq->vincular(1, $dados, 7, $chave);
+        // Os bytes que o código anterior à Tarefa 002 gravava: só os campos da época, na mesma ordem.
+        $legado = ['modo' => 'novo', 'itens_recebidos' => 'Placa', 'estado_entrada' => '', 'equipamento_id' => '', 'modelo_id' => '', 'tipo' => 'placa', 'marca' => 'Midea', 'modelo' => 'MX-35 BP3', 'selo' => 'S-LEG', 'serie' => 'SER-LEG', 'imei' => ''];
+        $hashLegado = hash('sha256', json_encode([1, $legado, 7], JSON_THROW_ON_ERROR));
+        $this->assertSame($hashLegado, $this->eq->hashIdentificacao(1, $legado + array_fill_keys(Trifase_equipamento_model::CAMPOS_REFERENCIA, ''), [], 7), 'Sem dado técnico novo, os bytes são os do código anterior.');
+        $this->assertNotSame($hashLegado, $this->eq->hashIdentificacao(1, array_replace($legado, ['revisao' => 'V2']) + array_fill_keys(Trifase_equipamento_model::CAMPOS_REFERENCIA, ''), [], 7));
+        $this->db->where('os_id', 1)->update('trifase_os_equipamentos', ['payload_hash' => $hashLegado]);
+        $this->assertSame($unidade, $this->eq->vincular(1, $dados, 7, $chave), 'Reenvio idempotente de uma OS gravada antes continua reconhecido.');
+        $this->expectException(DomainException::class);
+        $this->eq->vincular(1, array_replace($dados, ['serie' => 'OUTRA-SERIE']), 7, $chave);
+    }
+
+    public function testDecimaisDeMilesimosVoltamDoFormularioEPodemSerSalvosDeNovoSemReaceitarMilharAmbiguo(): void
+    {
+        $a = $this->ar();
+        $tipo = $this->tipo('inversor_solar');
+        $potencia = $this->atr('inversor_solar', 'potencia_nominal');
+        $id = $this->nova('Sol', 'DEC-1', $tipo, [$potencia => '0,125']);
+        $this->assertEquals(0.125, $this->valor($id, $potencia)->valor_numero);
+        $this->assertSame('0,125 kW', $a->formatar($this->valor($id, $potencia)));
+        $formulario = $a->valoresParaFormulario($id, $tipo);
+        $this->assertSame('0,125', $formulario[$potencia], 'O formulário devolve a vírgula brasileira.');
+        $mppt = $this->atr('inversor_solar', 'mppt');
+        // Salvar outra alteração reenviando o valor do formulário não pode recusar o que o próprio sistema mostrou.
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $potencia => $formulario[$potencia], (string) $mppt => '2']], $this->cat->versao($id), 'Outro campo', 7, $this->chave());
+        $this->assertEquals(0.125, $this->valor($id, $potencia)->valor_numero);
+        foreach (['0.125' => 0.125, '1,5' => 1.5, '12000' => 12000, '-3,25' => -3.25, '999.5' => 999.5] as $entrada => $esperado) {
+            $plano = $a->planejar($tipo, [(string) $mppt => (string) $entrada], false, []);
+            $this->assertEquals($esperado, $plano[0]['campos']['valor_numero'], "Aceita $entrada");
+        }
+        foreach (['12.000', '1.234,5', '123.456', '1.234', 'abc', '1,2,3', ''] as $entrada) {
+            try {
+                $plano = $a->planejar($tipo, [(string) $mppt => $entrada], false, []);
+                $this->assertSame([], $plano, "Entrada vazia não gera valor: $entrada");
+                $this->assertSame('', $entrada);
+            } catch (DomainException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function testEditarAtributoEmUsoPreservaAUnidadeQuandoOCampoNaoEEnviado(): void
+    {
+        [$ar, $capacidade] = $this->arCondicionado();
+        $this->nova('Un', 'UN-1', $ar, [$capacidade => '12000']);
+        foreach ([['rotulo' => 'Capacidade nominal', 'obrigatorio' => null, 'filtravel' => '1', 'ordem' => '15'], ['rotulo' => 'Capacidade nominal', 'tipo_dado' => 'numero']] as $dados) {
+            $this->ar()->editarAtributo($capacidade, $dados, 1);
+            $linha = $this->db->where('id', $capacidade)->get('trifase_catalogo_atributos')->row();
+            $this->assertSame(['numero', 'BTU/h', 'Capacidade nominal'], [$linha->tipo_dado, $linha->unidade, $linha->rotulo], 'Omitir a unidade não é apagá-la.');
+        }
+        $this->assertSame('15', (string) $this->db->where('id', $capacidade)->get('trifase_catalogo_atributos')->row()->ordem);
+        $this->expectException(DomainException::class);
+        $this->ar()->editarAtributo($capacidade, ['rotulo' => 'Capacidade nominal', 'unidade' => ''], 1);
+    }
+
+    public function testReferenciaComChaveAlteradaPorForaNaoERetornadaParaOutraRevisao(): void
+    {
+        $variante = $this->cat->criar('placa', 'Rev', 'V-2', 7, ['revisao' => 'R1'])['id'];
+        // Emula a edição feita pelo código anterior: recalcula a chave sem revisão/variante, mas as colunas persistem.
+        $this->db->where('id', $variante)->update('trifase_equipamento_modelos', ['chave' => trifaseCatalogoChave('placa', 'Rev', 'V-2')]);
+        try {
+            $this->cat->criar('placa', 'Rev', 'V-2', 7);
+            $this->fail('A base sem revisão foi reatribuída à referência da revisão R1.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('outra revisão ou variante', $e->getMessage());
+        }
+        // Pedir a revisão R1 não reaproveita pela chave adulterada: aponta a referência existente como equivalente, sem criar outra.
+        try {
+            $this->cat->criar('placa', 'Rev', 'V-2', 7, ['revisao' => 'r1']);
+            $this->fail('Criou outra referência equivalente.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$variante], array_map(static fn ($p) => (int) $p->id, $e->parecidos));
+        }
+        $this->assertSame(1, $this->db->where('modelo', 'V-2')->count_all_results('trifase_equipamento_modelos'));
+    }
+
+    public function testFalhaNoHistoricoDaConfiguracaoDesfazAOperacaoQuandoOChamadorUsaTransacao(): void
+    {
+        $this->db->query("CREATE TRIGGER falha_def BEFORE INSERT ON trifase_cadastros_eventos WHEN NEW.tipo = 'catalogo_definicao' BEGIN SELECT RAISE(ABORT, 'falha simulada'); END");
+        $categorias = count($this->ar()->categorias(false));
+        set_error_handler(static fn () => true, E_WARNING);
+        $this->db->trans_begin();
+        try {
+            $this->ar()->adicionarCategoria('Nunca fica', 1);
+            $this->fail('A falha do histórico não foi propagada.');
+        } catch (DomainException | RuntimeException $e) {
+            $this->db->trans_rollback();
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertCount($categorias, $this->ar()->categorias(false), 'Sem histórico não há configuração: a categoria não persiste.');
+    }
+
+    public function testBuscaLiteralComApostrofoEMetacaracteresDoLike(): void
+    {
+        $id = $this->cat->criar('placa', "D'Exemplo", 'AP-1', 7)['id'];
+        $this->assertSame([$id], $this->ids("D'Exemplo"), 'Apóstrofo é literal, sem escape duplicado (D\'Exemplo).');
+        $this->assertSame([$id], $this->ids('Exemplo'), 'Palavra parcial (Exemplo).');
+        $this->assertSame([$id], $this->ids('', ['marca' => "D'Exemplo"]), 'Filtro de marca com apóstrofo.');
+        // Pares em que um coringa daria resultado diferente de um literal.
+        $pct = $this->cat->criar('placa', 'Zed', 'ZQ%ZZ', 7)['id'];
+        $this->cat->criar('placa', 'Zed', 'ZQ1ZZ', 7);
+        $und = $this->cat->criar('placa', 'Zed', 'ZU_ZZ', 7)['id'];
+        $this->cat->criar('placa', 'Zed', 'ZUXZZ', 7);
+        $this->assertSame([$pct], $this->ids('ZQ%ZZ'), '"%" é literal.');
+        $this->assertSame([$und], $this->ids('ZU_ZZ'), '"_" é literal.');
     }
 
     public function testReaproveitarReferenciaEditadaManualmenteNaoReescreveOCadastroOriginal(): void

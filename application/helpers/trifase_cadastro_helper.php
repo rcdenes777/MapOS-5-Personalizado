@@ -5,6 +5,12 @@ function trifaseCadastrosHabilitados(): bool
     return filter_var($_ENV['TRIFASE_CADASTROS_ENABLED'] ?? false, FILTER_VALIDATE_BOOLEAN);
 }
 
+/** Tipo e atributos técnicos dependem do módulo de cadastros ligado e das tabelas existentes; sem isso as rotas respondem 404. */
+function trifaseCatalogoTecnicoDisponivel(?object $db): bool
+{
+    return trifaseCadastrosHabilitados() && $db !== null && $db->table_exists('trifase_catalogo_atributos');
+}
+
 function trifaseCategoriasClientes(): array
 {
     return ['nao_classificado' => 'Não classificado', 'bronze' => 'Bronze', 'prata' => 'Prata', 'ouro' => 'Ouro'];

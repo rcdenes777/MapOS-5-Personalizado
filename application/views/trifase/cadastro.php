@@ -1,7 +1,7 @@
 <?php
-$rotulosCadastro = ['selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'marca' => 'Marca', 'modelo' => 'Modelo'];
+$rotulosCadastro = ['selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI'];
 $voltarCadastro = match ($tipoCadastro) {
-    'cliente' => 'clientes/visualizar/' . $idCadastro, 'modelo' => 'trifase_cadastros/catalogo', 'unidade' => 'trifase_equipamentos/visualizar/' . $idCadastro
+    'cliente' => 'clientes/visualizar/' . $idCadastro, 'unidade' => 'trifase_equipamentos/visualizar/' . $idCadastro
 };
 ?>
 <div class="grid min-w-0 grid-cols-1 gap-5 py-4">
@@ -18,12 +18,11 @@ $voltarCadastro = match ($tipoCadastro) {
                 <?= component('select', ['name' => 'categoria', 'label' => 'Categoria interna', 'selected' => $valoresCadastro['categoria'], 'options' => trifaseCategoriasClientes()]) ?>
                 <?= component('textarea', ['name' => 'orientacoes', 'label' => 'Orientações de atendimento', 'value' => $valoresCadastro['orientacoes'], 'help' => 'Registre orientações objetivas, como preferência de contato ou confirmação por escrito.', 'attrs' => ['maxlength' => 4000, 'rows' => 4]]) ?>
             <?php } else { ?>
-                <?php if ($tipoCadastro === 'modelo') { ?><?= component('select', ['name' => 'tipo', 'label' => 'Tipo', 'selected' => $valoresCadastro['tipo'], 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro']]) ?><?php } ?>
                 <?php foreach ($valoresCadastro as $campoCadastro => $valorCadastro) {
                     if ($campoCadastro === 'tipo') {
                         continue;
                     } ?>
-                    <?= component('input', ['name' => $campoCadastro, 'label' => $rotulosCadastro[$campoCadastro], 'value' => $valorCadastro, 'required' => in_array($campoCadastro, ['marca', 'modelo'], true), 'attrs' => ['maxlength' => $campoCadastro === 'modelo' ? 160 : 100]]) ?>
+                    <?= component('input', ['name' => $campoCadastro, 'label' => $rotulosCadastro[$campoCadastro], 'value' => $valorCadastro, 'attrs' => ['maxlength' => 100]]) ?>
                 <?php } ?>
             <?php } ?>
             <?= component('textarea', ['name' => 'motivo', 'label' => 'Motivo da alteração', 'required' => true, 'attrs' => ['maxlength' => 2000, 'rows' => 2]]) ?>
@@ -34,22 +33,5 @@ $voltarCadastro = match ($tipoCadastro) {
         <p class="text-label-md text-text"><?= e(trifaseCategoriasClientes()[$valoresCadastro['categoria']]) ?></p>
         <p class="whitespace-pre-wrap break-words text-body-md text-text"><?= e($valoresCadastro['orientacoes'] ?: 'Nenhuma orientação registrada.') ?></p>
     <?php } ?>
-    <details class="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-6">
-        <summary class="text-heading-sm text-text">Histórico das alterações</summary>
-        <ol class="mt-4 grid min-w-0 gap-4">
-            <?php foreach ($historicoCadastro as $eventoCadastro) { ?>
-                <li class="min-w-0 border-b border-border pb-4">
-                    <p class="text-caption text-muted"><?= e($eventoCadastro->criado_em . ' · Operador #' . (int) $eventoCadastro->usuario_id) ?></p>
-                    <?php foreach (['antes' => 'Antes', 'depois' => 'Depois'] as $ladoCadastro => $nomeLadoCadastro) { ?>
-                        <h3 class="mt-2 text-label-md text-text"><?= e($nomeLadoCadastro) ?></h3>
-                        <?php foreach (json_decode($eventoCadastro->$ladoCadastro, true) as $campoCadastro => $valorCadastro) { ?>
-                            <p class="whitespace-pre-wrap break-words text-body-md text-text"><?= e(($campoCadastro === 'categoria' ? 'Categoria: ' . (trifaseCategoriasClientes()[$valorCadastro] ?? $valorCadastro) : ucfirst($campoCadastro) . ': ' . $valorCadastro)) ?></p>
-                        <?php } ?>
-                    <?php } ?>
-                    <p class="mt-2 whitespace-pre-wrap break-words text-body-md text-muted"><?= e('Motivo: ' . $eventoCadastro->motivo) ?></p>
-                </li>
-            <?php } ?>
-            <?php if ($historicoCadastro === []) { ?><li class="text-muted">Nenhuma alteração registrada.</li><?php } ?>
-        </ol>
-    </details>
+    <?php $this->load->view('trifase/cadastro-historico'); ?>
 </div>

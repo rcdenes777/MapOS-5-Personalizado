@@ -22,6 +22,7 @@ final class TrifaseNovaUnidadeTest extends MaposTestCase
         $migration->db = $this->db;
         $migration->dbforge = new CI_DB_sqlite3_forge($this->db);
         $migration->up();
+        $this->migrarCatalogoTecnico();
         $this->controller = new class() extends Os {
             public object $db;
             public object $os_model;

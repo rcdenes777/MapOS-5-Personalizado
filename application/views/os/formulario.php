@@ -1,4 +1,5 @@
 <?php
+require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
 /**
  * Formulário de OS, para cadastrar e editar os dados (#2842), no padrão dos
  * formulários da v5 (#2851, views/clientes/formulario.php).
@@ -205,7 +206,7 @@ if (function_exists('trifaseFinanceiroHabilitado') && trifaseFinanceiroHabilitad
                 <?php
                 $identificacaoFormulario = $equipamentoDoFormulario ?? null;
 $descricaoAnterior = $editando && $identificacaoFormulario !== null && $valores['descricaoProduto'] !== ''
-    && trim($valores['descricaoProduto']) !== $identificacaoFormulario->marca . ' · ' . $identificacaoFormulario->modelo;
+    && trim($valores['descricaoProduto']) !== trifaseEquipamentoNome((string) $identificacaoFormulario->marca, (string) $identificacaoFormulario->modelo);
 $esconderDescricao = $editando ? $identificacaoFormulario !== null && ! $descricaoAnterior
     : (($pode['identificar_equipamento'] ?? false) && ($modoEquipamentoNovaOs ?? 'existente') !== '');
 ?>

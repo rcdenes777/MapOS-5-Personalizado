@@ -2,10 +2,14 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'helpers/trifase_cadastro_helper.php';
+require_once APPPATH . 'models/Trifase_catalogo_model.php';
 
 /** Alterações explícitas, transacionais e versionadas; sem inferir categoria do cliente. */
 class Trifase_cadastro_model extends CI_Model
 {
+    /** Identificação universal da referência; tipo de equipamento e atributos técnicos têm formulário e histórico próprios. */
+    public const CAMPOS_MODELO = ['tipo', 'marca', 'modelo', 'revisao', 'variante', 'linha'];
+
     public function historico(string $tipo, int $id): array
     {
         return $this->db->where('tipo', $tipo)->where('recurso_id', $id)->order_by('id', 'desc')->get('trifase_cadastros_eventos')->result();
@@ -25,20 +29,20 @@ class Trifase_cadastro_model extends CI_Model
         }
         $motivo = $this->texto($motivo, 2000, true);
         $campos = match ($tipo) {
-            'cliente' => ['categoria', 'orientacoes'], 'modelo' => ['tipo', 'marca', 'modelo'], 'unidade' => ['selo', 'serie', 'imei']
+            'cliente' => ['categoria', 'orientacoes'], 'modelo' => self::CAMPOS_MODELO, 'unidade' => ['selo', 'serie', 'imei']
         };
         if (array_diff(array_keys($dados), $campos) !== []) {
             throw new DomainException('Use somente os campos deste cadastro. Cliente e histórico de OS não são substituídos.');
         }
         $novo = [];
         foreach ($campos as $campo) {
-            $novo[$campo] = $this->texto($dados[$campo] ?? '', $campo === 'orientacoes' ? 4000 : ($campo === 'modelo' ? 160 : 100));
+            $novo[$campo] = $this->texto($dados[$campo] ?? '', $campo === 'orientacoes' ? 4000 : ($campo === 'modelo' ? 160 : ($campo === 'revisao' ? 40 : 100)), $campo === 'marca');
         }
         if ($tipo === 'cliente' && ! isset(trifaseCategoriasClientes()[$novo['categoria']])) {
             throw new DomainException('Escolha uma categoria interna válida.');
         }
-        if ($tipo === 'modelo' && (! in_array($novo['tipo'], ['placa', 'celular', 'outro'], true) || $novo['marca'] === '' || $novo['modelo'] === '')) {
-            throw new DomainException('Informe tipo, marca e modelo.');
+        if ($tipo === 'modelo' && ($novo['marca'] === '' || ($novo['tipo'] !== '' && ! in_array($novo['tipo'], ['placa', 'celular', 'outro'], true)))) {
+            throw new DomainException('Informe a marca.');
         }
         if ($tipo === 'unidade' && implode('', $novo) === '') {
             throw new DomainException('Informe pelo menos selo, série ou IMEI.');
@@ -70,14 +74,25 @@ class Trifase_cadastro_model extends CI_Model
             if ($atual['versao'] !== $versao) {
                 throw new DomainException('Outra alteração foi registrada. Recarregue e confira antes de salvar.');
             }
+            if ($tipo === 'modelo') {
+                // O item recebido (legado) não é editado aqui: o que não vier no formulário permanece como está.
+                $novo['tipo'] = $novo['tipo'] === '' ? (string) $registro->tipo : $novo['tipo'];
+                if ($novo['modelo'] === '' && trim((string) $registro->modelo) !== '') {
+                    throw new DomainException('O código principal não pode ficar vazio depois de existir. Troque-o por outro.');
+                }
+            }
             $antes = $tipo === 'cliente' ? $atual['dados'] : array_intersect_key((array) $registro, $novo);
             if ($tipo !== 'cliente') {
                 $update = $novo;
                 if ($tipo === 'modelo') {
-                    $norm = static fn ($v) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($v)), 'UTF-8');
-                    $update['chave'] = hash('sha256', json_encode([$novo['tipo'], $norm($novo['marca']), $norm($novo['modelo'])], JSON_THROW_ON_ERROR));
-                    if ($this->db->where('chave', $update['chave'])->where('id !=', $id)->count_all_results($tabela)) {
-                        throw new DomainException('Este modelo já existe. Não una cadastros históricos silenciosamente.');
+                    $update = array_intersect_key($novo, array_flip(['tipo', 'marca', 'modelo', 'revisao', 'variante'])) + ['linha' => $novo['linha'] === '' ? null : $novo['linha']];
+                    if ($novo['modelo'] !== '') {  // sem código a chave é própria do registro e não se recalcula
+                        $update['chave'] = trifaseCatalogoChave($novo['tipo'], $novo['marca'], $novo['modelo'], $novo['revisao'], $novo['variante']);
+                        $update['chave_identidade'] = trifaseCatalogoIdentidade($novo['tipo'], $novo['marca'], $novo['modelo'], $novo['revisao'], $novo['variante']);
+                        $outros = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id <> ? AND (chave = ? OR chave_identidade = ?)', [$id, $update['chave'], $update['chave_identidade']])->result();
+                        if ($outros !== []) {
+                            throw new Trifase_catalogo_duplicidade($outros, 'Já existe uma referência equivalente. Se esta for outra variante, informe a diferença no campo variante. Não unimos cadastros automaticamente.');
+                        }
                     }
                     $update['atualizado_em'] = date('Y-m-d H:i:s');
                 } else {
@@ -88,6 +103,11 @@ class Trifase_cadastro_model extends CI_Model
                 }
                 if (! $this->db->where($pk, $id)->update($tabela, $update)) {
                     throw new RuntimeException('Não foi possível alterar o cadastro.');
+                }
+                if ($tipo === 'modelo' && $novo['modelo'] !== '') {
+                    $catalogo = new Trifase_catalogo_model();
+                    $catalogo->db = $this->db;
+                    $catalogo->sincronizarPrincipal($id, $novo['modelo'], $usuario);
                 }
             }
             if (! $this->db->insert('trifase_cadastros_eventos', ['tipo' => $tipo, 'recurso_id' => $id, 'antes' => json_encode($antes, JSON_THROW_ON_ERROR),

@@ -46,6 +46,7 @@ final class TrifaseGarantiaOperacoesTest extends MaposTestCase
             $m->up();
             $m->up();
         }
+        $this->migrarCatalogoTecnico();
         $eq = new Trifase_equipamento_model();
         $eq->db = $this->db;
         $eq->vincular(1, ['modo' => 'novo', 'tipo' => 'placa', 'marca' => 'LG', 'modelo' => 'INV-12', 'selo' => 'QA-T-001', 'serie' => '', 'imei' => '', 'itens_recebidos' => 'Entrada original', 'estado_entrada' => 'Estado original'], 7, $this->chave('equipamento'));
@@ -163,6 +164,52 @@ final class TrifaseGarantiaOperacoesTest extends MaposTestCase
         $novo=$this->modelo->criar($this->id, ['defeito'=>'Reincidência','itens_recebidos'=>'Substituta','estado_entrada'=>'Conferida'], 7, $this->chave('novo'));
         $this->assertSame((int)$t->nova_id, (int)$this->modelo->vinculo($novo)->equipamento_id);
         $this->assertSame(1, (int)$this->modelo->vinculo($novo)->origem_id);
+    }
+    public function testHashDaTrocaSemDadoTecnicoNovoTemOsBytesDoCodigoAnterior(): void
+    {
+        $legado = $this->troca();
+        $comCampos = $legado + array_fill_keys(Trifase_equipamento_model::CAMPOS_REFERENCIA, '');
+        $esperado = hash('sha256', json_encode(['troca', $this->id, $legado, 1, 7], JSON_THROW_ON_ERROR));
+        $this->assertSame($esperado, $this->g->hashTroca($this->id, $comCampos, [], 1, 7), 'O reenvio de uma troca gravada antes continua reconhecido.');
+        $this->assertNotSame($esperado, $this->g->hashTroca($this->id, array_replace($comCampos, ['revisao' => 'V2']), [], 1, 7));
+        $this->assertNotSame($esperado, $this->g->hashTroca($this->id, $comCampos, ['1' => '12000'], 1, 7));
+    }
+    public function testTrocaPodeCriarASubstitutaComTipoEAtributosTecnicosOpcionaisEIdempotente(): void
+    {
+        $a = $this->avaliar('troca');
+        $tipo = (int) $this->db->where(['grupo' => 'tipo_equipamento', 'chave' => 'fonte_atx'])->get('trifase_catalogo_vocabulario')->row()->id;
+        $capacidade = (int) $this->db->where(['tipo_id' => $tipo, 'chave' => 'potencia_nominal'])->get('trifase_catalogo_atributos')->row()->id;
+        $dados = array_replace($this->troca(), ['marca' => 'Nova', 'modelo' => 'GAR-TEC-1', 'revisao' => 'V1', 'tipo_id' => (string) $tipo, 'atributos' => [(string) $capacidade => '750']]);
+        $evento = $this->g->trocar($this->id, $dados, $a, 7, $this->chave('troca'));
+        $this->assertSame($evento, $this->g->trocar($this->id, $dados, $a, 7, $this->chave('troca')), 'Reenvio idempotente com atributos.');
+        $modelo = $this->db->where('modelo', 'GAR-TEC-1')->get('trifase_equipamento_modelos')->row();
+        $this->assertSame([$tipo, 'V1'], [(int) $modelo->tipo_id, $modelo->revisao]);
+        $this->assertEquals(750, $this->db->where(['modelo_id' => $modelo->id, 'atributo_id' => $capacidade])->get('trifase_catalogo_valores')->row()->valor_numero);
+        $this->assertSame(1, $this->db->where('modelo', 'GAR-TEC-1')->count_all_results('trifase_equipamento_modelos'));
+    }
+    public function testReferenciaRecusadaNaTrocaNaoDeixaResiduoNemBaixaEstoque(): void
+    {
+        $a = $this->avaliar('troca');
+        $this->db->insert('produtos', ['idProdutos' => 1, 'descricao' => 'Placa', 'estoque' => 2, 'precoCompra' => '45.00', 'precoVenda' => '100.00']);
+        $tabelas = ['trifase_equipamentos', 'trifase_equipamento_modelos', 'trifase_estoque_eventos', 'trifase_garantia_trocas', 'trifase_catalogo_codigos'];
+        $contar = fn () => array_map(fn ($t) => $this->db->count_all($t), $tabelas) + ['estoque' => (string) $this->db->where('idProdutos', 1)->get('produtos')->row()->estoque];
+        $antes = $contar();
+        // "INV12" é equivalente por grafia a "INV-12" (já cadastrada): a referência é recusada ANTES de qualquer baixa.
+        try {
+            $this->g->trocar($this->id, array_replace($this->troca('estoque'), ['modelo' => 'INV12']), $a, 7, $this->chave('troca'));
+            $this->fail('Troca com referência equivalente aceita.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('equivalente', $e->getMessage());
+        }
+        $this->assertSame($antes, $contar(), 'Nenhuma unidade, referência, código, troca ou baixa de estoque ficou para trás.');
+    }
+    public function testTrocaAceitaModeloComOMesmoLimiteDoCampoLegado(): void
+    {
+        $a = $this->avaliar('troca');
+        $longo = str_repeat('K', 160);
+        $this->g->trocar($this->id, array_replace($this->troca(), ['modelo' => $longo]), $a, 7, $this->chave('troca'));
+        $linha = $this->db->where('marca', 'LG')->where('modelo', $longo)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame($longo, $this->db->where(['modelo_id' => $linha->id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->valor);
     }
     public function testTrocaEstoqueBaixaUmaUnidadeECapturaCustoSemCobrar(): void
     {

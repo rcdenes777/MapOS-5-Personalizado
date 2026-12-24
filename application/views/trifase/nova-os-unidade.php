@@ -1,4 +1,5 @@
 <?php
+require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
 $unidadeNovaOs = $equipamentoNovaOs ?? null;
 $entradaNovaOs = $entradaEquipamentoNovaOs ?? [];
 $modoNovaOs = $modoEquipamentoNovaOs ?? ($entradaNovaOs['modo'] ?? 'existente');
@@ -18,7 +19,7 @@ $clienteUnidadeOs = $valores['clientes_id'] !== '';
         <div class="relative mt-4" data-nova-os-unidade-busca data-unidade-cliente-url="<?= e(site_url('trifase_equipamentos/unidadesCliente')) ?>" data-autocomplete="<?= e(site_url('trifase_equipamentos/unidadesCliente') . '?cliente_id=' . (int) $valores['clientes_id']) ?>" data-autocomplete-alvo="nova-os-equipamento-id" data-autocomplete-listar>
             <?= component('input', [
                 'name' => 'equipamento_busca', 'id' => 'nova-os-equipamento-busca', 'label' => 'Buscar equipamento deste cliente pelo selo, série, IMEI ou modelo',
-                'value' => $unidadeNovaOs !== null ? $unidadeNovaOs->marca . ' · ' . $unidadeNovaOs->modelo : '',
+                'value' => $unidadeNovaOs !== null ? trifaseEquipamentoNome((string) $unidadeNovaOs->marca, (string) $unidadeNovaOs->modelo) : '',
                 'autocomplete' => 'off', 'disabled' => ! $clienteUnidadeOs,
                 'placeholder' => 'Escolha o cliente e clique para listar',
                 'help' => 'Esta lista mostra equipamentos físicos já vinculados ao cliente selecionado.',
@@ -31,18 +32,19 @@ $clienteUnidadeOs = $valores['clientes_id'] !== '';
     <fieldset class="mt-4 grid min-w-0 gap-4" data-nova-os-unidade-nova <?= e($novaUnidadeOs ? ($clienteUnidadeOs ? '' : 'disabled') : 'hidden disabled') ?>>
         <legend class="sr-only">Cadastro de outro equipamento físico</legend>
         <div class="relative" data-nova-os-modelo-busca data-autocomplete="<?= e(site_url('trifase_equipamentos/modelos')) ?>" data-autocomplete-alvo="nova-os-modelo-id" data-autocomplete-listar data-autocomplete-livre>
-            <?= component('input', ['name' => 'equipamento_busca_modelo', 'id' => 'nova-os-modelo-busca', 'label' => 'Selecionar marca/modelo do catálogo', 'value' => $valorUnidadeNovaOs('modelo_id') !== '' ? $valorUnidadeNovaOs('marca') . ' · ' . $valorUnidadeNovaOs('modelo') : '', 'autocomplete' => 'off', 'placeholder' => 'Clique para listar ou digite para filtrar', 'help' => 'Opcional. Preenche somente tipo, marca e modelo, sem selecionar um equipamento de outro atendimento. Se não encontrar, preencha os campos abaixo.']) ?>
+            <?= component('input', ['name' => 'equipamento_busca_modelo', 'id' => 'nova-os-modelo-busca', 'label' => 'Selecionar equipamento ou placa já cadastrado', 'value' => $valorUnidadeNovaOs('modelo_id') !== '' ? $valorUnidadeNovaOs('marca') . ' · ' . $valorUnidadeNovaOs('modelo') : '', 'autocomplete' => 'off', 'placeholder' => 'Clique para listar ou digite para filtrar', 'help' => 'Opcional. Preenche somente tipo, marca e modelo, sem selecionar um equipamento de outro atendimento. Se não encontrar, preencha os campos abaixo.']) ?>
             <input type="hidden" name="equipamento_modelo_id" id="nova-os-modelo-id" value="<?= e($valorUnidadeNovaOs('modelo_id')) ?>">
         </div>
         <?= component('button', ['label' => 'Preencher manualmente', 'variant' => 'ghost', 'attrs' => ['data-nova-os-modelo-limpar' => '']]) ?>
         <div class="grid gap-4 sm:grid-cols-2">
-            <?= component('select', ['name' => 'equipamento_tipo', 'id' => 'nova-os-tipo', 'label' => 'Tipo de equipamento', 'selected' => $valorUnidadeNovaOs('tipo') ?: 'placa', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento'], 'required' => true]) ?>
+            <?= component('select', ['name' => 'equipamento_tipo', 'id' => 'nova-os-tipo', 'label' => 'O que foi recebido', 'selected' => $valorUnidadeNovaOs('tipo') ?: 'placa', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento'], 'required' => true]) ?>
             <?= component('input', ['name' => 'equipamento_marca', 'id' => 'nova-os-marca', 'label' => 'Marca', 'value' => $valorUnidadeNovaOs('marca'), 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
-            <?= component('input', ['name' => 'equipamento_modelo', 'id' => 'nova-os-modelo', 'label' => 'Modelo', 'value' => $valorUnidadeNovaOs('modelo'), 'required' => true, 'attrs' => ['maxlength' => 160]]) ?>
+            <?= component('input', ['name' => 'equipamento_modelo', 'id' => 'nova-os-modelo', 'label' => 'Código principal ou modelo', 'value' => $valorUnidadeNovaOs('modelo'), 'help' => 'Opcional. Sem código, o equipamento continua localizável e pode ser completado depois.', 'attrs' => ['maxlength' => 160]]) ?>
             <?= component('input', ['name' => 'equipamento_selo', 'id' => 'nova-os-selo', 'label' => 'Número do selo de garantia', 'value' => $valorUnidadeNovaOs('selo'), 'help' => 'Opcional na entrada. Preencha depois, quando o selo for colocado; isso não altera o prazo da garantia.', 'attrs' => ['maxlength' => 100]]) ?>
             <?= component('input', ['name' => 'equipamento_serie', 'id' => 'nova-os-serie', 'label' => 'Número de série', 'value' => $valorUnidadeNovaOs('serie'), 'attrs' => ['maxlength' => 100]]) ?>
             <?= component('input', ['name' => 'equipamento_imei', 'id' => 'nova-os-imei', 'label' => 'IMEI (quando aplicável)', 'value' => $valorUnidadeNovaOs('imei'), 'attrs' => ['maxlength' => 100]]) ?>
         </div>
+        <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => 'equipamento_', 'idCampos' => 'nova-os', 'valoresCampos' => $entradaNovaOs]); ?>
         <p class="text-caption text-muted">Selo, série e IMEI são opcionais na entrada. O equipamento recebe um número interno; o selo pode ser informado depois em Editar identificação.</p>
     </fieldset>
     <input type="hidden" name="equipamento_operacao" value="<?= e(is_string($entradaNovaOs['operacao'] ?? null) ? $entradaNovaOs['operacao'] : bin2hex(random_bytes(16))) ?>">

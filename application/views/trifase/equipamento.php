@@ -19,6 +19,23 @@ $idEquipamentoOs = (int) $os->idOs;
                 <?= component('button', ['label' => 'Nova OS deste equipamento', 'icon' => 'plus', 'variant' => 'outline', 'href' => site_url('os/adicionar') . '?equipamento_id=' . (int) $equipamentoDaOs->equipamento_id]) ?>
             <?php } ?>
         </div>
+        <?php $referenciaOs = is_string($equipamentoDaOs->referencia ?? null) ? json_decode($equipamentoDaOs->referencia, true) : null; ?>
+        <?php if (is_array($referenciaOs)) { ?>
+            <dl class="trifase-os-dados" aria-label="Referência técnica na entrada">
+                <?php foreach (['revisao' => 'Revisão', 'variante' => 'Variante', 'linha' => 'Linha ou família'] as $campoReferencia => $rotuloReferencia) { ?>
+                    <?php if (is_string($referenciaOs[$campoReferencia] ?? null) && $referenciaOs[$campoReferencia] !== '') { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]) ?></dd></div><?php } ?>
+                <?php } ?>
+                <?php foreach (['categoria' => 'Categoria', 'tipo' => 'Tipo de equipamento'] as $campoReferencia => $rotuloReferencia) { ?>
+                    <?php if (is_array($referenciaOs[$campoReferencia] ?? null) && is_string($referenciaOs[$campoReferencia]['rotulo'] ?? null)) { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]['rotulo']) ?></dd></div><?php } ?>
+                <?php } ?>
+                <?php foreach (is_array($referenciaOs['atributos'] ?? null) ? $referenciaOs['atributos'] : [] as $atributoReferencia) { ?>
+                    <?php if (is_array($atributoReferencia) && is_string($atributoReferencia['rotulo'] ?? null) && is_string($atributoReferencia['valor'] ?? null)) { ?><div><dt><?= e($atributoReferencia['rotulo']) ?></dt><dd><?= e($atributoReferencia['valor']) ?></dd></div><?php } ?>
+                <?php } ?>
+                <?php $codigosReferencia = array_filter(is_array($referenciaOs['codigos'] ?? null) ? $referenciaOs['codigos'] : [], static fn ($c) => is_array($c) && is_string($c['valor'] ?? null) && ($c['tipo'] ?? '') !== 'principal'); ?>
+                <?php if ($codigosReferencia !== []) { ?><div><dt>Códigos da referência</dt><dd class="whitespace-pre-wrap break-words"><?= e(implode("\n", array_map(static fn ($c) => (trifaseCatalogoTiposCodigo()[$c['tipo'] ?? ''] ?? 'Outro') . ': ' . $c['valor'], $codigosReferencia))) ?></dd></div><?php } ?>
+            </dl>
+            <p class="trifase-os-ajuda">Dados técnicos como estavam na entrada; mudanças posteriores no catálogo não alteram esta OS.</p>
+        <?php } ?>
         <p class="trifase-os-ajuda">Identificação registrada neste atendimento. Outra OS reutiliza a unidade e pede novos dados de entrada.</p>
         <?php $this->load->view('trifase/equipamento-correcao', ['os' => $os, 'equipamentoDaOs' => $equipamentoDaOs, 'pilotoPodeCorrigirEquipamento' => $pilotoPodeCorrigirEquipamento ?? false, 'pilotoCorrecoesEquipamento' => $pilotoCorrecoesEquipamento ?? []]); ?>
     <?php } else { ?>
@@ -34,9 +51,10 @@ $idEquipamentoOs = (int) $os->idOs;
                         <input type="hidden" name="modelo_id" id="piloto-equipamento-modelo-id" value="">
                     </div>
                     <?= component('button', ['label' => 'Preencher outra marca/modelo', 'variant' => 'ghost', 'attrs' => ['data-equipamento-limpar-modelo' => '']]) ?>
-                    <?= component('select', ['name' => 'tipo', 'id' => 'piloto-equipamento-tipo', 'label' => 'Tipo de equipamento', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento'], 'selected' => 'placa', 'required' => true]) ?>
+                    <?= component('select', ['name' => 'tipo', 'id' => 'piloto-equipamento-tipo', 'label' => 'O que foi recebido', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento'], 'selected' => 'placa', 'required' => true]) ?>
                     <?= component('input', ['name' => 'marca', 'id' => 'piloto-equipamento-marca', 'label' => 'Marca', 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
-                    <?= component('input', ['name' => 'modelo', 'id' => 'piloto-equipamento-modelo', 'label' => 'Modelo', 'required' => true, 'attrs' => ['maxlength' => 160]]) ?>
+                    <?= component('input', ['name' => 'modelo', 'id' => 'piloto-equipamento-modelo', 'label' => 'Código principal ou modelo', 'help' => 'Opcional. Sem código, o equipamento continua localizável e pode ser completado depois.', 'attrs' => ['maxlength' => 160]]) ?>
+                    <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'piloto-equipamento', 'valoresCampos' => []]); ?>
                     <?= component('input', ['name' => 'selo', 'id' => 'piloto-equipamento-selo', 'label' => 'Número do selo de garantia', 'help' => 'Opcional na entrada. Informe depois, quando o selo for colocado; o prazo de garantia não muda.', 'attrs' => ['maxlength' => 100]]) ?>
                     <?= component('input', ['name' => 'serie', 'id' => 'piloto-equipamento-serie', 'label' => 'Número de série', 'attrs' => ['maxlength' => 100]]) ?>
                     <?= component('input', ['name' => 'imei', 'id' => 'piloto-equipamento-imei', 'label' => 'IMEI (quando aplicável)', 'attrs' => ['maxlength' => 100]]) ?>

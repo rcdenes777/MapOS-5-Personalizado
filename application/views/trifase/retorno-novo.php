@@ -1,9 +1,11 @@
+<?php require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
+?>
 <?php $ref = $referenciaRetorno; ?>
 <div class="mx-auto flex max-w-3xl flex-col gap-5 py-4">
     <header><h1 class="text-heading-xl text-text">Registrar retorno em garantia</h1><p class="mt-2 text-body-md text-muted">Abra outro atendimento para esta unidade. A OS anterior e seu prazo permanecem preservados.</p></header>
     <?= component('link', ['label' => 'Voltar à OS anterior', 'href' => site_url('os/visualizar/' . (int) $ref['anterior']->idOs)]) ?>
     <section class="rounded-card border border-border bg-surface p-4">
-        <h2 class="break-words text-heading-sm text-text"><?= e($ref['equipamento']->marca . ' · ' . $ref['equipamento']->modelo) ?></h2>
+        <h2 class="break-words text-heading-sm text-text"><?= e(trifaseEquipamentoNome((string) $ref['equipamento']->marca, (string) $ref['equipamento']->modelo)) ?></h2>
         <p class="mt-2 break-words text-body-md text-text"><?= e('Selo: ' . ($ref['equipamento']->selo ?: 'Não informado')) ?></p>
         <p class="mt-2 text-body-md text-text"><?= e('OS de origem #' . (int) $ref['origem']->idOs . ' · conclusão ' . dataBr($ref['conclusao']) . ' · prazo ' . $ref['prazo'] . ' dias') ?></p>
         <p class="mt-2 text-body-md text-text"><?= e($ref['vencimento'] === null ? 'Origem sem prazo de garantia informado.' : 'Prazo original até ' . dataBr($ref['vencimento']) . ($ref['vencimento'] < date('Y-m-d') ? ' · fora do prazo' : ' · dentro do prazo')) ?></p>

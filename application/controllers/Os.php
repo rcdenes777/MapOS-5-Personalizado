@@ -263,7 +263,7 @@ class Os extends MY_Controller
             $this->data['valores']['clientes_id'] = (string) $this->equipamentoNovaOs->cliente_id;
             $this->data['valores']['cliente'] = (string) ($cliente->nomeCliente ?? '');
             // Não transportar selo/IMEI para a descrição que a página pública já exibe.
-            $this->data['valores']['descricaoProduto'] = $this->equipamentoNovaOs->marca . ' · ' . $this->equipamentoNovaOs->modelo;
+            $this->data['valores']['descricaoProduto'] = trifaseEquipamentoNome((string) $this->equipamentoNovaOs->marca, (string) $this->equipamentoNovaOs->modelo);
         }
         $this->data['equipamentoDoFormulario'] = null;
         $this->data['identificacaoIndisponivel'] = false;
@@ -316,6 +316,10 @@ class Os extends MY_Controller
             foreach (['tipo', 'marca', 'modelo', 'modelo_id', 'selo', 'serie', 'imei'] as $campo) {
                 $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
             }
+            foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
+                $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
+            }
+            $this->entradaEquipamentoNovaOs['atributos'] = is_array($this->input->post('equipamento_attr')) ? $this->input->post('equipamento_attr') : [];
             $modeloId = filter_var($this->entradaEquipamentoNovaOs['modelo_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $modelo = $modeloId !== false ? $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row() : null;
             if ($modelo) {
@@ -390,7 +394,7 @@ class Os extends MY_Controller
                 $this->equipamentos_os->vincular((int) $id, $entrada, (int) $this->usuarioLogado(), $operacao);
                 $identificacao = $this->equipamentos_os->porOs((int) $id);
                 if ($identificacao === null || ! $this->db->where('idOs', (int) $id)->update('os', [
-                    'descricaoProduto' => $identificacao->marca . ' · ' . $identificacao->modelo,
+                    'descricaoProduto' => trifaseEquipamentoNome((string) $identificacao->marca, (string) $identificacao->modelo),
                 ])) {
                     throw new RuntimeException('Não foi possível confirmar a descrição do equipamento.');
                 }

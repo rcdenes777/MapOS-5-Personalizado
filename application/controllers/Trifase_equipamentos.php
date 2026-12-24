@@ -26,8 +26,15 @@ class Trifase_equipamentos extends MY_Controller
         $this->somenteLeitura();
         $itens = [];
         foreach ($this->equipamentos->modelos($this->termo()) as $modelo) {
-            $itens[] = ['id' => (int) $modelo->id, 'valor' => $modelo->marca . ' · ' . $modelo->modelo,
-                'detalhe' => $modelo->tipo, 'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo];
+            $dados = [];
+            foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
+                if (isset($modelo->$campo)) {
+                    $dados[$campo] = (string) $modelo->$campo;
+                }
+            }
+            $itens[] = ['id' => (int) $modelo->id, 'valor' => trifaseCatalogoRotulo($modelo),
+                'detalhe' => implode(' · ', array_filter([$modelo->tipo_rotulo, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
+                'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo] + $dados;
         }
         return $this->json(200, $itens);
     }
@@ -59,7 +66,7 @@ class Trifase_equipamentos extends MY_Controller
     {
         $itens = [];
         foreach ($this->equipamentos->unidades($cliente, $this->termo()) as $unidade) {
-            $itens[] = ['id' => (int) $unidade->id, 'valor' => $unidade->marca . ' · ' . $unidade->modelo,
+            $itens[] = ['id' => (int) $unidade->id, 'valor' => trifaseEquipamentoNome((string) $unidade->marca, (string) $unidade->modelo),
                 'detalhe' => implode(' · ', array_filter([$unidade->selo !== '' ? 'Selo ' . $unidade->selo : null,
                     $unidade->serie !== '' ? 'Série ' . $unidade->serie : null,
                     $unidade->imei !== '' ? 'IMEI ' . $unidade->imei : null, 'Unidade #' . (int) $unidade->id]))];
@@ -80,9 +87,10 @@ class Trifase_equipamentos extends MY_Controller
         $os = $this->ordem($osId);
         try {
             $dados = [];
-            foreach (['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei'] as $campo) {
+            foreach (['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', ...Trifase_equipamento_model::CAMPOS_REFERENCIA] as $campo) {
                 $dados[$campo] = $this->input->post($campo) ?? '';
             }
+            $dados['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
             $operacao = $this->input->post('operacao');
             if (! is_string($operacao)) {
                 throw new DomainException('Identificador inválido. Recarregue a OS.');
@@ -168,7 +176,7 @@ class Trifase_equipamentos extends MY_Controller
     private function termo(): string
     {
         $termo = $this->input->get('term');
-        return is_string($termo) && mb_check_encoding($termo, 'UTF-8') ? mb_substr(trim($termo), 0, 100) : '';
+        return is_string($termo) && mb_check_encoding($termo, 'UTF-8') ? mb_substr(trim($termo), 0, 200) : '';
     }
 
     private function json(int $status, array $corpo)

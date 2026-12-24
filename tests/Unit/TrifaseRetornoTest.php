@@ -32,6 +32,7 @@ final class TrifaseRetornoTest extends MaposTestCase
             $m->up();
             $m->up();
         }
+        $this->migrarCatalogoTecnico();
         $eq = new Trifase_equipamento_model();
         $eq->db = $this->db;
         $eq->vincular(1, ['modo' => 'novo', 'tipo' => 'placa', 'marca' => 'LG', 'modelo' => 'INV-12', 'selo' => 'QA-T-001', 'serie' => '', 'imei' => '', 'itens_recebidos' => 'Entrada original', 'estado_entrada' => 'Estado original'], 7, $this->chave('equipamento'));

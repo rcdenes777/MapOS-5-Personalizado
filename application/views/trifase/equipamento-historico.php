@@ -23,7 +23,7 @@ $origemSubstitutaHistorico = $this->db->table_exists('trifase_garantia_trocas') 
         <nav class="flex flex-wrap gap-4" aria-label="Cadastros do equipamento">
             <?= component('link', ['label' => 'Identificação atual e correções', 'href' => site_url('trifase_cadastros/unidade/' . (int) $equipamento->id)]) ?>
             <?= component('link', ['label' => 'Consultar ou editar modelo', 'href' => site_url('trifase_cadastros/modelo/' . (int) $equipamento->modelo_id)]) ?>
-            <?= component('link', ['label' => 'Marcas e modelos', 'href' => site_url('trifase_cadastros/catalogo')]) ?>
+            <?= component('link', ['label' => 'Cadastro de equipamentos e placas', 'href' => site_url('trifase_cadastros/catalogo')]) ?>
         </nav>
     <?php } ?>
     <section class="rounded-card border border-border bg-surface p-5">

@@ -228,10 +228,11 @@ class Trifase_retornos extends MY_Controller
                 throw new DomainException('Confira e confirme a substituição física e a saída do estoque, quando aplicável.');
             }
             $d = [];
-            foreach (['origem','produto_id','modelo_id','tipo','marca','modelo','selo','serie','imei','destino_antiga','motivo'] as $campo) {
+            foreach (['origem','produto_id','modelo_id','tipo','marca','modelo','selo','serie','imei','destino_antiga','motivo','revisao','variante','linha','tipo_id','justificativa_variante'] as $campo) {
                 $d[$campo] = $this->texto($campo);
             }
             $d['custo_externo'] = $custoExterno === null ? '' : $this->texto('custo_externo');
+            $d['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
             $this->garantia_operacao->trocar($id, $d, $this->inteiro('avaliacao', 1), $this->usuario(), $this->texto('operacao'));
             $this->session->set_flashdata('success', 'Troca registrada. Unidade anterior e prazo original preservados; substituta identificada.');
         } catch (DomainException $e) {

@@ -8,6 +8,30 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class LayoutTest extends MaposTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'true';
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_ENV['TRIFASE_CADASTROS_ENABLED']);
+        parent::tearDown();
+    }
+
+    public function testCatalogoTecnicoSoApareceComAFlagDeCadastrosLigada(): void
+    {
+        $menu = fn () => self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vOs']), 'Mapos', 'index'));
+        $this->assertContains('Cadastro de equipamentos e placas', $menu());
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'false';
+        $this->assertNotContains('Cadastro de equipamentos e placas', $menu(), 'Com a flag desligada a rota é 404; o link não pode aparecer.');
+        unset($_ENV['TRIFASE_CADASTROS_ENABLED']);
+        $this->assertNotContains('Cadastro de equipamentos e placas', $menu());
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'true';
+        $this->assertNotContains('Cadastro de equipamentos e placas', self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vCliente']), 'Mapos', 'index')), 'Sem vOs o item não aparece.');
+    }
+
     private static ?array $mapa = null;
 
     private static function mapa(): array
@@ -172,6 +196,9 @@ final class LayoutTest extends MaposTestCase
             if (in_array('vLancamento', $conjunto, true) && in_array('vOs', $conjunto, true)) {
                 $esperado[] = 'Financeiro das OS';
             }
+            if (in_array('vOs', $conjunto, true)) {
+                $esperado[] = 'Cadastro de equipamentos e placas';
+            }
             $menu = layoutMenuVisivel(layoutMenu(), $this->permite($conjunto), 'Mapos', 'index');
             $principais = array_values(array_filter(self::rotulos($menu), fn ($r) => ! str_contains($r, ' > ')));
 
@@ -227,7 +254,7 @@ final class LayoutTest extends MaposTestCase
 
         $menu = layoutMenuVisivel(layoutMenu(), $this->permite($todas), 'Mapos', 'index');
 
-        $this->assertCount(13 + 8 + 7, self::rotulos($menu));
+        $this->assertCount(13 + 8 + 7 + 1, self::rotulos($menu));
     }
 
     /**

@@ -108,6 +108,7 @@ class Trifase_retorno_model extends CI_Model
 
     public function criar(int $anterior, array $dados, int $usuario, string $chave): int
     {
+        require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
         $this->operacao($chave);
         if ($usuario <= 0 || array_diff(array_keys($dados), ['defeito', 'itens_recebidos', 'estado_entrada']) !== []) {
             throw new DomainException('Entrada de retorno inválida.');
@@ -146,7 +147,7 @@ class Trifase_retorno_model extends CI_Model
             $eq = $r['equipamento'];
             $os = $r['origem'];
             $this->inserir('os', ['clientes_id' => (int) $os->clientes_id, 'usuarios_id' => $usuario, 'dataInicial' => date('Y-m-d'), 'dataFinal' => null,
-                'descricaoProduto' => $eq->marca . ' · ' . $eq->modelo, 'defeito' => htmlspecialchars($dados['defeito'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'descricaoProduto' => trifaseEquipamentoNome((string) $eq->marca, (string) $eq->modelo), 'defeito' => htmlspecialchars($dados['defeito'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 'observacoes' => '', 'laudoTecnico' => '', 'status' => 'Aberto', 'garantia' => 0, 'faturado' => 0]);
             $id = (int) $this->db->insert_id();
             $this->inserir('os_historico', ['os_id' => $id, 'status_anterior' => null, 'status_novo' => 'Aberto', 'usuarios_id' => $usuario, 'data_hora' => date('Y-m-d H:i:s')]);

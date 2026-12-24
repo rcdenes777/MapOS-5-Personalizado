@@ -192,12 +192,24 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->assertSame(['corrigido_c' => 7000, 'devolvido_c' => 3000], array_intersect_key($this->f->recibo(26, $a), ['corrigido_c' => 0, 'devolvido_c' => 0]));
     }
 
-    public function testDevolucaoParcialComCancelamentoMantemOQueFicouRecebido(): void
+    public function testDevolucaoParcialNaoCancelaCobrancaComValorAindaRecebido(): void
     {
         $this->cobrar();
         $a = $this->receber(15000);
-        $this->devolver($a, 5000, true);
-        $this->verificar(10000, 0, 5000, 'Saldo cancelado', 15000, 5000);
+        $this->recusa(fn () => $this->devolver($a, 5000, true), 'Há valor recebido');
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+    }
+
+    public function testPaginaDesatualizadaNaoRepeteAMesmaDevolucaoComOutraChave(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $enviar = fn (int $conferido) => $this->f->devolver(26, $a, 3000, '2026-11-05', 'Pix', 'x', false, $this->k(), 7, $conferido);
+        $enviar(15000);
+        $this->recusa(fn () => $enviar(15000), 'mudaram');
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-05', $this->k(), 7, 1000, 15000), 'mudaram');
+        $enviar(12000);
+        $this->verificar(9000, 6000, 0, 'Parcialmente pago', 15000, 6000);
     }
 
     public function testDevolucaoRecusaDadosInvalidosEOutraOs(): void
@@ -245,15 +257,13 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->verificar(0, 0, 15000, 'Cobrança cancelada', 5000, 5000);
     }
 
-    public function testDevolucaoAntigaSemVinculoContinuaBloqueandoCorrecaoELimitandoDevolucao(): void
+    public function testDevolucaoAntigaSemVinculoContinuaBloqueandoCorrecaoEDevolucaoDireta(): void
     {
         $this->cobrar();
         $a = $this->receber(15000);
         $this->db->insert('trifase_financeiro_eventos', ['os_id' => 26, 'tipo' => 'devolver', 'valor_c' => 9000, 'desconto_c' => 0, 'data_evento' => '2026-11-02', 'forma' => 'Pix', 'usuario_id' => 7, 'operacao' => 'antiga-sem-vinculo', 'payload_hash' => 'x']);
         $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-03', $this->k(), 7), 'Há devolução');
-        $this->recusa(fn () => $this->devolver($a, 6001, false), 'supera o disponível');
-        $this->devolver($a, 6000, true);
-        $this->assertSame([0, 0], [$this->f->resumo(26)['recebido_c'], $this->f->resumo(26)['saldo_c']]);
+        $this->recusa(fn () => $this->devolver($a, 6000, false), 'garantia');
     }
 
     public function testOsCanceladaNaoUsaEstasOperacoes(): void

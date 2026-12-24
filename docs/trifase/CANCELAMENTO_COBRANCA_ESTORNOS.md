@@ -10,7 +10,8 @@ técnico, os itens da OS ou o vínculo com um retorno em garantia.
 | Estornar recebimento (dinheiro devolvido) | O dinheiro já voltou ao cliente | Mantém a receita original, cria despesa paga e recompõe o saldo ou o cancela |
 
 Correção e devolução podem ser parciais e apontam o recebimento original. A soma dos
-ajustes nunca passa do valor recebido. Devolver e cancelar grava dois eventos na mesma
+ajustes nunca passa do valor recebido. Devolver e cancelar juntos exige que nada
+permaneça recebido; para cancelar com vários recebimentos, devolva todos antes. Devolver e cancelar grava dois eventos na mesma
 transação; se um falhar, nenhum permanece. O MapOS não executa Pix nem transferência.
 
 `valor acordado - abatimento de garantia - valor cancelado - recebido líquido = saldo`
@@ -27,8 +28,15 @@ parcial. O estorno integral continua usando `referencia_id`.
 
 - OS com status Cancelado continua no acerto do cancelamento e na retificação.
 - Devoluções da garantia ou do cancelamento da OS não identificam o recebimento de
-  origem; nesses casos a correção do recebimento continua bloqueada.
+  origem; nesses casos a correção e a devolução direta ficam bloqueadas.
+- Cancelar a OS depois de cancelar a cobrança só aceita valor devido zero.
+- OS cancelada com devolução direta registrada não admite retificação do recebimento.
 - Não há reativação de cobrança cancelada nem reversão de devolução lançada por engano.
+
+## Atualização
+
+Pare as gravações (nginx), faça backup, troque o código e aplique a migração antes de
+reabrir. O código anterior não reconhece o cancelamento e não pode gravar em paralelo.
 
 ## Reversão
 

@@ -94,12 +94,13 @@ class Trifase_financeiro extends MY_Controller
         }
         $os = $this->postOrdem($id);
         return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
             $evento = filter_var($this->texto('evento_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($evento === false) {
                 throw new DomainException('Recebimento inválido.');
             }
             $valor = $this->texto('valor') === '' ? null : $this->centavos('valor');
-            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario(), $valor);
+            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario(), $valor, $this->recebidoConferido());
         }, 'Registro estornado. O saldo foi recomposto; nenhum reembolso bancário foi executado.');
     }
 
@@ -118,6 +119,7 @@ class Trifase_financeiro extends MY_Controller
         }
         $os = $this->postOrdem($id);
         return $this->executar($os, function () use ($os, $destino) {
+            $this->exigirConfirmacao();
             $evento = filter_var($this->texto('evento_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($evento === false) {
                 throw new DomainException('Selecione o recebimento devolvido.');
@@ -125,7 +127,7 @@ class Trifase_financeiro extends MY_Controller
             if (! in_array($destino, ['manter', 'cancelar'], true)) {
                 throw new DomainException('Escolha se a cobrança será mantida ou cancelada após a devolução.');
             }
-            $this->financeiro_os->devolver((int) $os->idOs, $evento, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('motivo'), $destino === 'cancelar', $this->texto('operacao'), $this->usuario());
+            $this->financeiro_os->devolver((int) $os->idOs, $evento, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('motivo'), $destino === 'cancelar', $this->texto('operacao'), $this->usuario(), $this->recebidoConferido());
         }, $destino === 'cancelar' ? 'Devolução registrada e saldo da cobrança cancelado.' : 'Devolução registrada. O saldo voltou a ser devido pelo cliente.');
     }
 
@@ -138,6 +140,7 @@ class Trifase_financeiro extends MY_Controller
         }
         $os = $this->postOrdem($id);
         return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
             $saldo = filter_var($this->texto('saldo_conferido'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($saldo === false) {
                 throw new DomainException('Recarregue a página e confira o saldo antes de cancelar.');
@@ -300,6 +303,23 @@ class Trifase_financeiro extends MY_Controller
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'cancelarCobranca')) {
             show_error('Você não tem permissão para cancelar cobranças.', 403);
         }
+    }
+
+    /** Só o botão da janela de confirmação envia este campo. */
+    private function exigirConfirmacao(): void
+    {
+        if ($this->texto('confirmado') !== '1') {
+            throw new DomainException('Confirme a operação na janela de confirmação.');
+        }
+    }
+
+    private function recebidoConferido(): int
+    {
+        $valor = filter_var($this->texto('recebido_conferido'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($valor === false) {
+            throw new DomainException('Recarregue a página e confira os recebimentos antes de continuar.');
+        }
+        return $valor;
     }
 
     private function centavos(string $campo): int

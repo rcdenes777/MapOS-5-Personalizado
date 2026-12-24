@@ -113,4 +113,26 @@ final class FinanceiroOrdensTest extends MaposTestCase
             $_ENV = $antes;
         }
     }
+
+    public function testFiltroDeCobrancaCanceladaSobreviveNaRotaENaPaginacao(): void
+    {
+        foreach ([['situacao' => 'cobranca_cancelada'], ['historico' => '1', 'situacao' => 'cobranca_cancelada'], ['pendencia' => 'nenhuma', 'financeiro' => 'cobranca_cancelada']] as $query) {
+            $c = new class($query) extends Financeiro {
+                public object $input;
+                public function __construct(array $query)
+                {
+                    $this->input = new class($query) {
+                        public function __construct(private array $query)
+                        {
+                        }
+                        public function get()
+                        {
+                            return $this->query;
+                        }
+                    };
+                }
+            };
+            $this->assertSame(['pendencia' => 'nenhuma', 'financeiro' => 'cobranca_cancelada'], $this->invokeMethod($c, 'filtrosDasOrdens'));
+        }
+    }
 }

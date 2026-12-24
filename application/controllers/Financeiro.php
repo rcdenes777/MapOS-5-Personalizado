@@ -177,6 +177,9 @@ class Financeiro extends MY_Controller
             'pesquisa' => 'texto', 'vencimento_de' => 'texto', 'vencimento_ate' => 'texto',
         ], $entrada);
         $filtros['pendencia'] = $pendencia;
+        if ($historico && in_array('cobranca_cancelada', [$situacao, $entrada['financeiro'] ?? ''], true)) {
+            $filtros['financeiro'] = 'cobranca_cancelada';
+        }
         foreach (['vencimento_de', 'vencimento_ate'] as $data) {
             if (isset($filtros[$data])) {
                 $valida = dataIsoParaYmd($filtros[$data]);

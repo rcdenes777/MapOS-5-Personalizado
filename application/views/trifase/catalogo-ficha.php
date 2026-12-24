@@ -79,7 +79,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
                     <?php } ?>
                 </li>
             <?php } ?>
-            <?php if ($codigosVisiveis === []) { ?><li class="text-muted">Nenhum código registrado. Este cadastro continua localizável pela marca, pela linha e pelo número do cadastro; os códigos podem ser acrescentados depois.</li><?php } ?>
+            <?php if ($codigosVisiveis === []) { ?><li class="text-muted">Nenhum código registrado. Este cadastro continua localizável pela marca, pela linha e pelo número do cadastro (pesquise #<?= e((int) $idCadastro) ?>); os códigos podem ser acrescentados depois.</li><?php } ?>
         </ul>
         <?php if ($podeEditarCadastro) { ?>
             <details class="mt-4" <?= e($codigosVisiveis === [] ? 'open' : '') ?>>

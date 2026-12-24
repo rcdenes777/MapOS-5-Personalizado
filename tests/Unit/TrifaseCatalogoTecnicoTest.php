@@ -914,6 +914,137 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertNotContains('Fonte ATX', $rotulos);
     }
 
+    public function testRepetirAMigrationNaoInventaIdentidadeParaCadastroSemCodigoEAAuditoriaDetectaSeInventar(): void
+    {
+        $id = $this->semCodigo('Repete');
+        $this->migrarCatalogoTecnico();  // segunda execução da migration com um cadastro sem código já existente
+        $this->assertNull($this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->chave_identidade);
+        $this->assertSame([], $this->cat->auditar()['identidade_divergente']);
+        $this->db->where('id', $id)->update('trifase_equipamento_modelos', ['chave_identidade' => 'x']);
+        $this->assertContains($id, $this->cat->auditar()['identidade_divergente'], 'Identidade em cadastro sem código é divergência.');
+    }
+
+    public function testTrocarOTipoAtualizaOItemLegadoEAsChavesEUmCadastroNovoIgualEReconhecidoComoOMesmo(): void
+    {
+        $note = (string) $this->tipo('notebook');
+        $cond = (string) $this->tipo('placa_condensadora');
+        $id = $this->cat->criar(null, 'Acme', '', 7, ['tipo_id' => $note, 'codigos' => [['tipo' => 'pn', 'valor' => 'PX-90']]])['id'];
+        $this->assertSame('outro', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->tipo);
+        $antes = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
+        $this->cat->alterarTecnico($id, ['tipo_id' => $cond, 'atributos' => [], 'confirmar_troca' => '1'], $this->cat->versao($id), 'Era placa condensadora', 7, $this->chave());
+        $depois = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame(['placa', (int) $cond], [$depois->tipo, (int) $depois->tipo_id], 'O item legado acompanha o tipo escolhido.');
+        $this->assertNotSame($antes->chave, $depois->chave);
+        $this->assertNotSame($antes->chave_identidade, $depois->chave_identidade);
+        $this->assertSame([], $this->cat->auditar()['chave_divergente'] + $this->cat->auditar()['identidade_divergente'], 'As chaves gravadas são as que o código atual calcula.');
+        $igual = $this->cat->criar(null, 'Acme', '', 7, ['tipo_id' => $cond, 'codigos' => [['tipo' => 'pn', 'valor' => 'PX-90']]]);
+        $this->assertSame([$id, false], [$igual['id'], $igual['novo']], 'Cadastro novo de mesma marca, código e tipo é o mesmo cadastro, não um segundo.');
+    }
+
+    public function testTrocarOTipoQueCriariaEquivalenteERecusadoSemMudarNada(): void
+    {
+        $cond = (string) $this->tipo('placa_condensadora');
+        $existente = $this->cat->criar(null, 'Acme', '', 7, ['tipo_id' => $cond, 'codigos' => [['tipo' => 'pn', 'valor' => 'PX-91']]])['id'];
+        $outro = $this->cat->criar(null, 'Acme', '', 7, ['tipo_id' => (string) $this->tipo('notebook'), 'codigos' => [['tipo' => 'pn', 'valor' => 'PX-91']]])['id'];
+        $this->assertNotSame($existente, $outro);
+        $antes = $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row();
+        try {
+            $this->cat->alterarTecnico($outro, ['tipo_id' => $cond, 'atributos' => [], 'confirmar_troca' => '1'], $this->cat->versao($outro), 'Tentativa', 7, $this->chave());
+            $this->fail('Aceitou tipo que cria equivalente.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$existente], array_map(static fn ($m) => (int) $m->id, $e->parecidos));
+        }
+        $this->assertEquals($antes, $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row(), 'Nada foi alterado pela recusa.');
+    }
+
+    public function testClassificarUmModeloAntigoSemTipoAtualizaOItemLegadoSemTocarNasOsAntigas(): void
+    {
+        $legado = (int) $this->db->where('marca', 'Samsung')->get('trifase_equipamento_modelos')->row()->id;  // modelo anterior ao catálogo, tipo legado 'placa'
+        $os = $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row();
+        $this->cat->alterarTecnico($legado, ['tipo_id' => (string) $this->tipo('notebook'), 'atributos' => []], $this->cat->versao($legado), 'Classificação manual', 7, $this->chave());
+        $this->assertSame('outro', $this->db->where('id', $legado)->get('trifase_equipamento_modelos')->row()->tipo);
+        $this->assertEquals($os, $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row(), 'A identificação gravada na OS não muda.');
+        $this->assertSame([], $this->cat->auditar()['chave_divergente']);
+    }
+
+    public function testGravacaoPlanejadaAntesERecusadaSeADefinicaoMudouDepois(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $id = $this->semCodigo('Plano');
+        $plano = $this->ar()->planejar($tipo, [(string) $cap => [(string) $this->opc($cap, '9000'), (string) $this->opc($cap, '12000')]], false);
+        $livre = $this->ar()->criarAtributo($tipo, ['rotulo' => 'Outro conjunto', 'tipo_dado' => 'lista', 'multiplo' => '1'], 1);
+        $op = $this->ar()->criarOpcao($livre, 'X', 1);
+        $planoLivre = $this->ar()->planejar($tipo, [(string) $livre => [(string) $op]], false);
+        $this->ar()->editarAtributo($livre, ['multiplo' => '0'], 1);  // sem valores ainda: a troca é permitida
+        try {
+            $this->ar()->aplicar($id, $planoLivre, 7);
+            $this->fail('Gravou um conjunto em atributo que virou valor único.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('mudou enquanto', $e->getMessage());
+        }
+        $this->assertNull($this->valor($id, $livre), 'Nada foi gravado.');
+        $this->ar()->aplicar($id, $plano, 7);  // atributo não alterado continua gravável
+        $this->assertSame('9.000, 12.000', $this->ar()->formatar($this->valor($id, $cap)));
+        $this->ar()->alternarAtributo($cap, false, 1);
+        $this->expectException(DomainException::class);
+        $this->ar()->aplicar($id, $this->ar()->planejar($tipo, [(string) $cap => [(string) $this->opc($cap, '18000')]], false), 7);
+    }
+
+    public function testEditarOutrosCamposDoAtributoNaoAlteraOModoDeValoresMultiplos(): void
+    {
+        [, $cap] = $this->capacidades();
+        $this->cat->criar(null, 'Em uso', '', 7, ['tipo_id' => (string) $this->tipo('placa_condensadora'), 'atributos' => [(string) $cap => [(string) $this->opc($cap, '9000')]]]);
+        $this->ar()->editarAtributo($cap, ['rotulo' => 'Capacidades de operação', 'ordem' => '5', 'grupo' => 'tecnica'], 1);  // campo multiplo ausente: não muda
+        $this->assertSame(1, (int) $this->db->where('id', $cap)->get('trifase_catalogo_atributos')->row()->multiplo);
+    }
+
+    public function testCadastroDiretoExigeEscolhaExplicitaQuandoJaExisteEUmaVarianteDeclaradaCriaOutro(): void
+    {
+        $tipo = (string) $this->tipo('placa_evaporadora');
+        $a = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => $tipo, 'codigos' => [['tipo' => 'pn', 'valor' => 'P-101']]])['id'];
+        $this->assertSame($a, $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => $tipo, 'codigos' => [['tipo' => 'pn', 'valor' => 'P-101']]])['id'], 'Fluxos da OS continuam reaproveitando a mesma referência.');
+        try {
+            $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => $tipo, 'reaproveitar' => false, 'codigos' => [['tipo' => 'pn', 'valor' => 'P-101']]]);
+            $this->fail('Cadastro direto reaproveitou em silêncio.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$a], array_map(static fn ($m) => (int) $m->id, $e->parecidos));
+        }
+        $b = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => $tipo, 'reaproveitar' => false, 'variante' => 'Firmware B', 'motivo' => 'Mesmo P/N com firmware diferente', 'codigos' => [['tipo' => 'pn', 'valor' => 'P-101']]])['id'];
+        $this->assertNotSame($a, $b, 'A variante declarada com a mesma grafia cria outro cadastro, sem fundir.');
+    }
+
+    public function testBuscaPorNumeroDoCadastroEPorHashEncontraCadastroSemCodigo(): void
+    {
+        $id = $this->semCodigo('SoMarca');
+        $this->assertSame([$id], $this->ids('#' . $id), 'Número exato do cadastro.');
+        $this->assertSame([$id], $this->ids('# ' . $id));
+        $this->assertContains($id, $this->ids((string) $id), 'Número puro também acha o cadastro.');
+        $outro = $this->cat->criar(null, 'Numerica', '', 7, ['tipo_id' => (string) $this->tipo('notebook'), 'codigos' => [['tipo' => 'pn', 'valor' => 'AB' . $id . 'ZZ']]])['id'];
+        $this->assertContains($outro, $this->ids((string) $id), 'Código que contém o número continua sendo achado pela busca comum.');
+        $this->assertSame([], $this->ids('#' . ($id + 9999)), 'Número inexistente não devolve nada.');
+        $this->assertNotContains($outro, $this->ids('#' . $id), '"#" é só o número exato, sem misturar com códigos.');
+    }
+
+    public function testVincularComCadastroSemCodigoEscolhidoMasMarcaOuRevisaoEditadasCriaOutroCadastro(): void
+    {
+        $a = $this->semCodigo('Marca A');
+        foreach ([['marca' => 'Marca B', 'revisao' => '', 'esperado' => 'Marca B'], ['marca' => 'Marca A', 'revisao' => 'V2', 'esperado' => 'Marca A']] as $i => $caso) {
+            $this->eq->vincular($i + 1, $this->dados(['marca' => $caso['marca'], 'modelo' => '', 'modelo_id' => (string) $a, 'revisao' => $caso['revisao'], 'selo' => 'S-SEM-' . $i]), 7, $this->chave());
+            $unidade = $this->eq->unidade((int) $this->eq->porOs($i + 1)->equipamento_id);
+            $this->assertSame($caso['esperado'], $unidade->marca);
+            $this->assertNotSame($a, (int) $unidade->modelo_id, 'O cadastro escolhido não foi reaproveitado nem reescrito: ' . json_encode($caso));
+        }
+        $original = $this->db->where('id', $a)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame(['Marca A', ''], [$original->marca, (string) $original->revisao], 'O cadastro original permaneceu como estava.');
+    }
+
+    public function testVincularComCadastroSemCodigoEscolhidoSemEditarReaproveitaOMesmoCadastro(): void
+    {
+        $a = $this->semCodigo('Marca A');
+        $this->eq->vincular(1, $this->dados(['marca' => 'Marca A', 'modelo' => '', 'modelo_id' => (string) $a, 'tipo' => 'placa', 'selo' => 'S-SEM-2']), 7, $this->chave());
+        $this->assertSame($a, (int) $this->eq->unidade((int) $this->eq->porOs(1)->equipamento_id)->modelo_id);
+    }
+
     public function testAuditoriaNaoApontaCadastrosSemCodigoNemOsAntigosSemTipo(): void
     {
         $this->semCodigo('Qualquer');

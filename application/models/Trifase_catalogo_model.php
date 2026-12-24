@@ -83,6 +83,10 @@ class Trifase_catalogo_model extends CI_Model
         $identidade = $semCodigo ? null : trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
         if (! $semCodigo) {
             $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1', [$chave])->row();
+            if ($existente && ($extra['reaproveitar'] ?? true) === false) {
+                // Cadastro direto: o reaproveitamento tem de ser uma escolha explícita (abrir o existente) ou uma variante declarada.
+                throw new Trifase_catalogo_duplicidade([$existente], 'Este equipamento ou placa já está cadastrado. Abra o cadastro existente; se for outro equipamento, descreva a diferença e a justificativa da variante.');
+            }
             if ($existente) {
                 return $this->reaproveitar($existente, $revisao, $variante);
             }
@@ -93,7 +97,7 @@ class Trifase_catalogo_model extends CI_Model
                 }
             }
             if ($parecidos !== []) {
-                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, abra "É uma variante de um cadastro já existente?" em Informações técnicas complementares e informe a diferença e a justificativa.');
             }
         }
         [$id, $novo, $linhaGravada] = $this->gravarReferencia(['tipo' => $tipo, 'marca' => $marca, 'modelo' => $nome, 'chave' => $chave, 'chave_identidade' => $identidade,
@@ -194,7 +198,7 @@ class Trifase_catalogo_model extends CI_Model
             if (! $gravada || $gravada->chave !== $linha['chave']) {
                 $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$linha['chave_identidade']])->result();
                 // A linha travada é a que colidiu: sempre informa o conflito, mesmo que a leitura comum não a enxergue.
-                throw new Trifase_catalogo_duplicidade($parecidos !== [] ? $parecidos : ($gravada ? [$gravada] : []), 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+                throw new Trifase_catalogo_duplicidade($parecidos !== [] ? $parecidos : ($gravada ? [$gravada] : []), 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, abra "É uma variante de um cadastro já existente?" em Informações técnicas complementares e informe a diferença e a justificativa.');
             }
 
             // A leitura travada enxerga a linha que o outro processo acabou de confirmar; as leituras comuns seguintes da transação
@@ -252,6 +256,9 @@ class Trifase_catalogo_model extends CI_Model
             if ($semCodigo) {
                 if (isset($principais[$id])) {
                     $saida['principal_diferente'][] = $id;
+                }
+                if ($m->chave_identidade !== null) {
+                    $saida['identidade_divergente'][] = $id;  // sem código não há identidade
                 }
 
                 continue;
@@ -345,7 +352,24 @@ class Trifase_catalogo_model extends CI_Model
             }
             $antes = ['tipo' => $atual === null ? '' : ($this->atributos()->tipo($atual)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)] + ($observacoes === false ? [] : ['observacoes' => (string) $modelo->observacoes]);
             $this->atributos()->aplicar($modeloId, $novo === null ? [] : $this->atributos()->planejar($novo, $atributos, false, $valores), $usuario);
-            if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', ['tipo_id' => $novo, 'atualizado_em' => date('Y-m-d H:i:s')] + ($observacoes === false ? [] : ['observacoes' => $observacoes]))) {
+            $projecao = ['tipo_id' => $novo, 'atualizado_em' => date('Y-m-d H:i:s')] + ($observacoes === false ? [] : ['observacoes' => $observacoes]);
+            if ($novo !== null && $novo !== $atual) {
+                // O item recebido legado (placa, celular, outro) e as chaves de identidade acompanham o tipo escolhido: um cadastro novo
+                // de mesma marca, código e tipo precisa ser reconhecido como o mesmo. Snapshots de OS não são tocados.
+                $recebido = (string) ($this->atributos()->tipo($novo)->recebido ?? 'outro');
+                if ($recebido !== (string) $modelo->tipo) {
+                    $projecao['tipo'] = $recebido;
+                    if (trim((string) $modelo->modelo) !== '') {
+                        $projecao['chave'] = trifaseCatalogoChave($recebido, $modelo->marca, $modelo->modelo, (string) $modelo->revisao, (string) $modelo->variante);
+                        $projecao['chave_identidade'] = trifaseCatalogoIdentidade($recebido, $modelo->marca, $modelo->modelo, (string) $modelo->revisao, (string) $modelo->variante);
+                        $outros = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id <> ? AND (chave = ? OR chave_identidade = ?)', [$modeloId, $projecao['chave'], $projecao['chave_identidade']])->result();
+                        if ($outros !== []) {
+                            throw new Trifase_catalogo_duplicidade($outros, 'Este tipo de equipamento faria este cadastro equivalente a outro já existente. Abra o outro cadastro em vez de repetir; se forem equipamentos diferentes, registre a diferença na identificação, com o motivo.');
+                        }
+                    }
+                }
+            }
+            if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', $projecao)) {
                 throw new RuntimeException('Não foi possível gravar o tipo.');
             }
             $depois = ['tipo' => $novo === null ? '' : ($this->atributos()->tipo($novo)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)] + ($observacoes === false ? [] : ['observacoes' => (string) $observacoes]);
@@ -565,6 +589,12 @@ class Trifase_catalogo_model extends CI_Model
         $codigo = "EXISTS (SELECT 1 FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id AND c.busca LIKE ? ESCAPE '!')";
         $textoTecnico = "EXISTS (SELECT 1 FROM trifase_catalogo_valores tv JOIN trifase_catalogo_atributos ta ON ta.id = tv.atributo_id AND ta.tipo_id = m.tipo_id AND ta.tipo_dado = 'texto' AND ta.filtravel = 1 AND ta.ativo = 1 WHERE tv.modelo_id = m.id AND tv.valor_busca LIKE ? ESCAPE '!')";
         $palavras = array_slice(preg_split('/\s+/u', trim(mb_substr($termo, 0, 200)), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
+        if (preg_match('/^#\s*(\d{1,10})$/', trim($termo), $achado) === 1) {
+            // "#123": número exato do cadastro (o que a ficha e a lista mostram), sem misturar com busca por código.
+            $onde[] = 'm.id = ?';
+            $valores[] = (int) $achado[1];
+            $palavras = [];
+        }
         if ($palavras !== []) {
             $porPalavra = [];
             $v = [];
@@ -572,6 +602,10 @@ class Trifase_catalogo_model extends CI_Model
                 $cru = '%' . trifaseCatalogoLike($palavra) . '%';
                 $parte = "(m.marca LIKE ? ESCAPE '!' OR m.modelo LIKE ? ESCAPE '!' OR m.revisao LIKE ? ESCAPE '!' OR m.linha LIKE ? ESCAPE '!'";
                 array_push($v, $cru, $cru, $cru, $cru);
+                if (preg_match('/^\d{1,10}$/', $palavra) === 1) {
+                    $parte .= ' OR m.id = ?';  // número puro também acha o cadastro de mesmo número, além dos códigos que o contenham
+                    $v[] = (int) $palavra;
+                }
                 if (trifaseCatalogoBusca($palavra) !== '') {
                     $parte .= ' OR ' . $codigo . ' OR ' . $textoTecnico;
                     array_push($v, '%' . trifaseCatalogoBusca($palavra) . '%', '%' . trifaseCatalogoBusca($palavra) . '%');

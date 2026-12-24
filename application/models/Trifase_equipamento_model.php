@@ -232,14 +232,15 @@ class Trifase_equipamento_model extends CI_Model
                     if ($modelo === null) {
                         throw new DomainException('Modelo não encontrado. Escolha novamente.');
                     }
-                    $informado = [$dados['tipo'], trim($dados['marca']), trim($dados['modelo'])];
-                    $catalogo = [$modelo->tipo, $modelo->marca, $modelo->modelo];
+                    // Edição manual depois de escolher o cadastro: não reescreve o cadastro original. Um campo vazio no envio
+                    // (ex.: cadastro sem código) não conta como edição de código, mas marca e revisão diferentes contam sempre.
+                    $editou = trim($dados['marca']) !== '' && trim($dados['marca']) !== (string) $modelo->marca;
+                    $editou = $editou || (trim($dados['modelo']) !== '' && trim($dados['modelo']) !== (string) $modelo->modelo);
+                    $editou = $editou || ($dados['tipo'] !== '' && $dados['tipo'] !== (string) $modelo->tipo);
                     if ($informouReferencia) {
-                        array_push($informado, trim($dados['revisao']), trim($dados['variante']));
-                        array_push($catalogo, $modelo->revisao, $modelo->variante);
+                        $editou = $editou || trim($dados['revisao']) !== (string) $modelo->revisao || trim($dados['variante']) !== (string) $modelo->variante;
                     }
-                    if ($informado[1] !== '' && $informado[2] !== '' && $informado !== $catalogo) {
-                        // Edição manual depois de escolher o catálogo: não reescreve o modelo original.
+                    if ($editou) {
                         $modeloId = false;
                     }
                 }

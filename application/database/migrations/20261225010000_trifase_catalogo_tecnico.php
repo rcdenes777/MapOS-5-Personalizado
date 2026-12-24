@@ -232,7 +232,8 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
                 && ! $this->db->insert('trifase_catalogo_codigos', ['modelo_id' => $m->id, 'tipo' => 'principal', 'valor' => $m->modelo, 'busca' => trifaseCatalogoBusca($m->modelo), 'usuario_id' => (int) $m->usuario_id, 'criado_em' => $m->atualizado_em])) {
                 throw new RuntimeException('Não foi possível copiar o código principal.');
             }
-            if ($m->chave_identidade === null) {
+            // Cadastro sem código (criado depois do refinamento) fica sem identidade por regra: a repetição da migration não a inventa.
+            if ($m->chave_identidade === null && trifaseCatalogoBusca($m->modelo) !== '') {
                 $identidade = trifaseCatalogoIdentidade($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante);
                 // Duplicidade já existente fica sem guarda: não une nem altera cadastros históricos.
                 if ($this->db->where('chave_identidade', $identidade)->count_all_results('trifase_equipamento_modelos') === 0) {

@@ -128,7 +128,7 @@ class Trifase_cadastros extends MY_Controller
             $this->db->trans_begin();
             try {
                 $extra = ['tipo_id' => $valores['tipo_id'], 'linha' => $valores['linha'], 'revisao' => $valores['revisao'], 'observacoes' => $valores['observacoes'], 'variante' => $valores['variante'],
-                    'motivo' => $valores['justificativa_variante'], 'atributos' => $valores['atributos'], 'codigos' => array_merge($codigos, $valores['extras']), 'exigir_tipo' => true, 'exigir_obrigatorios' => true];
+                    'motivo' => $valores['justificativa_variante'], 'atributos' => $valores['atributos'], 'codigos' => array_merge($codigos, $valores['extras']), 'exigir_tipo' => true, 'exigir_obrigatorios' => true, 'reaproveitar' => false];
                 $r = $catalogo->criar(null, $valores['marca'], '', (int) $this->session->userdata('id_admin'), $extra);
                 if (! $this->db->trans_status() || ! $this->db->trans_commit()) {
                     throw new RuntimeException('Não foi possível confirmar.');
@@ -223,7 +223,7 @@ class Trifase_cadastros extends MY_Controller
             }
             $this->catalogoModelo()->alterarTecnico(
                 $id,
-                ['tipo_id' => $post('tipo_id'), 'atributos' => $atributos, 'confirmar_troca' => $post('confirmar_troca'), 'observacoes' => $post('observacoes')],
+                ['tipo_id' => $post('tipo_id'), 'atributos' => $atributos, 'confirmar_troca' => $post('confirmar_troca')] + ($this->input->post('observacoes') === null ? [] : ['observacoes' => $post('observacoes')]),
                 $versao,
                 $post('motivo'),
                 (int) $this->session->userdata('id_admin'),
@@ -232,7 +232,7 @@ class Trifase_cadastros extends MY_Controller
             $this->session->set_flashdata('success', 'Dados técnicos registrados no histórico. As OS anteriores não foram alteradas.');
         } catch (DomainException $e) {
             $this->session->set_flashdata('error', $e->getMessage());
-            $this->session->set_flashdata('tecnico_rascunho', ['tipo_id' => $post('tipo_id'), 'attr' => $atributos, 'motivo' => $post('motivo'), 'observacoes' => $post('observacoes')]);
+            $this->session->set_flashdata('tecnico_rascunho', ['tipo_id' => $post('tipo_id'), 'attr' => $atributos, 'motivo' => $post('motivo')] + ($this->input->post('observacoes') === null ? [] : ['observacoes' => $post('observacoes')]));
         } catch (RuntimeException $e) {
             $this->session->set_flashdata('error', 'Não foi possível confirmar a alteração. Recarregue antes de tentar novamente.');
         }
@@ -288,8 +288,10 @@ class Trifase_cadastros extends MY_Controller
                 $numero = fn (string $campo): int => (int) filter_var($this->input->post($campo), FILTER_VALIDATE_INT, ['options' => ['default' => 0]]);
                 // A unidade só vai quando o campo foi enviado: atributo em uso não a exibe, e omitir não é o mesmo que apagar.
                 $dadosAtributo = fn (): array => ['rotulo' => $texto('rotulo'), 'obrigatorio' => $this->input->post('obrigatorio'), 'filtravel' => $this->input->post('filtravel'), 'ordem' => $texto('ordem'),
-                    'grupo' => $texto('grupo') === '' ? 'tecnica' : $texto('grupo'), 'multiplo' => $this->input->post('multiplo')]
-                    + ($this->input->post('unidade') === null ? [] : ['unidade' => $texto('unidade')]);
+                    'grupo' => $texto('grupo') === '' ? 'tecnica' : $texto('grupo')]
+                    + ($this->input->post('unidade') === null ? [] : ['unidade' => $texto('unidade')])
+                    // A caixa só existe na tela quando o atributo ainda não tem valores; ausente, o campo não foi enviado e nada muda.
+                    + ($this->input->post('multiplo_presente') === '1' ? ['multiplo' => $this->input->post('multiplo')] : []);
                 // Configuração e histórico na mesma transação: falha no histórico desfaz a configuração.
                 if (! $this->db->trans_begin()) {
                     throw new RuntimeException('Cadastro indisponível.');

@@ -70,6 +70,7 @@ $recebidos = ['outro' => 'Outro equipamento', 'placa' => 'Placa eletrônica', 'c
                                 <?php if (! $emUso) { ?>
                                     <?= component('select', ['name' => 'tipo_dado', 'id' => 'cfg-atr-dado-' . $idConfig, 'label' => 'Tipo de dado', 'selected' => $definicaoConfig->tipo_dado, 'options' => $tiposDeDado]) ?>
                                     <?= component('input', ['name' => 'unidade', 'id' => 'cfg-atr-unidade-' . $idConfig, 'label' => 'Unidade (só para número)', 'value' => (string) $definicaoConfig->unidade, 'attrs' => ['maxlength' => 20]]) ?>
+                                    <input type="hidden" name="multiplo_presente" value="1">
                                     <?= component('checkbox', ['name' => 'multiplo', 'id' => 'cfg-atr-multiplo-' . $idConfig, 'label' => 'Admite vários valores (só listas)', 'checked' => (bool) $definicaoConfig->multiplo]) ?>
                                 <?php } else { ?>
                                     <p class="text-caption text-muted sm:col-span-2">Tipo de dado e unidade não mudam enquanto há valores gravados. Para outro formato, crie um atributo novo e desative este.</p>
@@ -112,6 +113,7 @@ $recebidos = ['outro' => 'Outro equipamento', 'placa' => 'Placa eletrônica', 'c
                 <?= component('select', ['name' => 'grupo', 'id' => 'cfg-novo-grupo', 'label' => 'Seção do formulário', 'options' => $secoes]) ?>
                 <?= component('input', ['name' => 'unidade', 'id' => 'cfg-novo-unidade', 'label' => 'Unidade de medida (só para número)', 'help' => 'Ex.: V, kW, BTU/h.', 'attrs' => ['maxlength' => 20]]) ?>
                 <div class="grid gap-2">
+                    <input type="hidden" name="multiplo_presente" value="1">
                     <?= component('checkbox', ['name' => 'multiplo', 'id' => 'cfg-novo-multiplo', 'label' => 'Admite vários valores (só listas)']) ?>
                     <?= component('checkbox', ['name' => 'obrigatorio', 'id' => 'cfg-novo-obr', 'label' => 'Obrigatório no cadastro técnico completo']) ?>
                     <?= component('checkbox', ['name' => 'filtravel', 'id' => 'cfg-novo-fil', 'label' => 'Aparece nos filtros do catálogo']) ?>

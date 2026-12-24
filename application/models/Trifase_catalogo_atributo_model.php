@@ -157,8 +157,10 @@ class Trifase_catalogo_atributo_model extends CI_Model
      */
     public function editarAtributo(int $id, array $dados, int $usuario): void
     {
-        $antes = $this->atributo($id);
-        $emUso = $this->db->where('atributo_id', $id)->count_all_results('trifase_catalogo_valores') > 0;
+        $antes = $this->atributo($id, true);
+        // Leitura travante: enxerga os valores já confirmados por outras transações, não o retrato antigo da transação.
+        $sufixoUso = $this->db->dbdriver === 'mysqli' ? ' FOR SHARE' : '';
+        $emUso = (int) $this->db->query('SELECT COUNT(*) AS n FROM trifase_catalogo_valores WHERE atributo_id = ?' . $sufixoUso, [$id])->row()->n > 0;
         $tipoDado = $antes->tipo_dado;
         $unidade = $antes->unidade;
         if (array_key_exists('tipo_dado', $dados) || array_key_exists('unidade', $dados)) {
@@ -228,9 +230,34 @@ class Trifase_catalogo_atributo_model extends CI_Model
         $this->registrar('opcao', $id, $anterior, $depois, $usuario);
     }
 
-    private function atributo(int $id): object
+    /**
+     * Lê e TRAVA (MySQL) as linhas dos atributos. A administração do atributo (alternar valor único/múltiplo, mudar o tipo de dado) e a
+     * gravação de valores se serializam aqui: quem chega depois vê o que o outro confirmou, nunca um estado intermediário.
+     * Ordem fixa por id, sem espera circular. Sem transação aberta a trava termina na própria consulta (todos os caminhos de produção usam transação).
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, object>
+     */
+    private function travar(array $ids, bool $exclusivo): array
     {
-        $atributo = $this->db->where('id', $id)->get('trifase_catalogo_atributos', 1)->row();
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        sort($ids);
+        if ($ids === []) {
+            return [];
+        }
+        $sufixo = $this->db->dbdriver === 'mysqli' ? ($exclusivo ? ' FOR UPDATE' : ' FOR SHARE') : '';
+        $linhas = [];
+        foreach ($this->db->query('SELECT * FROM trifase_catalogo_atributos WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id' . $sufixo, $ids)->result() as $linha) {
+            $linhas[(int) $linha->id] = $linha;
+        }
+
+        return $linhas;
+    }
+
+    private function atributo(int $id, bool $travar = false): object
+    {
+        $atributo = $travar ? ($this->travar([$id], true)[$id] ?? null) : $this->db->where('id', $id)->get('trifase_catalogo_atributos', 1)->row();
         if (! $atributo) {
             throw new DomainException('Atributo não encontrado.');
         }
@@ -287,7 +314,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
      *                                          Fora dele, a obrigatoriedade só impede esvaziar um valor já preenchido, nunca invalida registros antigos.
      * @param array<int, object>       $atuais  valoresDoModelo() da referência (vazio ao criar)
      *
-     * @return list<array{atributo_id: int, acao: string, campos: array<string, mixed>}>
+     * @return list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int}>
      */
     public function planejar(int $tipoId, array $entrada, bool $exigir, array $atuais = []): array
     {
@@ -325,7 +352,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                         throw new DomainException('"' . $definicao->rotulo . '" é obrigatório e não pode ser esvaziado.');
                     }
                     if ((int) $definicao->ativo === 1) {
-                        $plano[] = ['atributo_id' => $id, 'acao' => 'apagar', 'campos' => []];
+                        $plano[] = ['atributo_id' => $id, 'acao' => 'apagar', 'campos' => [], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo];
                     }
                 }
 
@@ -341,7 +368,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                 continue;
             }
             if ($atual === null || ! $this->igual($definicao, $campos, $atual)) {
-                $plano[] = ['atributo_id' => $id, 'acao' => 'gravar', 'campos' => $campos];
+                $plano[] = ['atributo_id' => $id, 'acao' => 'gravar', 'campos' => $campos, 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo];
             }
         }
         if ($exigir) {
@@ -405,12 +432,23 @@ class Trifase_catalogo_atributo_model extends CI_Model
             throw new DomainException($rotulo . ' é obrigatório e não pode ser esvaziado.');
         }
 
-        return ['preenchido' => $escolhidas !== [], 'passo' => ['atributo_id' => (int) $definicao->id, 'acao' => $escolhidas === [] ? 'apagar' : 'conjunto', 'campos' => ['opcoes' => $escolhidas]]];
+        return ['preenchido' => $escolhidas !== [], 'passo' => ['atributo_id' => (int) $definicao->id, 'acao' => $escolhidas === [] ? 'apagar' : 'conjunto', 'campos' => ['opcoes' => $escolhidas], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo]];
     }
 
-    /** @param list<array{atributo_id: int, acao: string, campos: array<string, mixed>}> $plano */
+    /** @param list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int}> $plano */
     public function aplicar(int $modeloId, array $plano, int $usuario): void
     {
+        // Revalida sob trava compartilhada: o plano foi montado antes, e a definição pode ter mudado nesse intervalo.
+        $travados = $this->travar(array_map(static fn ($p) => (int) $p['atributo_id'], $plano), false);
+        foreach ($plano as $passo) {
+            $definicao = $travados[(int) $passo['atributo_id']] ?? null;
+            if ($definicao === null) {
+                throw new DomainException('Um atributo deste tipo deixou de existir. Recarregue a página e confira antes de salvar.');
+            }
+            if ($passo['acao'] !== 'apagar' && ((int) $definicao->ativo !== 1 || (int) $definicao->multiplo !== $passo['multiplo'] || $definicao->tipo_dado !== $passo['tipo_dado'])) {
+                throw new DomainException('A configuração do atributo "' . $definicao->rotulo . '" mudou enquanto você preenchia. Recarregue a página e confira antes de salvar.');
+            }
+        }
         foreach ($plano as $passo) {
             $onde = ['modelo_id' => $modeloId, 'atributo_id' => $passo['atributo_id']];
             if ($passo['acao'] === 'apagar') {

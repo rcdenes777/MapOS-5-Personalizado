@@ -7,8 +7,8 @@ require_once APPPATH . 'models/Trifase_catalogo_model.php';
 /** Alterações explícitas, transacionais e versionadas; sem inferir categoria do cliente. */
 class Trifase_cadastro_model extends CI_Model
 {
-    /** Campos editáveis da referência técnica; classificações e linha são opcionais. */
-    public const CAMPOS_MODELO = ['tipo', 'marca', 'modelo', 'revisao', 'variante', 'linha', 'categoria', 'tipo_equipamento', 'tecnologia', 'aplicacao', 'funcao_placa'];
+    /** Identificação universal da referência; tipo de equipamento e atributos técnicos têm formulário e histórico próprios. */
+    public const CAMPOS_MODELO = ['tipo', 'marca', 'modelo', 'revisao', 'variante', 'linha'];
 
     public function historico(string $tipo, int $id): array
     {
@@ -78,9 +78,7 @@ class Trifase_cadastro_model extends CI_Model
             if ($tipo !== 'cliente') {
                 $update = $novo;
                 if ($tipo === 'modelo') {
-                    $catalogo = new Trifase_catalogo_model();
-                    $catalogo->db = $this->db;
-                    $update = array_intersect_key($novo, array_flip(['tipo', 'marca', 'modelo', 'revisao', 'variante'])) + $catalogo->classificar($novo, $registro);
+                    $update = array_intersect_key($novo, array_flip(['tipo', 'marca', 'modelo', 'revisao', 'variante'])) + ['linha' => $novo['linha'] === '' ? null : $novo['linha']];
                     $update['chave'] = trifaseCatalogoChave($novo['tipo'], $novo['marca'], $novo['modelo'], $novo['revisao'], $novo['variante']);
                     $update['chave_identidade'] = trifaseCatalogoIdentidade($novo['tipo'], $novo['marca'], $novo['modelo'], $novo['revisao'], $novo['variante']);
                     if ($this->db->where('chave', $update['chave'])->where('id !=', $id)->count_all_results($tabela)
@@ -98,6 +96,8 @@ class Trifase_cadastro_model extends CI_Model
                     throw new RuntimeException('Não foi possível alterar o cadastro.');
                 }
                 if ($tipo === 'modelo') {
+                    $catalogo = new Trifase_catalogo_model();
+                    $catalogo->db = $this->db;
                     $catalogo->sincronizarPrincipal($id, $novo['modelo'], $usuario);
                 }
             }

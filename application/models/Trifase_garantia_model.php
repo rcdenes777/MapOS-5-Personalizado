@@ -2,6 +2,7 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'helpers/trifase_garantia_helper.php';
+require_once APPPATH . 'models/Trifase_equipamento_model.php';
 require_once APPPATH . 'models/Trifase_retorno_model.php';
 require_once APPPATH . 'models/Trifase_financeiro_model.php';
 require_once APPPATH . 'models/Trifase_estoque_model.php';
@@ -42,9 +43,10 @@ class Trifase_garantia_model extends CI_Model
     {
         $this->operador($usuario, $chave);
         $campos = ['origem', 'produto_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', 'destino_antiga', 'custo_externo', 'motivo', ...Trifase_equipamento_model::CAMPOS_REFERENCIA];
-        if (array_diff(array_keys($d), $campos)) {
+        if (array_diff(array_keys($d), [...$campos, 'atributos'])) {
             throw new DomainException('Dados de troca inválidos.');
         }
+        $atributos = is_array($d['atributos'] ?? null) ? $d['atributos'] : [];
         $dados = [];
         foreach ($campos as $c) {
             $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : 100);
@@ -54,8 +56,8 @@ class Trifase_garantia_model extends CI_Model
             || $d['motivo'] === '' || ($d['selo'] === '' && $d['serie'] === '' && $d['imei'] === '')) {
             throw new DomainException('Informe origem da substituta, identificação, destino da antiga e motivo.');
         }
-        $hash = hash('sha256', json_encode(['troca',$id,$d,$avaliacao,$usuario], JSON_THROW_ON_ERROR));
-        return $this->transacao($id, function ($v, $os) use ($id, $d, $avaliacao, $usuario, $chave, $hash) {
+        $hash = hash('sha256', json_encode($atributos === [] ? ['troca',$id,$d,$avaliacao,$usuario] : ['troca',$id,$d,$avaliacao,$usuario,$atributos], JSON_THROW_ON_ERROR));
+        return $this->transacao($id, function ($v, $os) use ($id, $d, $atributos, $avaliacao, $usuario, $chave, $hash) {
             if ($r = $this->reenvio($chave, $hash)) {
                 return $r;
             }
@@ -78,7 +80,7 @@ class Trifase_garantia_model extends CI_Model
                 throw new DomainException('Modelo inválido.');
             }
             if ($modeloId === false) {
-                $modeloId = $eq->obterModelo($d['tipo'], $d['marca'], $d['modelo'], $usuario, $eq->extrasReferencia($d));
+                $modeloId = $eq->obterModelo($d['tipo'], $d['marca'], $d['modelo'], $usuario, $eq->extrasReferencia($d + ['atributos' => $atributos]));
             }
             $modelo = $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row();
             if (! $modelo) {

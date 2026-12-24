@@ -2,6 +2,7 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
+require_once APPPATH . 'models/Trifase_catalogo_atributo_model.php';
 
 /** Possível duplicidade: a tela mostra as referências parecidas e pede a diferença explícita. */
 final class Trifase_catalogo_duplicidade extends DomainException
@@ -20,96 +21,17 @@ final class Trifase_catalogo_duplicidade extends DomainException
  */
 class Trifase_catalogo_model extends CI_Model
 {
-    /** Grupos do vocabulário extensível; os valores vêm do banco, não do código. */
-    public const GRUPOS = [
-        'categoria' => 'Categoria do equipamento',
-        'tipo_equipamento' => 'Tipo de equipamento',
-        'tecnologia' => 'Tecnologia',
-        'aplicacao' => 'Aplicação',
-        'funcao_placa' => 'Função da placa',
-    ];
+    private ?Trifase_catalogo_atributo_model $atributoModel = null;
 
-    /** @return array<string, string> chave => rótulo */
-    public function vocabulario(string $grupo, ?string $categoria = null, bool $apenasAtivos = true): array
+    /** Tipos, definições e valores de atributos técnicos (extensíveis sem alterar o código). */
+    public function atributos(): Trifase_catalogo_atributo_model
     {
-        $this->db->where('grupo', $grupo)->order_by('rotulo');
-        if ($apenasAtivos) {
-            $this->db->where('ativo', 1);
-        }
-        if ($categoria !== null && $grupo !== 'categoria') {
-            $this->db->group_start()->where('categoria_chave IS NULL', null, false)->or_where('categoria_chave', $categoria)->group_end();
+        if ($this->atributoModel === null) {
+            $this->atributoModel = new Trifase_catalogo_atributo_model();
+            $this->atributoModel->db = $this->db;
         }
 
-        return array_column($this->db->get('trifase_catalogo_vocabulario')->result_array(), 'rotulo', 'chave');
-    }
-
-    /** @return list<object> */
-    public function vocabularioCompleto(): array
-    {
-        return $this->db->order_by('grupo')->order_by('categoria_chave')->order_by('rotulo')->get('trifase_catalogo_vocabulario')->result();
-    }
-
-    public function rotulo(string $grupo, ?string $chave): string
-    {
-        if ($chave === null || $chave === '') {
-            return '';
-        }
-        $linha = $this->db->where(['grupo' => $grupo, 'chave' => $chave])->get('trifase_catalogo_vocabulario', 1)->row();
-
-        return $linha ? (string) $linha->rotulo : $chave;
-    }
-
-    public function adicionarVocabulo(string $grupo, string $rotulo, ?string $categoria, int $usuario): void
-    {
-        $rotulo = $this->texto($rotulo, 80, true);
-        $categoria = $categoria === '' ? null : $categoria;
-        if (! isset(self::GRUPOS[$grupo]) || $usuario <= 0 || ($categoria !== null && ($grupo === 'categoria'
-                || $this->db->where(['grupo' => 'categoria', 'chave' => $categoria])->count_all_results('trifase_catalogo_vocabulario') === 0))) {
-            throw new DomainException('Grupo ou categoria inválidos.');
-        }
-        $chave = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($this->semAcento($rotulo))), '_');
-        if ($chave === '' || strlen($chave) > 40) {
-            throw new DomainException('Use um nome com letras ou números e até 40 caracteres.');
-        }
-        if ($this->db->where(['grupo' => $grupo, 'chave' => $chave])->count_all_results('trifase_catalogo_vocabulario') > 0
-            || ! $this->gravar('trifase_catalogo_vocabulario', ['grupo' => $grupo, 'chave' => $chave, 'rotulo' => $rotulo, 'categoria_chave' => $categoria, 'ativo' => 1, 'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s')])) {
-            throw new DomainException('Este item já existe na lista.');
-        }
-    }
-
-    /** Desativar só retira a opção das novas escolhas; referências e OS que a usam continuam válidas. */
-    public function alternarVocabulo(int $id, bool $ativo): void
-    {
-        if (! $this->db->where('id', $id)->update('trifase_catalogo_vocabulario', ['ativo' => $ativo ? 1 : 0]) || $this->db->affected_rows() < 0) {
-            throw new RuntimeException('Não foi possível alterar a lista.');
-        }
-    }
-
-    /**
-     * Classificação opcional e independente: categoria, tipo, tecnologia, aplicação e função da placa.
-     * Nada é obrigatório nem específico de climatização; um item inativo só é aceito se já era o valor atual.
-     *
-     * @return array<string, ?string>
-     */
-    public function classificar(array $dados, ?object $atual = null): array
-    {
-        $saida = [];
-        $categoria = $this->opcional($dados['categoria'] ?? null, 40);
-        foreach (array_keys(self::GRUPOS) as $campo) {
-            $valor = $campo === 'categoria' ? $categoria : $this->opcional($dados[$campo] ?? null, 40);
-            if ($valor !== null) {
-                $linha = $this->db->where(['grupo' => $campo, 'chave' => $valor])->get('trifase_catalogo_vocabulario', 1)->row();
-                $mantido = $atual !== null && ($atual->$campo ?? null) === $valor;
-                $escopo = $linha->categoria_chave ?? null;
-                if (! $linha || (! (int) $linha->ativo && ! $mantido) || ($campo !== 'categoria' && $escopo !== null && $escopo !== $categoria)) {
-                    throw new DomainException('Escolha uma opção válida e compatível com a categoria em "' . self::GRUPOS[$campo] . '".');
-                }
-            }
-            $saida[$campo] = $valor;
-        }
-        $saida['linha'] = $this->opcional($dados['linha'] ?? null, 100);
-
-        return $saida;
+        return $this->atributoModel;
     }
 
     /**
@@ -135,7 +57,14 @@ class Trifase_catalogo_model extends CI_Model
         if ($tipoCodigo !== '' && ($tipoCodigo === 'principal' || ! isset(trifaseCatalogoTiposCodigo()[$tipoCodigo]))) {
             throw new DomainException('Tipo de código inválido.');
         }
-        $classe = $this->classificar($extra);
+        $tipoId = $this->tipoDaEntrada($extra['tipo_id'] ?? '');
+        $atributos = is_array($extra['atributos'] ?? null) ? $extra['atributos'] : [];
+        if ($tipoId === null && array_filter($atributos, static fn ($v) => is_string($v) && trim($v) !== '') !== []) {
+            throw new DomainException('Escolha o tipo de equipamento antes de informar os atributos técnicos.');
+        }
+        // Validação antes de gravar; se a referência já existir, nada disto altera o cadastro universal.
+        $plano = $tipoId === null ? [] : $this->atributos()->planejar($tipoId, $atributos, ($extra['exigir_obrigatorios'] ?? false) === true);
+        $linha = $this->opcional($extra['linha'] ?? null, 100);
         $chave = trifaseCatalogoChave($tipo, $marca, $nome, $revisao, $variante);
         $identidade = trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
         $tentativa = 0;
@@ -158,7 +87,7 @@ class Trifase_catalogo_model extends CI_Model
                 throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
             }
             $gravou = $this->gravar('trifase_equipamento_modelos', ['tipo' => $tipo, 'marca' => $marca, 'modelo' => $nome, 'chave' => $chave, 'chave_identidade' => $identidade,
-                'revisao' => $revisao, 'variante' => $variante, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')] + $classe);
+                'revisao' => $revisao, 'variante' => $variante, 'linha' => $linha, 'tipo_id' => $tipoId, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')]);
             if ($gravou) {
                 break;
             }
@@ -167,17 +96,106 @@ class Trifase_catalogo_model extends CI_Model
             }
         }
         $id = (int) $this->db->insert_id();
+        $this->atributos()->aplicar($id, $plano, $usuario);
         $this->incluirCodigo($id, 'principal', $nome, null, null, $usuario);
         if ($tipoCodigo !== '') {
             $this->incluirCodigo($id, $tipoCodigo, $nome, null, null, $usuario);
         }
         if ($motivo !== '' && $this->db->table_exists('trifase_cadastros_eventos')) {
-            $depois = ['marca' => $marca, 'modelo' => $nome, 'revisao' => $revisao, 'variante' => $variante];
+            $depois = ['marca' => $marca, 'modelo' => $nome, 'revisao' => $revisao, 'variante' => $variante, 'atributos' => $this->atributos()->resumo($id)];
             $this->gravar('trifase_cadastros_eventos', ['tipo' => 'modelo', 'recurso_id' => $id, 'antes' => '[]', 'depois' => json_encode($depois, JSON_THROW_ON_ERROR),
                 'motivo' => $motivo, 'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s'), 'operacao' => 'cria_' . bin2hex(random_bytes(16)), 'payload_hash' => hash('sha256', json_encode([$id, $depois, $motivo], JSON_THROW_ON_ERROR))]);
         }
 
         return ['id' => $id, 'novo' => true];
+    }
+
+    /** Tipo escolhido (id) ou null; só aceita tipo existente e ativo. */
+    private function tipoDaEntrada(mixed $valor): ?int
+    {
+        if ($valor === null || $valor === '' || $valor === 0 || $valor === '0') {
+            return null;
+        }
+        $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $tipo = $id === false ? null : $this->atributos()->tipo($id);
+        if (! $tipo || (int) $tipo->ativo !== 1) {
+            throw new DomainException('Escolha um tipo de equipamento válido e ativo.');
+        }
+
+        return $id;
+    }
+
+    /**
+     * Tipo e atributos técnicos da referência, com versão, motivo e histórico.
+     * Trocar o tipo de uma referência que tem valores exige confirmação e NUNCA apaga: os valores do tipo anterior
+     * ficam guardados (reaparecem se o tipo voltar) e não interferem nos filtros do tipo atual.
+     *
+     * @param array{tipo_id?: mixed, atributos?: mixed, confirmar_troca?: mixed} $dados
+     */
+    public function alterarTecnico(int $modeloId, array $dados, int $versao, string $motivo, int $usuario, string $operacao): int
+    {
+        if ($modeloId <= 0 || $usuario <= 0 || ! preg_match('/\A[a-zA-Z0-9_-]{16,64}\z/', $operacao) || array_diff(array_keys($dados), ['tipo_id', 'atributos', 'confirmar_troca']) !== []) {
+            throw new DomainException('Operação inválida. Recarregue a página.');
+        }
+        $motivo = $this->texto($motivo, 2000, true);
+        $atributos = is_array($dados['atributos'] ?? null) ? $dados['atributos'] : [];
+        $hash = hash('sha256', json_encode([$modeloId, $dados['tipo_id'] ?? '', $atributos, $dados['confirmar_troca'] ?? '', $versao, $motivo, $usuario], JSON_THROW_ON_ERROR));
+        if (! $this->db->trans_begin()) {
+            throw new RuntimeException('Catálogo indisponível.');
+        }
+        $debug = $this->db->db_debug;
+        $this->db->db_debug = false;
+        try {
+            $sufixo = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
+            $modelo = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id = ?' . $sufixo, [$modeloId])->row();
+            if (! $modelo) {
+                throw new DomainException('Referência não encontrada.');
+            }
+            $repetido = $this->db->where('operacao', $operacao)->get('trifase_cadastros_eventos', 1)->row();
+            if ($repetido) {
+                if (! hash_equals($repetido->payload_hash, $hash)) {
+                    throw new DomainException('Identificador já utilizado com outros dados.');
+                }
+                $this->confirmar();
+
+                return (int) $repetido->id;
+            }
+            if ($this->versao($modeloId) !== $versao) {
+                throw new DomainException('Outra alteração foi registrada. Recarregue e confira antes de salvar.');
+            }
+            $atual = $modelo->tipo_id === null ? null : (int) $modelo->tipo_id;
+            $novo = $this->tipoDaEntrada($dados['tipo_id'] ?? '');
+            $valores = $this->atributos()->valoresDoModelo($modeloId);
+            if ($novo !== $atual && $atual !== null) {
+                $doTipoAtual = array_filter($valores, static fn ($v) => (int) $v->tipo_id === $atual);
+                if ($doTipoAtual !== [] && ($dados['confirmar_troca'] ?? '') !== '1') {
+                    throw new DomainException('Trocar o tipo mantém os valores do tipo atual guardados (' . implode(', ', array_map(static fn ($v) => $v->rotulo, $doTipoAtual)) . '), mas eles deixam de aparecer neste cadastro. Marque a confirmação para continuar.');
+                }
+            }
+            if ($novo === null && array_filter($atributos, static fn ($v) => is_string($v) && trim($v) !== '') !== []) {
+                throw new DomainException('Escolha o tipo de equipamento antes de informar os atributos técnicos.');
+            }
+            $antes = ['tipo' => $atual === null ? '' : ($this->atributos()->tipo($atual)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)];
+            $this->atributos()->aplicar($modeloId, $novo === null ? [] : $this->atributos()->planejar($novo, $atributos, false, $valores), $usuario);
+            if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', ['tipo_id' => $novo, 'atualizado_em' => date('Y-m-d H:i:s')])) {
+                throw new RuntimeException('Não foi possível gravar o tipo.');
+            }
+            $depois = ['tipo' => $novo === null ? '' : ($this->atributos()->tipo($novo)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)];
+            if (! $this->db->insert('trifase_cadastros_eventos', ['tipo' => 'modelo', 'recurso_id' => $modeloId, 'antes' => json_encode($antes, JSON_THROW_ON_ERROR),
+                'depois' => json_encode($depois, JSON_THROW_ON_ERROR), 'motivo' => $motivo, 'usuario_id' => $usuario,
+                'criado_em' => date('Y-m-d H:i:s'), 'operacao' => $operacao, 'payload_hash' => $hash])) {
+                throw new RuntimeException('Não foi possível preservar o histórico.');
+            }
+            $id = (int) $this->db->insert_id();
+            $this->confirmar();
+
+            return $id;
+        } catch (Throwable $e) {
+            $this->db->trans_rollback();
+            throw $e;
+        } finally {
+            $this->db->db_debug = $debug;
+        }
     }
 
     /** @return list<object> */
@@ -315,20 +333,20 @@ class Trifase_catalogo_model extends CI_Model
         if (! $m) {
             return null;
         }
-        $classe = [];
-        foreach (array_keys(self::GRUPOS) as $campo) {
-            $classe[$campo] = $m->$campo === null ? null : ['chave' => $m->$campo, 'rotulo' => $this->rotulo($campo, $m->$campo)];
-        }
+        $tipo = $m->tipo_id === null ? null : $this->atributos()->tipo((int) $m->tipo_id);
+        $categoria = $tipo === null || $tipo->categoria_chave === null ? null : ['chave' => $tipo->categoria_chave, 'rotulo' => $this->atributos()->categorias(false)[$tipo->categoria_chave] ?? $tipo->categoria_chave];
 
-        return ['modelo_id' => (int) $m->id, 'marca' => $m->marca, 'modelo' => $m->modelo, 'revisao' => $m->revisao, 'variante' => $m->variante, 'linha' => $m->linha]
-            + $classe + ['codigos' => array_map(static fn ($c) => ['tipo' => $c->tipo, 'valor' => $c->valor, 'estado' => $c->estado, 'fonte' => $c->fonte], $this->codigos($modeloId))];
+        return ['modelo_id' => (int) $m->id, 'marca' => $m->marca, 'modelo' => $m->modelo, 'revisao' => $m->revisao, 'variante' => $m->variante, 'linha' => $m->linha,
+            'categoria' => $categoria, 'tipo' => $tipo === null ? null : ['chave' => $tipo->chave, 'rotulo' => $tipo->rotulo],
+            'atributos' => $this->atributos()->retrato($modeloId, $tipo === null ? null : (int) $tipo->id),
+            'codigos' => array_map(static fn ($c) => ['tipo' => $c->tipo, 'valor' => $c->valor, 'estado' => $c->estado, 'fonte' => $c->fonte], $this->codigos($modeloId))];
     }
 
     /**
      * Pesquisa por marca, modelo, revisão, linha e qualquer código, com ou sem hífen, espaço ou caixa.
      * Cada palavra precisa aparecer; o texto inteiro também é tentado como um único código.
      *
-     * @param array<string, string> $filtros marca e classificações exatas
+     * @param array<string, mixed> $filtros marca, categoria, tipo (id) e, com o tipo escolhido, attr/min/max por atributo
      *
      * @return array{total: int, linhas: list<object>}
      */
@@ -336,13 +354,24 @@ class Trifase_catalogo_model extends CI_Model
     {
         $onde = ['1 = 1'];
         $valores = [];
-        foreach (array_merge(['marca'], array_keys(self::GRUPOS)) as $campo) {
-            if (isset($filtros[$campo]) && $filtros[$campo] !== '') {
-                $onde[] = "m.{$campo} = ?";
-                $valores[] = $filtros[$campo];
-            }
+        if (isset($filtros['marca']) && is_string($filtros['marca']) && $filtros['marca'] !== '') {
+            $onde[] = 'm.marca = ?';
+            $valores[] = $filtros['marca'];
+        }
+        if (isset($filtros['categoria']) && is_string($filtros['categoria']) && $filtros['categoria'] !== '') {
+            $onde[] = "m.tipo_id IN (SELECT id FROM trifase_catalogo_vocabulario WHERE grupo = 'tipo_equipamento' AND categoria_chave = ?)";
+            $valores[] = $filtros['categoria'];
+        }
+        $tipoFiltrado = filter_var($filtros['tipo'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($tipoFiltrado !== false) {
+            $onde[] = 'm.tipo_id = ?';
+            $valores[] = $tipoFiltrado;
+            [$porAtributo, $valoresAtributo] = $this->atributos()->condicoes($tipoFiltrado, $filtros);
+            array_push($onde, ...$porAtributo);
+            array_push($valores, ...$valoresAtributo);
         }
         $codigo = "EXISTS (SELECT 1 FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id AND c.busca LIKE ? ESCAPE '!')";
+        $textoTecnico = "EXISTS (SELECT 1 FROM trifase_catalogo_valores tv JOIN trifase_catalogo_atributos ta ON ta.id = tv.atributo_id AND ta.tipo_id = m.tipo_id AND ta.tipo_dado = 'texto' AND ta.filtravel = 1 AND ta.ativo = 1 WHERE tv.modelo_id = m.id AND tv.valor_busca LIKE ? ESCAPE '!')";
         $palavras = array_slice(preg_split('/\s+/u', trim(mb_substr($termo, 0, 200)), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
         if ($palavras !== []) {
             $porPalavra = [];
@@ -352,8 +381,8 @@ class Trifase_catalogo_model extends CI_Model
                 $parte = "(m.marca LIKE ? ESCAPE '!' OR m.modelo LIKE ? ESCAPE '!' OR m.revisao LIKE ? ESCAPE '!' OR m.linha LIKE ? ESCAPE '!'";
                 array_push($v, $cru, $cru, $cru, $cru);
                 if (trifaseCatalogoBusca($palavra) !== '') {
-                    $parte .= ' OR ' . $codigo;
-                    $v[] = '%' . trifaseCatalogoBusca($palavra) . '%';
+                    $parte .= ' OR ' . $codigo . ' OR ' . $textoTecnico;
+                    array_push($v, '%' . trifaseCatalogoBusca($palavra) . '%', '%' . trifaseCatalogoBusca($palavra) . '%');
                 }
                 $porPalavra[] = $parte . ')';
             }
@@ -368,7 +397,7 @@ class Trifase_catalogo_model extends CI_Model
         }
         $filtro = implode(' AND ', $onde);
         $total = (int) $this->db->query("SELECT COUNT(*) AS n FROM trifase_equipamento_modelos m WHERE {$filtro}", $valores)->row()->n;
-        $sql = "SELECT m.*, (SELECT COUNT(*) FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id) AS qtd_codigos, (SELECT COUNT(*) FROM trifase_equipamentos u WHERE u.modelo_id = m.id) AS qtd_unidades
+        $sql = "SELECT m.*, (SELECT t.rotulo FROM trifase_catalogo_vocabulario t WHERE t.id = m.tipo_id) AS tipo_rotulo, (SELECT COUNT(*) FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id) AS qtd_codigos, (SELECT COUNT(*) FROM trifase_equipamentos u WHERE u.modelo_id = m.id) AS qtd_unidades
             FROM trifase_equipamento_modelos m WHERE {$filtro} ORDER BY m.marca, m.modelo, m.revisao, m.id LIMIT " . max(1, min(100, $limite)) . ' OFFSET ' . max(0, $inicio);
 
         return ['total' => $total, 'linhas' => $this->db->query($sql, $valores)->result()];
@@ -413,12 +442,6 @@ class Trifase_catalogo_model extends CI_Model
         }
 
         return trim($valor);
-    }
-
-    private function semAcento(string $texto): string
-    {
-        return strtr($texto, ['á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'é' => 'e', 'ê' => 'e', 'è' => 'e', 'í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ü' => 'u', 'ç' => 'c',
-            'Á' => 'A', 'À' => 'A', 'Â' => 'A', 'Ã' => 'A', 'É' => 'E', 'Ê' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ú' => 'U', 'Ç' => 'C']);
     }
 
     private function confirmar(): void

@@ -8,6 +8,30 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class LayoutTest extends MaposTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'true';
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_ENV['TRIFASE_CADASTROS_ENABLED']);
+        parent::tearDown();
+    }
+
+    public function testCatalogoTecnicoSoApareceComAFlagDeCadastrosLigada(): void
+    {
+        $menu = fn () => self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vOs']), 'Mapos', 'index'));
+        $this->assertContains('Catálogo técnico', $menu());
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'false';
+        $this->assertNotContains('Catálogo técnico', $menu(), 'Com a flag desligada a rota é 404; o link não pode aparecer.');
+        unset($_ENV['TRIFASE_CADASTROS_ENABLED']);
+        $this->assertNotContains('Catálogo técnico', $menu());
+        $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'true';
+        $this->assertNotContains('Catálogo técnico', self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vCliente']), 'Mapos', 'index')), 'Sem vOs o item não aparece.');
+    }
+
     private static ?array $mapa = null;
 
     private static function mapa(): array

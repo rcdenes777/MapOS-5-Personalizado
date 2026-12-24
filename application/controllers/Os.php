@@ -319,6 +319,7 @@ class Os extends MY_Controller
             foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
                 $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
             }
+            $this->entradaEquipamentoNovaOs['atributos'] = is_array($this->input->post('equipamento_attr')) ? $this->input->post('equipamento_attr') : [];
             $modeloId = filter_var($this->entradaEquipamentoNovaOs['modelo_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $modelo = $modeloId !== false ? $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row() : null;
             if ($modelo) {

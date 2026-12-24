@@ -9,8 +9,8 @@ require_once APPPATH . 'helpers/trifase_garantia_helper.php';
 /** Modelo não é unidade: o retrato original é preservado e correções têm histórico próprio. */
 class Trifase_equipamento_model extends CI_Model
 {
-    /** Dados técnicos opcionais da referência; todos podem faltar. */
-    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'categoria', 'tipo_equipamento', 'tecnologia', 'aplicacao', 'funcao_placa', 'codigo_tipo', 'justificativa_variante'];
+    /** Dados técnicos opcionais da referência; todos podem faltar. Os atributos por tipo vêm em `atributos` (id => valor). */
+    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'tipo_id', 'codigo_tipo', 'justificativa_variante'];
 
     /** Pesquisa o catálogo por marca, modelo, revisão e qualquer código (com ou sem hífen e espaços). */
     public function modelos(string $termo): array
@@ -162,9 +162,10 @@ class Trifase_equipamento_model extends CI_Model
             throw new DomainException('Operador ou identificador da operação inválido. Recarregue a OS.');
         }
         $campos = ['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', ...self::CAMPOS_REFERENCIA];
-        if (array_diff(array_keys($dados), $campos) !== []) {
+        if (array_diff(array_keys($dados), [...$campos, 'atributos']) !== []) {
             throw new DomainException('O formulário de identificação não altera outros dados da OS.');
         }
+        $atributos = is_array($dados['atributos'] ?? null) ? $dados['atributos'] : [];
         $informouReferencia = array_key_exists('revisao', $dados);
         $normalizados = [];
         foreach ($campos as $campo) {
@@ -181,7 +182,7 @@ class Trifase_equipamento_model extends CI_Model
         }
         $itens = $this->texto($dados['itens_recebidos'], 10000);
         $estado = $this->texto($dados['estado_entrada'], 10000);
-        $hash = hash('sha256', json_encode([$osId, $dados, $usuario], JSON_THROW_ON_ERROR));
+        $hash = hash('sha256', json_encode($atributos === [] ? [$osId, $dados, $usuario] : [$osId, $dados, $usuario, $atributos], JSON_THROW_ON_ERROR));
         $lock = new Trifase_os_lock($this->db, $osId);
         try {
             $os = $lock->os;
@@ -243,7 +244,7 @@ class Trifase_equipamento_model extends CI_Model
                     }
                 }
                 if ($modeloId === false) {
-                    $modeloId = $this->obterModelo($dados['tipo'], $dados['marca'], $dados['modelo'], $usuario, $this->extrasReferencia($dados));
+                    $modeloId = $this->obterModelo($dados['tipo'], $dados['marca'], $dados['modelo'], $usuario, $this->extrasReferencia($dados + ['atributos' => $atributos]));
                 }
                 $this->inserir('trifase_equipamentos', ['modelo_id' => $modeloId, 'cliente_id' => (int) $os->clientes_id,
                     'selo' => $selo, 'selo_chave' => $seloChave, 'serie' => $serie, 'imei' => $imei,
@@ -273,10 +274,10 @@ class Trifase_equipamento_model extends CI_Model
         return $this->catalogo()->criar($tipo, $marca, $nome, $usuario, $extra)['id'];
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, mixed> */
     public function extrasReferencia(array $dados): array
     {
-        $extra = array_intersect_key($dados, array_flip(self::CAMPOS_REFERENCIA));
+        $extra = array_intersect_key($dados, array_flip(self::CAMPOS_REFERENCIA)) + ['atributos' => is_array($dados['atributos'] ?? null) ? $dados['atributos'] : []];
         $extra['motivo'] = $extra['justificativa_variante'] ?? '';
         unset($extra['justificativa_variante']);
 

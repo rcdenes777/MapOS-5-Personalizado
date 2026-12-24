@@ -90,6 +90,7 @@ class Trifase_equipamentos extends MY_Controller
             foreach (['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', ...Trifase_equipamento_model::CAMPOS_REFERENCIA] as $campo) {
                 $dados[$campo] = $this->input->post($campo) ?? '';
             }
+            $dados['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
             $operacao = $this->input->post('operacao');
             if (! is_string($operacao)) {
                 throw new DomainException('Identificador inválido. Recarregue a OS.');

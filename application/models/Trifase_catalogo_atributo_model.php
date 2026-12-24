@@ -314,7 +314,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
      *                                          Fora dele, a obrigatoriedade só impede esvaziar um valor já preenchido, nunca invalida registros antigos.
      * @param array<int, object>       $atuais  valoresDoModelo() da referência (vazio ao criar)
      *
-     * @return list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int}>
+     * @return list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int, unidade: string}>
      */
     public function planejar(int $tipoId, array $entrada, bool $exigir, array $atuais = []): array
     {
@@ -352,7 +352,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                         throw new DomainException('"' . $definicao->rotulo . '" é obrigatório e não pode ser esvaziado.');
                     }
                     if ((int) $definicao->ativo === 1) {
-                        $plano[] = ['atributo_id' => $id, 'acao' => 'apagar', 'campos' => [], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo];
+                        $plano[] = ['atributo_id' => $id, 'acao' => 'apagar', 'campos' => [], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo, 'unidade' => (string) ($definicao->unidade ?? '')];
                     }
                 }
 
@@ -368,7 +368,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                 continue;
             }
             if ($atual === null || ! $this->igual($definicao, $campos, $atual)) {
-                $plano[] = ['atributo_id' => $id, 'acao' => 'gravar', 'campos' => $campos, 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo];
+                $plano[] = ['atributo_id' => $id, 'acao' => 'gravar', 'campos' => $campos, 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo, 'unidade' => (string) ($definicao->unidade ?? '')];
             }
         }
         if ($exigir) {
@@ -432,10 +432,40 @@ class Trifase_catalogo_atributo_model extends CI_Model
             throw new DomainException($rotulo . ' é obrigatório e não pode ser esvaziado.');
         }
 
-        return ['preenchido' => $escolhidas !== [], 'passo' => ['atributo_id' => (int) $definicao->id, 'acao' => $escolhidas === [] ? 'apagar' : 'conjunto', 'campos' => ['opcoes' => $escolhidas], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo]];
+        return ['preenchido' => $escolhidas !== [], 'passo' => ['atributo_id' => (int) $definicao->id, 'acao' => $escolhidas === [] ? 'apagar' : 'conjunto', 'campos' => ['opcoes' => $escolhidas], 'tipo_dado' => $definicao->tipo_dado, 'multiplo' => (int) $definicao->multiplo, 'unidade' => (string) ($definicao->unidade ?? '')]];
     }
 
-    /** @param list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int}> $plano */
+    /**
+     * Opções que o plano INCLUI agora (as que o cadastro ainda não tinha) precisam continuar ativas e do atributo, sob trava compartilhada
+     * que concorre com a edição de opções. Opção desativada que o cadastro já usa é mantida sem problema.
+     *
+     * @param array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int, unidade: string} $passo
+     */
+    private function revalidarOpcoes(int $modeloId, array $passo): void
+    {
+        $querem = $passo['acao'] === 'conjunto' ? array_map('intval', $passo['campos']['opcoes']) : (isset($passo['campos']['opcao_id']) ? [(int) $passo['campos']['opcao_id']] : []);
+        if ($querem === []) {
+            return;
+        }
+        $tem = array_map(static fn ($l) => (int) $l->opcao_id, $this->db->where(['modelo_id' => $modeloId, 'atributo_id' => $passo['atributo_id']])->get('trifase_catalogo_valores')->result());
+        $novas = array_values(array_diff($querem, $tem));
+        if ($novas === []) {
+            return;
+        }
+        sort($novas);
+        $sufixo = $this->db->dbdriver === 'mysqli' ? ' FOR SHARE' : '';
+        $achadas = [];
+        foreach ($this->db->query('SELECT id, atributo_id, ativo FROM trifase_catalogo_opcoes WHERE id IN (' . implode(',', array_fill(0, count($novas), '?')) . ') ORDER BY id' . $sufixo, $novas)->result() as $o) {
+            $achadas[(int) $o->id] = $o;
+        }
+        foreach ($novas as $id) {
+            if (! isset($achadas[$id]) || (int) $achadas[$id]->atributo_id !== (int) $passo['atributo_id'] || (int) $achadas[$id]->ativo !== 1) {
+                throw new DomainException('Uma das opções escolhidas foi desativada enquanto você preenchia. Recarregue a página e confira antes de salvar.');
+            }
+        }
+    }
+
+    /** @param list<array{atributo_id: int, acao: string, campos: array<string, mixed>, tipo_dado: string, multiplo: int, unidade: string}> $plano */
     public function aplicar(int $modeloId, array $plano, int $usuario): void
     {
         // Revalida sob trava compartilhada: o plano foi montado antes, e a definição pode ter mudado nesse intervalo.
@@ -445,9 +475,19 @@ class Trifase_catalogo_atributo_model extends CI_Model
             if ($definicao === null) {
                 throw new DomainException('Um atributo deste tipo deixou de existir. Recarregue a página e confira antes de salvar.');
             }
-            if ($passo['acao'] !== 'apagar' && ((int) $definicao->ativo !== 1 || (int) $definicao->multiplo !== $passo['multiplo'] || $definicao->tipo_dado !== $passo['tipo_dado'])) {
-                throw new DomainException('A configuração do atributo "' . $definicao->rotulo . '" mudou enquanto você preenchia. Recarregue a página e confira antes de salvar.');
+            $mudou = new DomainException('A configuração do atributo "' . $definicao->rotulo . '" mudou enquanto você preenchia. Recarregue a página e confira antes de salvar.');
+            if ($passo['acao'] === 'apagar') {
+                // Esvaziar um atributo que passou a ser obrigatório (e ativo) não é permitido; o valor gravado fica como está.
+                if ((int) $definicao->obrigatorio === 1 && (int) $definicao->ativo === 1) {
+                    throw $mudou;
+                }
+
+                continue;
             }
+            if ((int) $definicao->ativo !== 1 || (int) $definicao->multiplo !== $passo['multiplo'] || $definicao->tipo_dado !== $passo['tipo_dado'] || (string) ($definicao->unidade ?? '') !== $passo['unidade']) {
+                throw $mudou;
+            }
+            $this->revalidarOpcoes($modeloId, $passo);
         }
         foreach ($plano as $passo) {
             $onde = ['modelo_id' => $modeloId, 'atributo_id' => $passo['atributo_id']];

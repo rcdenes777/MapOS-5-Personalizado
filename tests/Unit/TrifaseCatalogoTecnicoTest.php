@@ -990,6 +990,70 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->ar()->aplicar($id, $this->ar()->planejar($tipo, [(string) $cap => [(string) $this->opc($cap, '18000')]], false), 7);
     }
 
+    public function testMudarSoOsRotulosDoAtributoNaoInvalidaUmaGravacaoPlanejada(): void
+    {
+        $fonte = $this->tipo('fonte_atx');
+        $novo = $this->ar()->criarAtributo($fonte, ['rotulo' => 'Tensão máxima', 'tipo_dado' => 'numero', 'unidade' => 'W'], 1);
+        $id = $this->semCodigo('Rotulo', 'fonte_atx');
+        $plano = $this->ar()->planejar($fonte, [(string) $novo => '15'], false);
+        $this->ar()->editarAtributo($novo, ['rotulo' => 'Tensão máxima de saída', 'ordem' => '3'], 1);
+        $this->ar()->aplicar($id, $plano, 7);
+        $this->assertSame('15 W', $this->ar()->formatar($this->valor($id, $novo)));
+    }
+
+    public function testGravacaoPlanejadaRecusaUnidadeTrocadaEmAtributoAindaSemValores(): void
+    {
+        $fonte = $this->tipo('fonte_atx');
+        $novo = $this->ar()->criarAtributo($fonte, ['rotulo' => 'Corrente máxima', 'tipo_dado' => 'numero', 'unidade' => 'A'], 1);
+        $id = $this->semCodigo('Unidade3', 'fonte_atx');
+        $plano = $this->ar()->planejar($fonte, [(string) $novo => '15'], false);
+        $this->ar()->editarAtributo($novo, ['unidade' => 'mA'], 1);
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('mudou enquanto');
+        $this->ar()->aplicar($id, $plano, 7);
+    }
+
+    public function testGravacaoPlanejadaRecusaOpcaoNovaDesativadaMasMantemADesativadaJaUsada(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $id = $this->semCodigo('Opcoes');
+        $velha = $this->opc($cap, '9000');
+        $this->ar()->aplicar($id, $this->ar()->planejar($tipo, [(string) $cap => [(string) $velha]], false), 7);
+        $nova = $this->opc($cap, '12000');
+        $plano = $this->ar()->planejar($tipo, [(string) $cap => [(string) $velha, (string) $nova]], false, $this->ar()->valoresDoModelo($id));
+        $this->ar()->editarOpcao($velha, ['ativo' => '0'], 1);          // a já usada pode ser desativada: continua no cadastro
+        $this->ar()->editarOpcao($nova, ['rotulo' => '12.000 BTU/h'], 1);  // mudar só o rótulo não bloqueia
+        $this->ar()->aplicar($id, $plano, 7);
+        $this->assertCount(2, $this->valor($id, $cap)->itens);
+        $outra = $this->opc($cap, '18000');
+        $plano = $this->ar()->planejar($tipo, [(string) $cap => [(string) $velha, (string) $nova, (string) $outra]], false, $this->ar()->valoresDoModelo($id));
+        $this->ar()->editarOpcao($outra, ['ativo' => '0'], 1);  // a NOVA é desativada depois do plano
+        try {
+            $this->ar()->aplicar($id, $plano, 7);
+            $this->fail('Incluiu opção que foi desativada.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('desativada enquanto', $e->getMessage());
+        }
+        $this->assertCount(2, $this->valor($id, $cap)->itens, 'Nada mudou.');
+    }
+
+    public function testGravacaoPlanejadaParaLimparRecusaSeOAtributoPassouAObrigatorio(): void
+    {
+        $fonte = $this->tipo('fonte_atx');
+        $pot = $this->atr('fonte_atx', 'potencia_nominal');
+        $id = $this->semCodigo('Obrig', 'fonte_atx');
+        $this->ar()->aplicar($id, $this->ar()->planejar($fonte, [(string) $pot => '650'], false), 7);
+        $plano = $this->ar()->planejar($fonte, [(string) $pot => ''], false, $this->ar()->valoresDoModelo($id));   // limpar o valor (opcional neste momento)
+        $this->ar()->editarAtributo($pot, ['obrigatorio' => '1'], 1);
+        try {
+            $this->ar()->aplicar($id, $plano, 7);
+            $this->fail('Apagou o valor de um atributo que virou obrigatório.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('mudou enquanto', $e->getMessage());
+        }
+        $this->assertSame('650 W', $this->ar()->formatar($this->valor($id, $pot)), 'O valor gravado permanece.');
+    }
+
     public function testEditarOutrosCamposDoAtributoNaoAlteraOModoDeValoresMultiplos(): void
     {
         [, $cap] = $this->capacidades();

@@ -16,7 +16,7 @@ $tiposTecnico = trifaseCatalogoTipos($this->db ?? null, $tipoEscolhido);
 ?>
 <div class="grid min-w-0 gap-3 sm:col-span-2" data-catalogo-tecnico data-url="<?= e(site_url('trifase_cadastros/campos')) ?>"
      data-prefixo="<?= e($prefixoTecnico . 'attr') ?>" data-id-base="<?= e($idTecnico . '-attr') ?>" data-exigir="<?= e(! empty($exigirTecnico) ? '1' : '0') ?>">
-    <?= component('select', ['name' => $prefixoTecnico . 'tipo_id', 'id' => $idTecnico . '-tipo', 'label' => 'Tipo de equipamento', 'selected' => $tipoEscolhido === null ? '' : (string) $tipoEscolhido,
+    <?= component('select', ['name' => $prefixoTecnico . 'tipo_id', 'id' => $idTecnico . '-tipo-equipamento', 'label' => 'Tipo de equipamento', 'selected' => $tipoEscolhido === null ? '' : (string) $tipoEscolhido,
         'options' => ['' => 'Não informado'] + $tiposTecnico, 'disabled' => ! empty($leituraTecnico),
         'help' => 'Opcional. Define quais atributos técnicos aparecem abaixo.']) ?>
     <div class="grid min-w-0 gap-3 sm:grid-cols-2" data-catalogo-atributos aria-live="polite">

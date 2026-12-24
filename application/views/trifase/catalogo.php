@@ -16,7 +16,7 @@ $temFiltro = $pesquisaCatalogo !== '' || $filtrosCatalogo !== [];
         </div>
     </header>
     <form method="get" role="search" aria-label="Pesquisar no catálogo" class="grid items-end gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <?= component('input', ['name' => 'pesquisa', 'type' => 'search', 'label' => 'Marca, modelo, PCB, P/N ou qualquer código', 'value' => $pesquisaCatalogo, 'help' => 'Com ou sem hífen, espaços e maiúsculas.', 'attrs' => ['maxlength' => 100]]) ?>
+        <?= component('input', ['name' => 'pesquisa', 'type' => 'search', 'label' => 'Marca, modelo, PCB, P/N ou qualquer código', 'value' => $pesquisaCatalogo, 'help' => 'Com ou sem hífen, espaços e maiúsculas.', 'attrs' => ['maxlength' => 200]]) ?>
         <?= component('select', ['name' => 'marca', 'label' => 'Marca', 'selected' => $filtroSelecionado('marca'), 'options' => $vazioTodos + array_combine($marcasCatalogo, $marcasCatalogo)]) ?>
         <?= component('select', ['name' => 'categoria', 'label' => 'Categoria do equipamento', 'selected' => $filtroSelecionado('categoria'), 'options' => $vazioTodos + $categoriasCatalogo]) ?>
         <?= component('select', ['name' => 'tipo', 'label' => 'Tipo de equipamento', 'selected' => $filtroSelecionado('tipo'), 'options' => $vazioTodos + $tiposCatalogo,

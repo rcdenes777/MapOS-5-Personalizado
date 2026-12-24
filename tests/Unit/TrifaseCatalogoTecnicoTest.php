@@ -600,6 +600,44 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->cat->alterarCodigo($c, 'adicionar', ['tipo' => 'oem', 'valor' => str_repeat('8', 161), 'estado' => '', 'fonte' => ''], $this->cat->versao($c), 'Acima do limite', 7, $this->chave());
     }
 
+    public function testNormalizacaoNaoPerdeSufixoQuandoAMaiusculaAlongaOTexto(): void
+    {
+        $ss = str_repeat('ß', 80);                       // 80 caracteres que viram 160 ao pôr em maiúsculas
+        $this->assertSame(160, mb_strlen(trifaseCatalogoBusca($ss)));
+        $x = $this->cat->criar('placa', 'Unicode', $ss . 'X', 7)['id'];   // 81 caracteres de entrada, 161 normalizados
+        $y = $this->cat->criar('placa', 'Unicode', $ss . 'Y', 7)['id'];
+        $this->assertNotSame($x, $y, 'Sufixos distintos depois da expansão continuam distintos.');
+        $this->assertNotSame(trifaseCatalogoIdentidade('placa', 'Unicode', $ss . 'X'), trifaseCatalogoIdentidade('placa', 'Unicode', $ss . 'Y'));
+        $this->assertSame([$x], $this->ids($ss . 'X'));
+        $this->assertSame([$y], $this->ids($ss . 'Y'));
+        $this->assertGreaterThan(160, mb_strlen($this->db->where(['modelo_id' => $x, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->busca), 'A pesquisa guarda o texto normalizado inteiro.');
+    }
+
+    public function testAuditoriaDetectaDivergenciasComONormalizadorRealESemAlterarNada(): void
+    {
+        $limpo = $this->cat->auditar();
+        $this->assertSame([0, 0, 0, 0, 0, 0], [count($limpo['sem_principal']), count($limpo['principal_diferente']), count($limpo['chave_divergente']), count($limpo['identidade_ausente']), count($limpo['identidade_divergente']), count($limpo['equivalentes'])], 'Catálogo sem divergência: auditoria limpa.');
+        $a = $this->cat->criar('placa', 'Aud', 'ABC-1', 7, ['revisao' => 'R1'])['id'];
+        $this->cat->criar('placa', 'Aud', 'OK-1', 7);
+        // Emula o que o código anterior faz ao editar: muda o campo legado e recalcula a chave sem revisão, sem tocar no principal nem na identidade.
+        $this->db->where('id', $a)->update('trifase_equipamento_modelos', ['modelo' => 'ABC-2', 'chave' => trifaseCatalogoChave('placa', 'Aud', 'ABC-2')]);
+        // Referência criada pelo código anterior: sem identidade e sem código principal; e uma equivalente por grafia da primeira.
+        foreach (['ABC 2' => 'R1', 'Antiga 1' => ''] as $modelo => $revisao) {
+            $this->db->insert('trifase_equipamento_modelos', ['tipo' => 'placa', 'marca' => 'Aud', 'modelo' => $modelo, 'revisao' => $revisao, 'chave' => trifaseCatalogoChave('placa', 'Aud', $modelo, $revisao), 'usuario_id' => 1, 'atualizado_em' => '2026-12-24 10:00:00']);
+        }
+        $antes = $this->db->get('trifase_equipamento_modelos')->result_array();
+        $r = $this->cat->auditar();
+        $this->assertContains($a, $r['principal_diferente'], 'Principal (ABC-1) diferente do campo legado (ABC-2), comparado byte a byte.');
+        $this->assertContains($a, $r['chave_divergente'], 'A chave gravada não é a que o código atual calcula (revisão R1).');
+        $this->assertContains($a, $r['identidade_divergente']);
+        $novas = array_values(array_map(fn ($m) => (int) $m['id'], array_filter($antes, static fn ($m) => $m['modelo'] === 'ABC 2' || $m['modelo'] === 'Antiga 1')));
+        $this->assertEqualsCanonicalizing($novas, $r['sem_principal']);
+        $this->assertEqualsCanonicalizing($novas, $r['identidade_ausente']);
+        $this->assertCount(1, $r['equivalentes'], 'ABC-2 e ABC 2 (mesma revisão) são equivalentes por grafia.');
+        $this->assertEqualsCanonicalizing([$a, (int) array_values(array_filter($antes, static fn ($m) => $m['modelo'] === 'ABC 2'))[0]['id']], $r['equivalentes'][0]);
+        $this->assertSame($antes, $this->db->get('trifase_equipamento_modelos')->result_array(), 'A auditoria não altera nada.');
+    }
+
     public function testReenvioDeOsGravadaPeloCodigoAnteriorContinuaReconhecidoENaoAceitaPayloadAlterado(): void
     {
         $dados = $this->dados(['selo' => 'S-LEG', 'serie' => 'SER-LEG']);

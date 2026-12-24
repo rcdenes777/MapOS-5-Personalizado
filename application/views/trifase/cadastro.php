@@ -78,7 +78,7 @@ $voltarCadastro = match ($tipoCadastro) {
                     <input type="hidden" name="<?= e($csrfNomeCodigo) ?>" value="<?= e($csrfValorCodigo) ?>"><input type="hidden" name="acao" value="adicionar">
                     <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
                     <?= component('select', ['name' => 'tipo', 'id' => 'codigo-tipo', 'label' => 'Tipo do código', 'options' => array_diff_key($tiposCodigo, ['principal' => 1]), 'required' => true]) ?>
-                    <?= component('input', ['name' => 'valor', 'id' => 'codigo-valor', 'label' => 'Código', 'required' => true, 'help' => 'Zeros à esquerda e sufixos são preservados.', 'attrs' => ['maxlength' => 100]]) ?>
+                    <?= component('input', ['name' => 'valor', 'id' => 'codigo-valor', 'label' => 'Código', 'required' => true, 'help' => 'Zeros à esquerda e sufixos são preservados.', 'attrs' => ['maxlength' => 160]]) ?>
                     <?= component('select', ['name' => 'estado', 'id' => 'codigo-estado', 'label' => 'Estado da informação', 'options' => ['' => 'Não informado'] + $estadosCodigo]) ?>
                     <?= component('input', ['name' => 'fonte', 'id' => 'codigo-fonte', 'label' => 'Fonte (opcional)', 'attrs' => ['maxlength' => 255]]) ?>
                     <?= component('input', ['name' => 'motivo', 'id' => 'codigo-motivo', 'label' => 'Motivo', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>

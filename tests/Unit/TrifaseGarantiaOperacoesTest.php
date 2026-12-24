@@ -187,6 +187,30 @@ final class TrifaseGarantiaOperacoesTest extends MaposTestCase
         $this->assertEquals(18000, $this->db->where(['modelo_id' => $modelo->id, 'atributo_id' => $capacidade])->get('trifase_catalogo_valores')->row()->valor_numero);
         $this->assertSame(1, $this->db->where('modelo', 'GAR-TEC-1')->count_all_results('trifase_equipamento_modelos'));
     }
+    public function testReferenciaRecusadaNaTrocaNaoDeixaResiduoNemBaixaEstoque(): void
+    {
+        $a = $this->avaliar('troca');
+        $this->db->insert('produtos', ['idProdutos' => 1, 'descricao' => 'Placa', 'estoque' => 2, 'precoCompra' => '45.00', 'precoVenda' => '100.00']);
+        $tabelas = ['trifase_equipamentos', 'trifase_equipamento_modelos', 'trifase_estoque_eventos', 'trifase_garantia_trocas', 'trifase_catalogo_codigos'];
+        $contar = fn () => array_map(fn ($t) => $this->db->count_all($t), $tabelas) + ['estoque' => (string) $this->db->where('idProdutos', 1)->get('produtos')->row()->estoque];
+        $antes = $contar();
+        // "INV12" é equivalente por grafia a "INV-12" (já cadastrada): a referência é recusada ANTES de qualquer baixa.
+        try {
+            $this->g->trocar($this->id, array_replace($this->troca('estoque'), ['modelo' => 'INV12']), $a, 7, $this->chave('troca'));
+            $this->fail('Troca com referência equivalente aceita.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('equivalente', $e->getMessage());
+        }
+        $this->assertSame($antes, $contar(), 'Nenhuma unidade, referência, código, troca ou baixa de estoque ficou para trás.');
+    }
+    public function testTrocaAceitaModeloComOMesmoLimiteDoCampoLegado(): void
+    {
+        $a = $this->avaliar('troca');
+        $longo = str_repeat('K', 160);
+        $this->g->trocar($this->id, array_replace($this->troca(), ['modelo' => $longo]), $a, 7, $this->chave('troca'));
+        $linha = $this->db->where('marca', 'LG')->where('modelo', $longo)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame($longo, $this->db->where(['modelo_id' => $linha->id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->valor);
+    }
     public function testTrocaEstoqueBaixaUmaUnidadeECapturaCustoSemCobrar(): void
     {
         $a=$this->avaliar('troca');

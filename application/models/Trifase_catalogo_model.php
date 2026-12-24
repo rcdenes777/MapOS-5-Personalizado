@@ -126,14 +126,15 @@ class Trifase_catalogo_model extends CI_Model
                 : $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ?' . $leitura, [$linha['chave']])->row();
             if (! $gravada || $gravada->chave !== $linha['chave']) {
                 $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$linha['chave_identidade']])->result();
-                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+                // A linha travada é a que colidiu: sempre informa o conflito, mesmo que a leitura comum não a enxergue.
+                throw new Trifase_catalogo_duplicidade($parecidos !== [] ? $parecidos : array_values(array_filter([$gravada])), 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
             }
 
             // A leitura travada enxerga a linha que o outro processo acabou de confirmar; as leituras comuns seguintes da transação
             // (REPEATABLE READ) só a enxergam se o instantâneo for posterior. Se não for, aborta já, antes de gravar mais nada:
             // o chamador desfaz tudo sem resíduo e o reenvio reaproveita a referência.
             if (! $novo && $mysql && ! $this->db->query('SELECT id FROM trifase_equipamento_modelos WHERE id = ?', [(int) $gravada->id])->row()) {
-                throw new DomainException('Outra operação cadastrou esta mesma referência neste instante. Salve novamente: ela será reaproveitada.');
+                throw new DomainException('Outra operação cadastrou esta mesma referência neste instante. Volte, confira os dados e envie novamente: ela será reaproveitada.');
             }
 
             return [(int) $gravada->id, $novo, $gravada];
@@ -156,6 +157,44 @@ class Trifase_catalogo_model extends CI_Model
         }
 
         return ['id' => (int) $existente->id, 'novo' => false];
+    }
+
+    /**
+     * Auditoria somente leitura, com o normalizador real: confere cada referência com o que o código atual calcularia.
+     * Serve depois de um período com o código anterior (que não mantém código principal, chaves nem revisão) e como rotina.
+     *
+     * @return array{referencias: int, sem_principal: list<int>, principal_diferente: list<int>, chave_divergente: list<int>, identidade_ausente: list<int>, identidade_divergente: list<int>, equivalentes: list<list<int>>}
+     */
+    public function auditar(): array
+    {
+        $saida = ['referencias' => 0, 'sem_principal' => [], 'principal_diferente' => [], 'chave_divergente' => [], 'identidade_ausente' => [], 'identidade_divergente' => [], 'equivalentes' => []];
+        $principais = [];
+        foreach ($this->db->where('tipo', 'principal')->get('trifase_catalogo_codigos')->result() as $codigo) {
+            $principais[(int) $codigo->modelo_id] = $codigo;
+        }
+        $grupos = [];
+        foreach ($this->db->order_by('id')->get('trifase_equipamento_modelos')->result() as $m) {
+            $id = (int) $m->id;
+            ++$saida['referencias'];
+            $identidade = trifaseCatalogoIdentidade($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante);
+            $grupos[$identidade][] = $id;
+            if (! isset($principais[$id])) {
+                $saida['sem_principal'][] = $id;
+            } elseif ($principais[$id]->valor !== $m->modelo || $principais[$id]->busca !== trifaseCatalogoBusca($m->modelo)) {
+                $saida['principal_diferente'][] = $id;
+            }
+            if ($m->chave !== trifaseCatalogoChave($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante)) {
+                $saida['chave_divergente'][] = $id;
+            }
+            if ($m->chave_identidade === null) {
+                $saida['identidade_ausente'][] = $id;
+            } elseif ($m->chave_identidade !== $identidade) {
+                $saida['identidade_divergente'][] = $id;
+            }
+        }
+        $saida['equivalentes'] = array_values(array_filter($grupos, static fn ($ids) => count($ids) > 1));
+
+        return $saida;
     }
 
     /** Tipo escolhido (id) ou null; só aceita tipo existente e ativo. */

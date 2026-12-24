@@ -59,7 +59,7 @@ class Trifase_garantia_model extends CI_Model
         $atributos = is_array($d['atributos'] ?? null) ? $d['atributos'] : [];
         $dados = [];
         foreach ($campos as $c) {
-            $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : 100);
+            $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : ($c === 'modelo' ? 160 : 100));
         }
         $d = $dados;
         if (! in_array($d['origem'], ['estoque','externa'], true) || ! in_array($d['destino_antiga'], ['retida_assistencia','devolvida_cliente'], true)

@@ -456,7 +456,7 @@ class Trifase_catalogo_atributo_model extends CI_Model
                     throw new DomainException("Confira {$rotulo}: até 255 caracteres.");
                 }
 
-                return ['valor_texto' => $texto, 'valor_busca' => trifaseCatalogoBusca($texto)] + $vazio;
+                return ['valor_texto' => $texto, 'valor_busca' => mb_substr(trifaseCatalogoBusca($texto), 0, 255)] + $vazio;
             case 'numero':
                 $numero = $this->numero($texto);
                 if ($numero === null) {

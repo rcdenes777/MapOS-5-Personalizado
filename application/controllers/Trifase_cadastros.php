@@ -52,7 +52,7 @@ class Trifase_cadastros extends MY_Controller
         }
         $catalogo = $this->catalogoModelo();
         $termo = $this->input->get('pesquisa');
-        $termo = is_string($termo) ? mb_substr(trim($termo), 0, 100) : '';
+        $termo = is_string($termo) ? mb_substr(trim($termo), 0, 200) : '';
         $inicio = max(0, (int) $this->input->get('inicio'));
         $filtros = [];
         foreach (['marca', 'categoria', 'tipo'] as $campo) {

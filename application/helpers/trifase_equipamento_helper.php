@@ -39,10 +39,13 @@ function trifaseEquipamentoTextoDaOs(object $db, int $osId, string $descricao): 
     return implode("\n", $linhas);
 }
 
-/** Texto de pesquisa: maiúsculas, só letras e números, até 160 (o mesmo limite do campo modelo): nada é cortado antes disso. Nunca define sozinho a identidade. */
+/**
+ * Texto de pesquisa: maiúsculas, só letras e números. Não corta depois de maiúsculas (ß vira SS e pode alongar): a identidade e a
+ * pesquisa não perdem sufixo. O limite de 1000 caracteres de entrada só protege contra abuso; os campos têm 160. Nunca define sozinho a identidade.
+ */
 function trifaseCatalogoBusca(mixed $texto): string
 {
-    return is_string($texto) ? mb_substr((string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtoupper($texto, 'UTF-8')), 0, 160) : '';
+    return is_string($texto) ? (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtoupper(mb_substr($texto, 0, 1000), 'UTF-8')) : '';
 }
 
 /** Escapa só os metacaracteres do LIKE (com ESCAPE '!'); o apóstrofo e demais caracteres ficam por conta do bind. */

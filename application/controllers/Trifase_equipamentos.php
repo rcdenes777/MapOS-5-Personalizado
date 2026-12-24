@@ -176,7 +176,7 @@ class Trifase_equipamentos extends MY_Controller
     private function termo(): string
     {
         $termo = $this->input->get('term');
-        return is_string($termo) && mb_check_encoding($termo, 'UTF-8') ? mb_substr(trim($termo), 0, 100) : '';
+        return is_string($termo) && mb_check_encoding($termo, 'UTF-8') ? mb_substr(trim($termo), 0, 200) : '';
     }
 
     private function json(int $status, array $corpo)

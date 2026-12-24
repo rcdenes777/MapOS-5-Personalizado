@@ -1,0 +1,496 @@
+// Identificação do equipamento (views/trifase/identificacao-equipamento.php): Categoria → Tipo → como identificar → informações técnicas.
+// Uma só lógica para a Nova OS, a identificação de uma OS existente e a troca em garantia.
+//
+// - Categoria e tipo são autocompletes (lib/autocomplete.js). O tipo só lista os da categoria; "+ Adicionar" abre o cadastro rápido
+//   (só o nome) e o item criado fica escolhido, sem perder o que já foi preenchido na OS (as janelas têm formulário próprio).
+// - Escolher um equipamento já cadastrado carrega as informações dele (consulta), preenche categoria e tipo e dispensa digitar marca,
+//   código ou tipo de novo. Mudar a categoria ou o tipo depois revalida a escolha: um vínculo inconsistente é desfeito.
+// - "Editar cadastro" corrige o cadastro geral numa janela, com aviso, motivo e histórico; a OS em preenchimento não é tocada.
+// - Os campos de unidade (selo, série, IMEI, itens, estado) ficam no bloco de recepção da tela; aqui só se liga e desliga quem
+//   pertence a cada escolha ([data-ident-ativo]) e se mostra o IMEI para os tipos em que ele existe ([data-ident-imei]).
+
+import { iniciarAutocompletes } from '../../lib/autocomplete.js';
+import { iniciarCodigos } from '../../lib/catalogo-referencia.js';
+import { mensagemDoCampo, mostrarErroDoCampo } from '../../lib/formulario.js';
+import { get as getPadrao, post as postPadrao } from '../../lib/http.js';
+import { mostrarToast } from '../../lib/toast.js';
+
+/** O que cada escolha significa para o servidor: modo (novo | existente | vazio) e origem (cadastrado | novo). */
+export const ESCOLHAS = {
+    cadastrado: { modo: 'novo', origem: 'cadastrado' },
+    novo: { modo: 'novo', origem: 'novo' },
+    unidade: { modo: 'existente', origem: 'cadastrado' },
+    depois: { modo: '', origem: 'cadastrado' },
+};
+
+export const modoDaEscolha = (escolha) => ESCOLHAS[escolha] ?? ESCOLHAS.cadastrado;
+
+/** IMEI só existe nos tipos de aparelho recebidos como celular. Sem tipo conhecido, não se pede. */
+export const imeiAplicavel = (recebido) => recebido === 'celular';
+
+const comParametros = (base, parametros) => {
+    const url = new URL(base, 'http://x');
+    for (const [chave, valor] of Object.entries(parametros)) {
+        if (valor !== '' && valor !== null && valor !== undefined) url.searchParams.set(chave, String(valor));
+        else url.searchParams.delete(chave);
+    }
+
+    return base.startsWith('http') ? url.toString() : `${url.pathname}${url.search}`;
+};
+
+/** URL da busca de equipamentos cadastrados, filtrada pelo que já foi escolhido (o tipo é mais específico que a categoria). */
+export function urlDeModelos(base, { categoria = '', tipo = '' } = {}) {
+    return comParametros(base, { categoria_id: tipo === '' ? categoria : '', tipo_id: tipo });
+}
+
+export const urlDeTipos = (base, categoria) => comParametros(base, { categoria_id: categoria });
+
+export const urlDeUnidades = (base, cliente) => comParametros(base, { cliente_id: /^\d+$/.test(String(cliente)) && Number(cliente) > 0 ? String(cliente) : '' });
+
+/** Linha-resumo de um equipamento novo, montada com o que já foi digitado. */
+export function resumoDoNovo({ categoria = '', tipo = '', marca = '', linha = '', pn = '', pcb = '', modelo_placa: modeloPlaca = '', revisao = '' } = {}) {
+    const partes = [categoria, tipo, marca, linha];
+    if (pn) partes.push(`P/N ${pn}`);
+    if (pcb) partes.push(`PCB/Chassi ${pcb}`);
+    if (modeloPlaca) partes.push(`Modelo da placa ${modeloPlaca}`);
+    if (revisao) partes.push(`Rev. ${revisao}`);
+
+    return partes.map((p) => String(p).trim()).filter(Boolean).join(' · ');
+}
+
+/** Texto que vai para a descrição da OS: marca e o primeiro código informado. */
+export function descricaoDoNovo({ marca = '', pn = '', pcb = '', modelo_placa: modeloPlaca = '' } = {}) {
+    return [marca, pn || pcb || modeloPlaca].map((p) => String(p).trim()).filter(Boolean).join(' · ');
+}
+
+/** A escolha de equipamento já feita continua valendo para a nova categoria/tipo? Cadastro antigo sem tipo vale sempre. */
+export function escolhaContinuaValida(referencia, { categoria = '', tipo = '' } = {}) {
+    if (!referencia || referencia.tipo_id === '') return true;
+    if (tipo !== '') return referencia.tipo_id === tipo;
+    if (categoria !== '') return referencia.categoria_id === categoria;
+
+    return true;
+}
+
+const ocultar = (elemento, oculto) => {
+    elemento.hidden = oculto;
+    if ('disabled' in elemento) elemento.disabled = oculto;
+};
+
+export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc = document } = {}) {
+    const base = raiz.dataset.idBase;
+    const p = raiz.dataset.prefixo ?? '';
+    const pega = (id) => doc.getElementById(`${base}-${id}`);
+    const formulario = raiz.closest('form');
+    const nome = (campo) => `${p}${campo}`;
+    const campo = (campoNome) => formulario?.elements.namedItem(nome(campoNome)) ?? raiz.querySelector(`[name="${nome(campoNome)}"]`);
+
+    const categoriaTexto = pega('categoria');
+    const categoriaId = pega('categoria-id');
+    const tipoTexto = pega('tipo');
+    const tipoId = pega('tipo-id');
+    const modeloId = pega('modelo-id');
+    const modeloTexto = pega('modelo');
+    const unidadeId = pega('unidade-id');
+    const unidadeTexto = pega('unidade');
+    const categoriaWrapper = raiz.querySelector('[data-ident-categoria]');
+    const tipoWrapper = raiz.querySelector('[data-ident-tipo]');
+    const modeloWrapper = raiz.querySelector('[data-ident-modelo]');
+    const unidadeWrapper = raiz.querySelector('[data-ident-unidade]');
+    const tecnico = raiz.querySelector('[data-ident-tecnico]');
+    const resumo = raiz.querySelector('[data-ident-resumo]');
+    const corpoLeitura = raiz.querySelector('[data-ident-corpo-leitura]');
+    const corpoNovo = raiz.querySelector('[data-ident-corpo-novo]');
+    const blocoEditar = raiz.querySelector('[data-ident-editar]');
+    const classificacao = raiz.querySelector('[data-ident-classificacao]');
+    const modoOculto = raiz.querySelector('[data-ident-modo]');
+    const origemOculta = raiz.querySelector('[data-ident-origem]');
+    const confirmada = raiz.querySelector('[data-ident-unidade-confirmada]');
+    const escopoPagina = formulario ?? raiz;
+    const cliente = escopoPagina.querySelector('[name=clientes_id]');
+    const descricao = escopoPagina.querySelector('[name=descricaoProduto]');
+    const blocoDescricao = escopoPagina.querySelector('[data-equipamento-descricao]');
+    const podeEditar = raiz.dataset.podeEditar === '1';
+
+    let escolha = raiz.dataset.escolhaInicial || 'cadastrado';
+    let recebido = raiz.dataset.recebido ?? '';
+    let referencia = modeloId?.value ? { id: modeloId.value, tipo_id: tipoId?.value ?? '', categoria_id: categoriaId?.value ?? '' } : null;
+    let referenciaDaUnidade = null;
+    let versaoDoCadastro = 0;
+    let rotuloAutomatico = descricao?.value ?? '';
+    let descricaoManual = descricao?.value ?? '';
+    let aplicandoClassificacao = false;
+
+    iniciarAutocompletes(raiz, { doc });
+    if (corpoNovo) iniciarCodigos(corpoNovo);
+
+    // ---- utilidades ---------------------------------------------------------------------------------------------------
+
+    const valorDoCampo = (campoNome) => String(campo(campoNome)?.value ?? '').trim();
+
+    function descrever(texto) {
+        if (!descricao || escolha === 'depois') return;
+        descricao.value = texto;
+        rotuloAutomatico = texto;
+    }
+
+    function atualizarResumoDoNovo() {
+        if (escolha !== 'novo' || !resumo) return;
+        const texto = resumoDoNovo({
+            categoria: categoriaTexto?.value, tipo: tipoTexto?.value, marca: valorDoCampo('marca'), linha: valorDoCampo('linha'),
+            pn: valorDoCampo('codigo_pn'), pcb: valorDoCampo('codigo_pcb'), modelo_placa: valorDoCampo('codigo_modelo_placa'), revisao: valorDoCampo('revisao'),
+        });
+        resumo.textContent = texto || 'Preencha a marca e os códigos que conhecer. Só tipo e marca são obrigatórios.';
+        descrever(descricaoDoNovo({ marca: valorDoCampo('marca'), pn: valorDoCampo('codigo_pn'), pcb: valorDoCampo('codigo_pcb'), modelo_placa: valorDoCampo('codigo_modelo_placa') }));
+    }
+
+    function atualizarImei() {
+        const aplicavel = imeiAplicavel(recebido) && ['cadastrado', 'novo'].includes(escolha);
+        for (const bloco of escopoPagina.querySelectorAll('[data-ident-imei]')) ocultar(bloco, !aplicavel);
+    }
+
+    function atualizarEscopoDaEscolha() {
+        const clienteOk = !cliente || cliente.value !== '';
+        for (const elemento of escopoPagina.querySelectorAll('[data-ident-ativo]')) {
+            const lista = elemento.dataset.identAtivo.split(/\s+/);
+            let ativo = lista.includes(escolha) && clienteOk;
+            if (ativo && elemento.dataset.identRequer === 'unidade' && escolha === 'unidade') ativo = Boolean(unidadeId?.value);
+            ocultar(elemento, !ativo);
+        }
+        atualizarImei();
+    }
+
+    function definirTecnicoVisivel() {
+        if (!tecnico) return;
+        const mostrar = escolha === 'novo' || (['cadastrado', 'unidade'].includes(escolha) && Boolean(referenciaDaUnidade ?? referencia));
+        tecnico.hidden = !mostrar;
+        if (corpoLeitura) corpoLeitura.hidden = escolha === 'novo';
+        if (corpoNovo) ocultar(corpoNovo, escolha !== 'novo');
+        if (blocoEditar) blocoEditar.hidden = !(podeEditar && escolha !== 'novo' && Boolean(referenciaDaUnidade ?? referencia));
+        if (escolha === 'novo') tecnico.open = true;
+    }
+
+    // ---- escolha de como identificar ----------------------------------------------------------------------------------
+
+    function aplicarEscolha() {
+        const { modo, origem } = modoDaEscolha(escolha);
+        if (modoOculto) modoOculto.value = modo;
+        if (origemOculta) origemOculta.value = origem;
+        for (const painel of raiz.querySelectorAll('[data-ident-painel]')) ocultar(painel, painel.dataset.identPainel !== escolha);
+        if (classificacao) ocultar(classificacao, ['depois', 'unidade'].includes(escolha));
+        if (blocoDescricao) blocoDescricao.hidden = escolha !== 'depois';
+        if (descricao && escolha === 'depois') descricao.value = descricaoManual;
+        if (escolha === 'novo') atualizarResumoDoNovo();
+        if (escolha === 'cadastrado' && referencia) resumoDaReferencia(referencia.resumo);
+        if (escolha === 'unidade' && referenciaDaUnidade) resumoDaReferencia(referenciaDaUnidade.resumo);
+        definirTecnicoVisivel();
+        atualizarEscopoDaEscolha();
+        atualizarTipoObrigatorio();
+    }
+
+    function resumoDaReferencia(texto) {
+        if (resumo && texto) resumo.textContent = texto;
+    }
+
+    // O tipo é obrigatório só no equipamento novo.
+    function atualizarTipoObrigatorio() {
+        if (tipoTexto) tipoTexto.required = escolha === 'novo' && !tipoTexto.disabled;
+    }
+
+    for (const radio of raiz.querySelectorAll('[data-ident-escolha] input[type=radio]')) {
+        radio.addEventListener('change', () => {
+            if (!radio.checked) return;
+            if (escolha === 'depois' && descricao) descricaoManual = descricao.value;
+            escolha = radio.value;
+            aplicarEscolha();
+        });
+    }
+
+    // ---- categoria e tipo -----------------------------------------------------------------------------------------------
+
+    const filtros = () => ({ categoria: categoriaId?.value ?? '', tipo: tipoId?.value ?? '' });
+
+    function atualizarUrls() {
+        if (modeloWrapper) modeloWrapper.dataset.autocomplete = urlDeModelos(modeloWrapper.dataset.autocomplete.split('?')[0], filtros());
+        if (tipoWrapper) tipoWrapper.dataset.autocomplete = urlDeTipos(tipoWrapper.dataset.autocomplete.split('?')[0], categoriaId?.value ?? '');
+        if (tipoTexto) {
+            tipoTexto.disabled = !categoriaId?.value;
+            tipoTexto.placeholder = categoriaId?.value ? 'Clique para listar ou digite' : 'Escolha primeiro a categoria';
+        }
+        atualizarTipoObrigatorio();
+    }
+
+    function limparReferencia(aviso = false) {
+        if (!referencia && !modeloId?.value) return;
+        referencia = null;
+        if (modeloId) modeloId.value = '';
+        if (modeloTexto) {
+            modeloTexto.value = '';
+            modeloTexto.setCustomValidity('');
+        }
+        if (corpoLeitura) corpoLeitura.replaceChildren();
+        if (resumo) resumo.textContent = '';
+        definirTecnicoVisivel();
+        if (aviso) mostrarToast({ variante: 'info', mensagem: 'O equipamento escolhido não pertence à categoria ou ao tipo selecionado. Escolha outro ou ajuste a classificação.' });
+    }
+
+    categoriaId?.addEventListener('change', () => {
+        if (aplicandoClassificacao) return;
+        // Trocar a categoria invalida o tipo (que é de uma categoria só) e a escolha que não combina mais.
+        if (tipoId?.value) {
+            tipoId.value = '';
+            if (tipoTexto) {
+                tipoTexto.value = '';
+                tipoTexto.setCustomValidity('');
+            }
+            recebido = '';
+        }
+        atualizarUrls();
+        if (referencia && !escolhaContinuaValida(referencia, filtros())) limparReferencia(true);
+        atualizarImei();
+        recarregarAtributos();
+        atualizarResumoDoNovo();
+    });
+
+    tipoWrapper?.addEventListener('autocomplete-escolha', (evento) => {
+        recebido = evento.detail?.dados?.recebido ?? evento.detail?.item?.recebido ?? recebido;
+        atualizarImei();
+    });
+    tipoId?.addEventListener('change', () => {
+        if (aplicandoClassificacao) return;
+        if (!tipoId.value) recebido = '';
+        atualizarUrls();
+        if (referencia && !escolhaContinuaValida(referencia, filtros())) limparReferencia(true);
+        atualizarImei();
+        recarregarAtributos();
+        atualizarResumoDoNovo();
+    });
+
+    /** Preenche categoria e tipo a partir de um equipamento escolhido (sem disparar a revalidação). */
+    function aplicarClassificacao(dados) {
+        aplicandoClassificacao = true;
+        if (categoriaId && categoriaTexto) {
+            categoriaId.value = dados.categoria_id ?? '';
+            categoriaTexto.value = dados.categoria_rotulo ?? '';
+            categoriaTexto.setCustomValidity('');
+        }
+        if (tipoId && tipoTexto) {
+            tipoId.value = dados.tipo_id ?? '';
+            tipoTexto.value = dados.tipo_rotulo ?? '';
+            tipoTexto.setCustomValidity('');
+        }
+        recebido = dados.recebido ?? '';
+        aplicandoClassificacao = false;
+        atualizarUrls();
+        atualizarImei();
+    }
+
+    // ---- atributos do tipo (equipamento novo) --------------------------------------------------------------------------
+
+    let pedidoAtributos = 0;
+    async function recarregarAtributos() {
+        if (!corpoNovo) return;
+        const minha = ++pedidoAtributos;
+        const url = raiz.dataset.urlCampos;
+        await Promise.all([...corpoNovo.querySelectorAll('[data-catalogo-atributos]')].map(async (alvo) => {
+            const parametros = new URLSearchParams({
+                tipo_id: tipoId?.value ?? '', prefixo: `${p}attr`.replace(/^$/, 'attr'), id_base: `${base}-tec-attr`, exigir: '0', leitura: '0', modelo_id: '',
+                grupo: alvo.dataset.grupo ?? '', somente: alvo.dataset.somente ?? '', exceto: alvo.dataset.exceto ?? '', os: alvo.dataset.os ?? '',
+            });
+            try {
+                const resposta = await get(`${url}?${parametros}`);
+                if (minha === pedidoAtributos) alvo.innerHTML = resposta.html ?? '';
+            } catch {
+                if (minha === pedidoAtributos) alvo.textContent = 'Não foi possível carregar as características deste tipo. Recarregue a página.';
+            }
+        }));
+    }
+
+    corpoNovo?.addEventListener('input', atualizarResumoDoNovo);
+
+    // ---- equipamento já cadastrado ------------------------------------------------------------------------------------------
+
+    async function carregarReferencia(id) {
+        const resposta = await get(`${raiz.dataset.urlInformacoes}/${encodeURIComponent(id)}`);
+        if (corpoLeitura) corpoLeitura.innerHTML = resposta.html ?? '';
+        if (resumo) resumo.textContent = resposta.resumo ?? '';
+        versaoDoCadastro = Number(resposta.versao ?? 0);
+        aplicarClassificacao(resposta);
+        const dados = { id: String(id), tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' };
+
+        return dados;
+    }
+
+    modeloWrapper?.addEventListener('autocomplete-escolha', async (evento) => {
+        const item = evento.detail?.item;
+        if (!item) return;
+        try {
+            referencia = await carregarReferencia(item.id);
+            descrever(item.valor);
+            definirTecnicoVisivel();
+            atualizarEscopoDaEscolha();
+        } catch {
+            limparReferencia();
+            mostrarToast({ variante: 'danger', mensagem: 'Não foi possível carregar o equipamento. Tente de novo.' });
+        }
+    });
+    modeloId?.addEventListener('change', () => {
+        if (!modeloId.value && referencia) limparReferencia();
+    });
+
+    // ---- aparelho já atendido deste cliente ---------------------------------------------------------------------------------
+
+    function atualizarCliente() {
+        if (!unidadeWrapper || !cliente) return;
+        unidadeWrapper.dataset.autocomplete = urlDeUnidades(raiz.dataset.urlUnidades, cliente.value);
+        if (unidadeTexto) unidadeTexto.disabled = cliente.value === '';
+        if (unidadeId?.value) limparUnidade();
+        atualizarEscopoDaEscolha();
+    }
+
+    function limparUnidade() {
+        referenciaDaUnidade = null;
+        if (unidadeId) unidadeId.value = '';
+        if (unidadeTexto) {
+            unidadeTexto.value = '';
+            unidadeTexto.setCustomValidity('');
+        }
+        if (confirmada) confirmada.textContent = 'Nenhum aparelho selecionado.';
+        if (escolha === 'unidade' && corpoLeitura) corpoLeitura.replaceChildren();
+        definirTecnicoVisivel();
+        atualizarEscopoDaEscolha();
+    }
+
+    cliente?.addEventListener('change', atualizarCliente);
+    unidadeId?.addEventListener('change', () => {
+        if (!unidadeId.value) limparUnidade();
+    });
+    unidadeWrapper?.addEventListener('autocomplete-escolha', async (evento) => {
+        const dados = evento.detail?.dados;
+        const item = evento.detail?.item;
+        if (confirmada) confirmada.textContent = item?.detalhe || `Aparelho #${unidadeId.value}`;
+        if (dados?.modelo_id) {
+            try {
+                referenciaDaUnidade = await carregarReferencia(dados.modelo_id);
+            } catch {
+                referenciaDaUnidade = null;
+            }
+        }
+        descrever(item?.valor ?? '');
+        definirTecnicoVisivel();
+        atualizarEscopoDaEscolha();
+    });
+
+    // ---- cadastros rápidos de categoria e tipo ---------------------------------------------------------------------------------
+
+    function ligarCadastroRapido(tipoForm, wrapper, aoAbrir, dadosExtras) {
+        const formulario2 = doc.querySelector(`[data-ident-form="${tipoForm}"]`);
+        const dialogo = formulario2?.closest('dialog');
+        if (!formulario2 || !dialogo || !wrapper) return;
+        wrapper.addEventListener('autocomplete-novo', (evento) => {
+            const campoRotulo = formulario2.elements.namedItem('rotulo');
+            formulario2.reset();
+            mostrarErroDoCampo(campoRotulo, '', doc);
+            aoAbrir?.(formulario2);
+            if (evento.detail?.texto) campoRotulo.value = evento.detail.texto;
+            campoRotulo.focus();
+        });
+        formulario2.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            const campoRotulo = formulario2.elements.namedItem('rotulo');
+            const mensagem = mensagemDoCampo(campoRotulo);
+            mostrarErroDoCampo(campoRotulo, mensagem, doc);
+            if (mensagem) return campoRotulo.focus();
+            const extras = dadosExtras?.(formulario2);
+            if (extras === false) return null;
+            try {
+                const resposta = await post(formulario2.action, new FormData(formulario2));
+                dialogo.close();
+                mostrarToast({ variante: 'success', mensagem: tipoForm === 'categoria' ? 'Categoria adicionada.' : 'Tipo de equipamento adicionado.' });
+                wrapper.dispatchEvent(new CustomEvent('autocomplete-novo-criado', { bubbles: true, detail: { item: resposta.item } }));
+            } catch (erro) {
+                mostrarErroDoCampo(campoRotulo, erro?.corpo?.message ?? 'Não foi possível cadastrar agora. Tente de novo.', doc);
+                campoRotulo.focus();
+            }
+
+            return null;
+        });
+    }
+
+    ligarCadastroRapido('categoria', categoriaWrapper);
+    ligarCadastroRapido('tipo', tipoWrapper, (formulario2) => {
+        formulario2.elements.namedItem('categoria_id').value = categoriaId?.value ?? '';
+        const nomeCategoria = formulario2.closest('dialog').querySelector('[data-tipo-rapido-categoria]');
+        if (nomeCategoria) nomeCategoria.textContent = categoriaTexto?.value || '(escolha a categoria antes)';
+    }, (formulario2) => {
+        if (!formulario2.elements.namedItem('categoria_id').value) {
+            mostrarErroDoCampo(formulario2.elements.namedItem('rotulo'), 'Escolha a categoria antes de adicionar o tipo.', doc);
+            return false;
+        }
+
+        return true;
+    });
+
+    // ---- editar o cadastro geral pela OS ------------------------------------------------------------------------------------------
+
+    const formularioEditar = doc.querySelector('[data-ident-form="editar"]');
+    const dialogoEditar = formularioEditar?.closest('dialog');
+    const abrirEditar = raiz.querySelector('[data-ident-editar-abrir]');
+    abrirEditar?.addEventListener('click', async () => {
+        const id = (escolha === 'unidade' ? referenciaDaUnidade?.id : referencia?.id) ?? '';
+        if (!id || !formularioEditar || !dialogoEditar) return;
+        const erro = formularioEditar.querySelector('[data-editar-erro]');
+        erro.classList.add('hidden');
+        formularioEditar.reset();
+        formularioEditar.dataset.modelo = id;
+        formularioEditar.querySelector('[data-editar-corpo]').innerHTML = '<p class="text-muted">Carregando…</p>';
+        dialogoEditar.showModal?.();
+        try {
+            const resposta = await get(`${raiz.dataset.urlInformacoes.replace(/informacoes$/, 'informacoesParaEdicao')}/${encodeURIComponent(id)}`);
+            formularioEditar.querySelector('[data-editar-corpo]').innerHTML = resposta.html ?? '';
+            formularioEditar.elements.namedItem('versao').value = String(resposta.versao ?? 0);
+            formularioEditar.elements.namedItem('operacao').value = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().replaceAll('-', '') : String(Date.now()) + Math.random().toString(16).slice(2, 20);
+        } catch {
+            erro.textContent = 'Não foi possível carregar o cadastro para edição. Feche e tente de novo.';
+            erro.classList.remove('hidden');
+        }
+    });
+    formularioEditar?.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        const erro = formularioEditar.querySelector('[data-editar-erro]');
+        const invalido = [...formularioEditar.elements].find((c) => c.willValidate && !c.checkValidity());
+        if (invalido) {
+            mostrarErroDoCampo(invalido, mensagemDoCampo(invalido), doc);
+            return invalido.focus();
+        }
+        erro.classList.add('hidden');
+        try {
+            const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(formularioEditar.dataset.modelo)}`, new FormData(formularioEditar));
+            dialogoEditar.close();
+            if (corpoLeitura) corpoLeitura.innerHTML = resposta.html ?? '';
+            if (resumo) resumo.textContent = resposta.resumo ?? '';
+            const atual = escolha === 'unidade' ? referenciaDaUnidade : referencia;
+            if (atual) atual.resumo = resposta.resumo ?? '';
+            if (modeloTexto && escolha === 'cadastrado' && resposta.rotulo) modeloTexto.value = resposta.rotulo;
+            aplicarClassificacao(resposta);
+            mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
+        } catch (falha) {
+            erro.textContent = falha?.corpo?.message ?? 'Não foi possível salvar o cadastro agora.';
+            if (falha?.corpo?.parecidos?.length) erro.textContent += ` Já existe: ${falha.corpo.parecidos.join('; ')}.`;
+            erro.classList.remove('hidden');
+        }
+
+        return null;
+    });
+
+    // Um campo obrigatório dentro do bloco recolhido abre o bloco, para o aviso do navegador aparecer.
+    formulario?.addEventListener('invalid', (evento) => {
+        const detalhes = evento.target.closest?.('details');
+        if (detalhes && !detalhes.open) detalhes.open = true;
+    }, true);
+
+    atualizarUrls();
+    aplicarEscolha();
+    if (escolha === 'novo') atualizarResumoDoNovo();
+    if (cliente && unidadeWrapper) atualizarCliente();
+}

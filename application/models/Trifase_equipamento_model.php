@@ -3,6 +3,7 @@
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'libraries/Trifase_os_lock.php';
 require_once APPPATH . 'libraries/Trifase_identificacao.php';
+require_once APPPATH . 'helpers/trifase_cadastro_helper.php';
 require_once APPPATH . 'models/Trifase_catalogo_model.php';
 require_once APPPATH . 'helpers/trifase_garantia_helper.php';
 
@@ -10,12 +11,18 @@ require_once APPPATH . 'helpers/trifase_garantia_helper.php';
 class Trifase_equipamento_model extends CI_Model
 {
     /** Dados técnicos opcionais da referência; todos podem faltar. Os atributos por tipo vêm em `atributos` (id => valor). */
-    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'tipo_id', 'justificativa_variante'];
+    /**
+     * Dados do cadastro geral aceitos junto com a identificação da unidade. `codigos_extra` é uma lista JSON de {tipo, valor} (texto, como os
+     * demais campos); categoria_id só confere se o tipo escolhido pertence à categoria; `origem_cadastro` diz de onde veio o cadastro: "cadastrado"
+     * (escolhido na lista), "novo" (digitado agora) ou "simples" (módulo de cadastros desligado).
+     */
+    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'tipo_id', 'justificativa_variante', 'categoria_id', 'codigo_pn', 'codigo_pcb', 'codigo_modelo_placa', 'codigos_extra', 'observacoes_tecnicas', 'origem_cadastro'];
 
     /** Pesquisa o catálogo por marca, modelo, revisão e qualquer código (com ou sem hífen e espaços). */
-    public function modelos(string $termo): array
+    /** @param array{categoria?: string, tipo?: string, incluir_sem_tipo?: bool} $filtros categoria = chave; tipo = id do tipo de equipamento */
+    public function modelos(string $termo, array $filtros = []): array
     {
-        return $this->catalogo()->buscar($termo, [], 25, 0)['linhas'];
+        return $this->catalogo()->buscar($termo, $filtros, 25, 0)['linhas'];
     }
 
     public function catalogo(): Trifase_catalogo_model
@@ -174,6 +181,9 @@ class Trifase_equipamento_model extends CI_Model
                 throw new DomainException('Campo de identificação inválido.');
             }
             $normalizados[$campo] = $this->texto((string) $valor, 10000);
+            if (in_array($campo, ['codigo_pn', 'codigo_pcb', 'codigo_modelo_placa'], true) && mb_strlen($normalizados[$campo]) > 160) {
+                throw new DomainException('Os códigos aceitam até 160 caracteres.');
+            }
         }
         $dados = $normalizados;
         $modo = $dados['modo'];
@@ -182,6 +192,15 @@ class Trifase_equipamento_model extends CI_Model
         }
         $itens = $this->texto($dados['itens_recebidos'], 10000);
         $estado = $this->texto($dados['estado_entrada'], 10000);
+        if ($modo === 'novo' && $dados['origem_cadastro'] === 'cadastrado' && $dados['modelo_id'] === '') {
+            throw new DomainException('Escolha, na lista, o equipamento ou placa já cadastrado, ou use "Novo equipamento ou placa".');
+        }
+        if ($modo === 'novo' && $dados['origem_cadastro'] === 'novo') {
+            $dados['modelo_id'] = '';  // equipamento novo: nunca reaproveita uma escolha anterior da lista
+            if ($dados['tipo_id'] === '' && trifaseCatalogoTecnicoDisponivel($this->db)) {
+                throw new DomainException('Escolha o tipo de equipamento do novo equipamento ou placa.');
+            }
+        }
         $hash = $this->hashIdentificacao($osId, $dados, $atributos, $usuario);
         $lock = new Trifase_os_lock($this->db, $osId);
         try {
@@ -238,14 +257,17 @@ class Trifase_equipamento_model extends CI_Model
                     $editou = $editou || (trim($dados['modelo']) !== '' && trim($dados['modelo']) !== (string) $modelo->modelo);
                     $editou = $editou || ($dados['tipo'] !== '' && $dados['tipo'] !== (string) $modelo->tipo);
                     if ($informouReferencia) {
-                        $editou = $editou || trim($dados['revisao']) !== (string) $modelo->revisao || trim($dados['variante']) !== (string) $modelo->variante;
+                        // Em branco = não informado (o bloco de consulta não reenvia): só revisão/variante diferentes e preenchidas contam como edição.
+                        $editou = $editou || (trim($dados['revisao']) !== '' && trim($dados['revisao']) !== (string) $modelo->revisao)
+                            || (trim($dados['variante']) !== '' && trim($dados['variante']) !== (string) $modelo->variante);
                     }
                     if ($editou) {
                         $modeloId = false;
                     }
                 }
                 if ($modeloId === false) {
-                    $modeloId = $this->obterModelo($dados['tipo'], $dados['marca'], $dados['modelo'], $usuario, $this->extrasReferencia($dados + ['atributos' => $atributos]));
+                    $this->conferirCategoriaDoTipo($dados['categoria_id'], $dados['tipo_id']);
+                    $modeloId = $this->obterModelo($dados['tipo'] === '' ? null : $dados['tipo'], $dados['marca'], $dados['modelo'], $usuario, $this->extrasReferencia($dados + ['atributos' => $atributos]));
                 }
                 $this->inserir('trifase_equipamentos', ['modelo_id' => $modeloId, 'cliente_id' => (int) $os->clientes_id,
                     'selo' => $selo, 'selo_chave' => $seloChave, 'serie' => $serie, 'imei' => $imei,
@@ -293,9 +315,36 @@ class Trifase_equipamento_model extends CI_Model
     {
         $extra = array_intersect_key($dados, array_flip(self::CAMPOS_REFERENCIA)) + ['atributos' => is_array($dados['atributos'] ?? null) ? $dados['atributos'] : []];
         $extra['motivo'] = $extra['justificativa_variante'] ?? '';
-        unset($extra['justificativa_variante']);
+        $codigos = [];
+        foreach (['pn', 'pcb', 'modelo_placa'] as $tipoCodigo) {
+            $codigos[] = ['tipo' => $tipoCodigo, 'valor' => (string) ($extra['codigo_' . $tipoCodigo] ?? '')];
+        }
+        $adicionais = is_string($extra['codigos_extra'] ?? null) && $extra['codigos_extra'] !== '' ? json_decode($extra['codigos_extra'], true) : [];
+        foreach (is_array($adicionais) ? $adicionais : [] as $item) {
+            if (is_array($item)) {
+                $codigos[] = ['tipo' => (string) ($item['tipo'] ?? ''), 'valor' => (string) ($item['valor'] ?? '')];
+            }
+        }
+        $extra['codigos'] = $codigos;
+        $extra['observacoes'] = $extra['observacoes_tecnicas'] ?? null;
+        unset($extra['justificativa_variante'], $extra['codigo_pn'], $extra['codigo_pcb'], $extra['codigo_modelo_placa'], $extra['codigos_extra'], $extra['observacoes_tecnicas'], $extra['categoria_id'], $extra['origem_cadastro']);
 
         return $extra;
+    }
+
+    /** Tipo e categoria escolhidos na OS precisam ser coerentes: o tipo é sempre de uma categoria só. */
+    public function conferirCategoriaDoTipo(mixed $categoriaId, mixed $tipoId): void
+    {
+        $categoria = filter_var($categoriaId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $tipo = filter_var($tipoId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($categoria === false || $tipo === false) {
+            return;
+        }
+        $achado = $this->db->query("SELECT t.id FROM trifase_catalogo_vocabulario t JOIN trifase_catalogo_vocabulario c ON c.grupo = 'categoria' AND c.chave = t.categoria_chave
+            WHERE t.id = ? AND t.grupo = 'tipo_equipamento' AND c.id = ?", [$tipo, $categoria])->row();
+        if (! $achado) {
+            throw new DomainException('O tipo de equipamento escolhido não pertence à categoria escolhida. Confira os dois campos.');
+        }
     }
 
     private function texto(mixed $valor, int $maximo, bool $obrigatorio = false): string

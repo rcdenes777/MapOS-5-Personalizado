@@ -31,17 +31,27 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
                 <?= component('input', ['name' => 'busca_produto', 'id' => 'garantia-produto-busca', 'label' => 'Produto do estoque (obrigatório na retirada)', 'autocomplete' => 'off']) ?>
                 <input type="hidden" name="produto_id" id="garantia-produto-id" value="">
             </div>
-            <div class="relative" data-modelo-busca data-autocomplete="<?= e(site_url('trifase_equipamentos/modelos')) ?>" data-autocomplete-alvo="garantia-modelo-id" data-autocomplete-listar data-autocomplete-livre>
-                <?= component('input', ['name' => 'busca_modelo', 'id' => 'garantia-modelo-busca', 'label' => 'Aproveitar modelo cadastrado', 'autocomplete' => 'off']) ?>
-                <input type="hidden" name="modelo_id" id="garantia-modelo-id" value="">
-            </div>
-            <?= component('button', ['label' => 'Informar outro modelo', 'variant' => 'ghost', 'attrs' => ['data-equipamento-limpar-modelo' => true]]) ?>
-            <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'O que foi recebido', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
-            <p class="text-caption text-muted">Identifique a substituta com pelo menos um número de selo de garantia, série ou IMEI.</p>
-            <?php foreach (['marca' => 'Marca', 'modelo' => 'Código principal ou modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI'] as $campoGarantia => $rotuloGarantia) { ?>
-                <?= component('input', ['name' => $campoGarantia, 'id' => 'garantia-' . $campoGarantia, 'label' => $rotuloGarantia, 'required' => $campoGarantia === 'marca', 'help' => $campoGarantia === 'modelo' ? 'Opcional. Sem código, a substituta continua identificada pelo selo, série ou IMEI.' : null, 'attrs' => ['maxlength' => $campoGarantia === 'modelo' ? 160 : 100]]) ?>
+            <?php $catalogoGarantia = trifaseCatalogoTecnicoDisponivel($this->db); ?>
+            <h3 class="text-label-md text-text">Equipamento substituto</h3>
+            <?php if ($catalogoGarantia) { ?>
+                <?php $this->load->view('trifase/identificacao-equipamento', [
+                    'identPrefixo' => '', 'identId' => 'garantia-ident', 'identEscolhas' => ['cadastrado', 'novo'], 'identEscolha' => 'cadastrado', 'identValores' => [],
+                    'identBloco' => null, 'identCliente' => null, 'identUnidade' => null,
+                    'identPodeAdicionar' => $podeConfigurarTiposGarantia ?? false, 'identPodeEditar' => $podeEditarCadastroGarantia ?? false, 'identAbrirVariante' => false,
+                ]); ?>
+            <?php } else { ?>
+                <input type="hidden" name="origem_cadastro" value="simples"><input type="hidden" name="modo" value="novo">
+                <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'Tipo de item', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
+                <?= component('input', ['name' => 'marca', 'id' => 'garantia-marca', 'label' => 'Marca', 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
+                <?= component('input', ['name' => 'modelo', 'id' => 'garantia-modelo', 'label' => 'Código ou modelo', 'help' => 'Opcional. Sem código, a substituta continua identificada pelo selo, série ou IMEI.', 'attrs' => ['maxlength' => 160]]) ?>
             <?php } ?>
-            <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'garantia', 'valoresCampos' => []]); ?>
+            <p class="text-caption text-muted">Identifique a substituta com pelo menos um número de selo de garantia, série ou IMEI.</p>
+            <?php foreach (['selo' => 'Número do selo de garantia', 'serie' => 'Número de série'] as $campoGarantia => $rotuloGarantia) { ?>
+                <?= component('input', ['name' => $campoGarantia, 'id' => 'garantia-' . $campoGarantia, 'label' => $rotuloGarantia, 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
+            <?php } ?>
+            <fieldset class="min-w-0 border-0 p-0" data-ident-imei <?= e($catalogoGarantia ? 'hidden disabled' : '') ?>>
+                <?= component('input', ['name' => 'imei', 'id' => 'garantia-imei', 'label' => 'IMEI', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
+            </fieldset>
             <?= component('select', ['name' => 'destino_antiga', 'id' => 'garantia-destino', 'label' => 'Destino da unidade antiga', 'options' => ['retida_assistencia' => 'Retida na assistência', 'devolvida_cliente' => 'Devolvida ao cliente']]) ?>
             <?php if ($editarCustosRetorno) { ?><?= component('input', ['name' => 'custo_externo', 'id' => 'garantia-custo', 'label' => 'Custo interno da unidade externa (opcional)', 'help' => 'Use ponto decimal. Não cria despesa paga nem cobrança ao cliente.']) ?><?php } ?>
             <?= component('textarea', ['name' => 'motivo', 'id' => 'garantia-motivo-troca', 'label' => 'Motivo e conferência da substituição', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
@@ -91,3 +101,4 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
         <?php } ?>
     <?php } ?>
 </section>
+<?php if (isset($catalogoGarantia) && $catalogoGarantia) { $this->load->view('trifase/identificacao-modais', ['identPodeAdicionar' => $podeConfigurarTiposGarantia ?? false, 'identPodeEditar' => $podeEditarCadastroGarantia ?? false]); } ?>

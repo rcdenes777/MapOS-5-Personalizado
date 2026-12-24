@@ -127,6 +127,8 @@ class Trifase_retornos extends MY_Controller
             $this->data['hashFinanceiroGarantia'] = $this->data['financeiroGarantia'] ? $this->garantia_operacao->financeiroHash($this->data['financeiroGarantia']) : '';
             $this->data['podeCorrigirReembolsoGarantia'] = $this->permite('estornarRecebimento');
             $this->data['podeTrocarGarantia'] = $this->permite('eOs') && $this->permite('trocarGarantia') && $this->permite('vProduto');
+            $this->data['podeConfigurarTiposGarantia'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('cSistema');
+            $this->data['podeEditarCadastroGarantia'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('eOs');
             $this->data['podeReembolsarGarantia'] = $this->permite('eOs') && $financeiro && $this->permite('reembolsarGarantia');
         }
         $this->data['view'] = 'trifase/retorno';
@@ -228,11 +230,12 @@ class Trifase_retornos extends MY_Controller
                 throw new DomainException('Confira e confirme a substituição física e a saída do estoque, quando aplicável.');
             }
             $d = [];
-            foreach (['origem','produto_id','modelo_id','tipo','marca','modelo','selo','serie','imei','destino_antiga','motivo','revisao','variante','linha','tipo_id','justificativa_variante'] as $campo) {
+            foreach (['origem','produto_id','modelo_id','tipo','marca','modelo','selo','serie','imei','destino_antiga','motivo', ...Trifase_equipamento_model::CAMPOS_REFERENCIA] as $campo) {
                 $d[$campo] = $this->texto($campo);
             }
             $d['custo_externo'] = $custoExterno === null ? '' : $this->texto('custo_externo');
             $d['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
+            $d['codigos_extra'] = trifaseCatalogoExtrasDoPost($this->input->post('codigo_extra_tipo'), $this->input->post('codigo_extra_valor'));
             $this->garantia_operacao->trocar($id, $d, $this->inteiro('avaliacao', 1), $this->usuario(), $this->texto('operacao'));
             $this->session->set_flashdata('success', 'Troca registrada. Unidade anterior e prazo original preservados; substituta identificada.');
         } catch (DomainException $e) {

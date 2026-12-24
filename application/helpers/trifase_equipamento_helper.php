@@ -108,6 +108,46 @@ function trifaseCatalogoChave(string $tipo, string $marca, string $nome, string 
     return hash('sha256', json_encode($partes, JSON_THROW_ON_ERROR));
 }
 
+/**
+ * Atributos que a OS não repete como campo próprio porque o tipo já diz a mesma coisa: em placa Condensadora ou Evaporadora a "Função da
+ * placa" não acrescenta nada. O atributo continua no cadastro geral e em qualquer dado já gravado; só deixa de ser pedido na tela da OS.
+ *
+ * @return list<string>
+ */
+function trifaseCatalogoChavesRedundantesNaOs(?string $tipoChave): array
+{
+    return in_array($tipoChave, ['placa_condensadora', 'placa_evaporadora'], true) ? ['funcao_placa'] : [];
+}
+
+/**
+ * Linha-resumo da referência para o bloco recolhido da OS: categoria · tipo · marca · linha · códigos de identificação.
+ *
+ * @param list<object> $codigos
+ */
+function trifaseCatalogoResumo(object $ref, ?object $tipo, ?object $categoria, array $codigos): string
+{
+    $partes = [$categoria->rotulo ?? null, $tipo->rotulo ?? 'Sem classificação', trim((string) $ref->marca), trim((string) ($ref->linha ?? ''))];
+    $classes = ['pn' => 'P/N', 'pcb' => 'PCB/Chassi', 'modelo_placa' => 'Modelo da placa'];
+    $achou = false;
+    foreach ($classes as $tipoCodigo => $rotulo) {
+        foreach ($codigos as $codigo) {
+            if ($codigo->tipo === $tipoCodigo) {
+                $partes[] = $rotulo . ' ' . $codigo->valor;
+                $achou = true;
+                break;
+            }
+        }
+    }
+    if (! $achou && trim((string) $ref->modelo) !== '') {
+        $partes[] = 'Código ' . trim((string) $ref->modelo);
+    }
+    if (trim((string) ($ref->revisao ?? '')) !== '') {
+        $partes[] = 'Rev. ' . trim((string) $ref->revisao);
+    }
+
+    return implode(' · ', array_filter($partes, static fn ($p) => $p !== null && $p !== ''));
+}
+
 /** Cadastro sem nenhum código: a chave é própria de cada registro, então dois cadastros sem código nunca são tratados como duplicados. */
 function trifaseCatalogoChaveSemCodigo(): string
 {
@@ -147,6 +187,44 @@ function trifaseCatalogoTipos(?object $db, ?int $incluir = null): array
 }
 
 /** Modelo de atributos criado sob demanda: helpers são incluídos antes de CI_Model existir, então o require fica aqui dentro. */
+/**
+ * Linhas "+ Adicionar outro código" enviadas pelo formulário (listas de classificação e de código) como JSON de {tipo, valor}, sem as vazias.
+ * Devolve '' quando não houve nenhuma. A validação dos tipos e do tamanho é feita pelo catálogo ao criar a referência.
+ */
+function trifaseCatalogoExtrasDoPost(mixed $tipos, mixed $valores): string
+{
+    $saida = [];
+    foreach (is_array($valores) ? array_values($valores) : [] as $n => $valor) {
+        $tipo = is_array($tipos) ? (array_values($tipos)[$n] ?? '') : '';
+        if (is_string($valor) && is_string($tipo) && trim($valor) !== '') {
+            $saida[] = ['tipo' => $tipo === '' ? 'outro' : $tipo, 'valor' => $valor];
+        }
+    }
+
+    return $saida === [] ? '' : json_encode($saida, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+}
+
+/**
+ * Tudo o que o bloco "Informações técnicas do equipamento" precisa de uma referência cadastrada.
+ *
+ * @return array{ref: object, codigos: list<object>, tipo: ?object, categoria: ?object, resumo: string, versao: int}|null
+ */
+function trifaseCatalogoBlocoDaReferencia(object $db, int $id): ?array
+{
+    require_once APPPATH . 'models/Trifase_catalogo_model.php';
+    $ref = $id > 0 ? $db->where('id', $id)->get('trifase_equipamento_modelos', 1)->row() : null;
+    if (! $ref) {
+        return null;
+    }
+    $catalogo = new Trifase_catalogo_model();
+    $catalogo->db = $db;
+    $codigos = $catalogo->codigos($id);
+    $tipo = $ref->tipo_id === null ? null : $catalogo->atributos()->tipo((int) $ref->tipo_id);
+    $categoria = $tipo === null ? null : ($db->where(['grupo' => 'categoria', 'chave' => $tipo->categoria_chave])->get('trifase_catalogo_vocabulario', 1)->row() ?: null);
+
+    return ['ref' => $ref, 'codigos' => $codigos, 'tipo' => $tipo, 'categoria' => $categoria, 'resumo' => trifaseCatalogoResumo($ref, $tipo, $categoria, $codigos), 'versao' => $catalogo->versao($id)];
+}
+
 function trifaseCatalogoAtributos(object $db): Trifase_catalogo_atributo_model
 {
     require_once APPPATH . 'models/Trifase_catalogo_atributo_model.php';

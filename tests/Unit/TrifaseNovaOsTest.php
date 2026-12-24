@@ -23,44 +23,6 @@ if (! function_exists('current_url')) {
 
 final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
 {
-    public function testBuscaOpcionalNaoExigeEntradaSemUnidade(): void
-    {
-        $html = $this->formulario();
-        $dom = $this->dom($html);
-        $this->assertCount(1, $dom->query('//input[@name="equipamento_id"]'));
-        $this->assertSame('', $dom->query('//input[@name="equipamento_id"]')->item(0)->getAttribute('value'));
-        $this->assertCount(1, $dom->query('//fieldset[@data-nova-os-unidade-entrada and @disabled]'));
-        $this->assertCount(1, $dom->query('//input[@id="nova-os-equipamento-busca" and @disabled]'));
-        $this->assertStringContainsString('novo defeito', $html);
-    }
-
-    public function testGetAnteriorReutilizaIdentificacaoMasNaoCopiaRelatoOuEntrada(): void
-    {
-        $html = $this->formulario([
-            'equipamentoNovaOs' => (object) ['id' => 5, 'marca' => 'LG', 'modelo' => 'INV', 'selo' => '<script>privado</script>'],
-            'entradaEquipamentoNovaOs' => ['operacao' => str_repeat('a', 32)],
-        ]);
-        $dom = $this->dom($html);
-        $this->assertSame('5', $dom->query('//input[@name="equipamento_id"]')->item(0)->getAttribute('value'));
-        $this->assertCount(1, $dom->query('//fieldset[@data-nova-os-unidade-entrada and not(@disabled)]'));
-        $this->assertSame('', $dom->query('//textarea[@name="equipamento_itens"]')->item(0)->textContent);
-        $this->assertSame('', $dom->query('//textarea[@name="equipamento_estado"]')->item(0)->textContent);
-        $this->assertStringNotContainsString('<script>privado</script>', $html);
-        $this->assertStringContainsString('&lt;script&gt;', $html);
-    }
-
-    public function testErroDeFormularioPreservaCamposDigitadosEIdentificacao(): void
-    {
-        $html = $this->formulario([
-            'equipamentoNovaOs' => (object) ['id' => 5, 'marca' => 'LG', 'modelo' => 'INV', 'selo' => 'T-5'],
-            'entradaEquipamentoNovaOs' => ['operacao' => str_repeat('b', 32), 'itens_recebidos' => 'Placa e cabo', 'estado_entrada' => 'Conector avariado'],
-            'erros' => ['dataFinal' => 'Confira a data'],
-        ]);
-        $this->assertStringContainsString('Placa e cabo', $html);
-        $this->assertStringContainsString('Conector avariado', $html);
-        $this->assertStringContainsString('Confira a data', $html);
-    }
-
     public function testCadastroRapidoSoApareceComPermissaoEFormulariosNaoSaoAninhados(): void
     {
         $sem = $this->formulario();
@@ -77,7 +39,8 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
     public function testSemPermissaoDeIdentificarNaoMostraBusca(): void
     {
         $html = $this->formulario(['pode' => ['ver_os' => false, 'cadastrar_cliente' => false, 'identificar_equipamento' => false]]);
-        $this->assertStringNotContainsString('data-nova-os-unidade-busca', $html);
+        $this->assertStringNotContainsString('data-identificacao', $html);
+        $this->assertStringContainsString('Descrição do produto ou serviço', $html);
     }
 
     public function testConsultaUsaClienteEscolhidoETermoSemCriarOs(): void
@@ -87,6 +50,7 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([[7, 'SELO']], $c->equipamentos->consultas);
         $this->assertSame(200, $c->output->status);
         $this->assertSame(5, json_decode($c->output->conteudo, true)[0]['id']);
+        $this->assertSame(3, json_decode($c->output->conteudo, true)[0]['modelo_id'], 'O aparelho informa o cadastro geral a que pertence.');
     }
 
     public function testClienteInvalidoNaoConsultaTodasAsUnidades(): void
@@ -113,23 +77,6 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testNovaUnidadePreservaRascunhoEscapaIdentificadoresEAtivaEntrada(): void
-    {
-        $html = $this->formulario([
-            'modoEquipamentoNovaOs' => 'novo',
-            'valores' => array_replace(osValoresDoFormulario(null, null), ['clientes_id' => '7']),
-            'entradaEquipamentoNovaOs' => ['modo' => 'novo', 'marca' => '<LG>', 'modelo' => 'INV', 'selo' => '"<script>', 'itens_recebidos' => 'Placa', 'estado_entrada' => 'Conferido', 'operacao' => str_repeat('c', 32)],
-        ]);
-        $dom = $this->dom($html);
-        $this->assertCount(1, $dom->query('//fieldset[@data-nova-os-unidade-nova and not(@disabled) and not(@hidden)]'));
-        $this->assertCount(1, $dom->query('//fieldset[@data-nova-os-unidade-existente and @disabled and @hidden]'));
-        $this->assertCount(1, $dom->query('//fieldset[@data-nova-os-unidade-entrada and not(@disabled)]'));
-        $this->assertSame('<LG>', $dom->query('//input[@name="equipamento_marca"]')->item(0)->getAttribute('value'));
-        $this->assertSame('"<script>', $dom->query('//input[@name="equipamento_selo"]')->item(0)->getAttribute('value'));
-        $this->assertCount(0, $dom->query('//script'));
-        $this->assertSame('Placa', $dom->query('//textarea[@name="equipamento_itens"]')->item(0)->textContent);
-    }
-
     public function testFormularioComIdentificacaoIndisponivelMantemDescricaoECamposIndependentes(): void
     {
         $html = $this->formulario([
@@ -144,6 +91,7 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('Descrição original', $dom->query('//textarea[@name="descricaoProduto"]')->item(0)->textContent);
         $this->assertSame('Não liga', $dom->query('//textarea[@name="defeito"]')->item(0)->textContent);
         $this->assertCount(1, $dom->query('//*[@data-equipamento-descricao and not(@hidden)]'));
+        $this->assertCount(0, $dom->query('//textarea[@name="observacoes" and @required]'), 'Laudo e observações técnicas são opcionais.');
         $this->assertCount(0, $dom->query('//script'));
     }
 
@@ -209,7 +157,7 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
                     public function unidades($cliente, $termo)
                     {
                         $this->consultas[] = [$cliente, $termo];
-                        return [(object) ['id' => 5, 'marca' => 'LG', 'modelo' => 'INV', 'selo' => 'T-5', 'serie' => '', 'imei' => '']];
+                        return [(object) ['id' => 5, 'modelo_id' => 3, 'marca' => 'LG', 'modelo' => 'INV', 'selo' => 'T-5', 'serie' => '', 'imei' => '']];
                     }
                 };
             }

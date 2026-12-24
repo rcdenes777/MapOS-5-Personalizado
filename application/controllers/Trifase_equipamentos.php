@@ -25,7 +25,17 @@ class Trifase_equipamentos extends MY_Controller
         }
         $this->somenteLeitura();
         $itens = [];
-        foreach ($this->equipamentos->modelos($this->termo()) as $modelo) {
+        // A pesquisa respeita a categoria e o tipo já escolhidos na OS (o tipo é mais específico e vale sozinho).
+        $filtros = ['incluir_sem_tipo' => true];
+        $tipoId = filter_var($this->input->get('tipo_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $categoriaId = filter_var($this->input->get('categoria_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($tipoId !== false) {
+            $filtros['tipo'] = (string) $tipoId;
+        } elseif ($categoriaId !== false) {
+            $categoria = $this->db->where(['id' => $categoriaId, 'grupo' => 'categoria'])->get('trifase_catalogo_vocabulario', 1)->row();
+            $filtros['categoria'] = $categoria ? (string) $categoria->chave : '__inexistente__';
+        }
+        foreach ($this->equipamentos->modelos($this->termo(), $filtros) as $modelo) {
             $dados = [];
             foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
                 if (isset($modelo->$campo)) {
@@ -33,8 +43,10 @@ class Trifase_equipamentos extends MY_Controller
                 }
             }
             $itens[] = ['id' => (int) $modelo->id, 'valor' => trifaseCatalogoRotulo($modelo),
-                'detalhe' => implode(' · ', array_filter([$modelo->tipo_rotulo, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
-                'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo] + $dados;
+                'detalhe' => implode(' · ', array_filter([$modelo->tipo_rotulo, $modelo->linha ?: null, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
+                'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo, 'linha' => (string) ($modelo->linha ?? ''),
+                'tipo_id' => $modelo->tipo_id === null ? '' : (string) $modelo->tipo_id, 'categoria_id' => $modelo->categoria_id === null ? '' : (string) $modelo->categoria_id,
+                'tipo_rotulo' => (string) ($modelo->tipo_rotulo ?? ''), 'categoria_rotulo' => (string) ($modelo->categoria_rotulo ?? ''), 'recebido' => (string) ($modelo->tipo_recebido ?? $modelo->tipo)] + $dados;
         }
         return $this->json(200, $itens);
     }
@@ -69,7 +81,7 @@ class Trifase_equipamentos extends MY_Controller
             $itens[] = ['id' => (int) $unidade->id, 'valor' => trifaseEquipamentoNome((string) $unidade->marca, (string) $unidade->modelo),
                 'detalhe' => implode(' · ', array_filter([$unidade->selo !== '' ? 'Selo ' . $unidade->selo : null,
                     $unidade->serie !== '' ? 'Série ' . $unidade->serie : null,
-                    $unidade->imei !== '' ? 'IMEI ' . $unidade->imei : null, 'Unidade #' . (int) $unidade->id]))];
+                    $unidade->imei !== '' ? 'IMEI ' . $unidade->imei : null, 'Unidade #' . (int) $unidade->id])), 'modelo_id' => (int) $unidade->modelo_id];
         }
 
         return $itens;
@@ -91,6 +103,7 @@ class Trifase_equipamentos extends MY_Controller
                 $dados[$campo] = $this->input->post($campo) ?? '';
             }
             $dados['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
+            $dados['codigos_extra'] = trifaseCatalogoExtrasDoPost($this->input->post('codigo_extra_tipo'), $this->input->post('codigo_extra_valor'));
             $operacao = $this->input->post('operacao');
             if (! is_string($operacao)) {
                 throw new DomainException('Identificador inválido. Recarregue a OS.');

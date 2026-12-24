@@ -21,6 +21,127 @@ class Trifase_cadastro_model extends CI_Model
         return ['versao' => (int) ($evento->id ?? 0), 'dados' => $evento ? json_decode($evento->depois, true, 512, JSON_THROW_ON_ERROR) : []];
     }
 
+    private function catalogo(): Trifase_catalogo_model
+    {
+        $catalogo = new Trifase_catalogo_model();
+        $catalogo->db = $this->db;
+
+        return $catalogo;
+    }
+
+    /**
+     * Corrige ou complementa o cadastro geral de uma referência a partir da OS, numa só transação, reaproveitando as operações e validações
+     * do cadastro geral (identificação, códigos, atributos, histórico, guarda de duplicidade). Qualquer recusa desfaz tudo.
+     *
+     * Regras dos códigos: campo vazio não remove nada (remover continua na ficha do cadastro); campo diferente do código atual do mesmo tipo o
+     * substitui; sem código, o primeiro adicionado vira o principal; trocar um código que era o principal troca o principal junto.
+     * As OS anteriores não mudam: guardam o retrato da época.
+     *
+     * @param array{marca?: mixed, linha?: mixed, revisao?: mixed, principal?: mixed, codigo_pn?: mixed, codigo_pcb?: mixed, codigo_modelo_placa?: mixed, atributos?: mixed, observacoes?: mixed} $d
+     *
+     * @return array{versao: int, alterado: bool}
+     */
+    public function editarReferenciaPelaOs(int $id, array $d, int $versao, string $motivo, int $usuario, string $operacao): array
+    {
+        if ($id <= 0 || $usuario <= 0 || ! preg_match('/\A[a-zA-Z0-9_-]{16,64}\z/', $operacao)) {
+            throw new DomainException('Operação inválida. Recarregue a página.');
+        }
+        $motivo = $this->texto($motivo, 2000, true);
+        $catalogo = $this->catalogo();
+        $passo = 0;
+        $op = static function () use (&$passo, $operacao): string {
+            ++$passo;
+
+            return substr(hash('sha256', $operacao . '|' . $passo), 0, 32);
+        };
+        if (! $this->db->trans_begin()) {
+            throw new RuntimeException('Cadastro indisponível.');
+        }
+        $debug = $this->db->db_debug;
+        $this->db->db_debug = false;
+        try {
+            $sufixo = $this->db->dbdriver === 'mysqli' ? ' FOR UPDATE' : '';
+            $m = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id = ?' . $sufixo, [$id])->row();
+            if (! $m) {
+                throw new DomainException('Cadastro não encontrado.');
+            }
+            // Reenvio da mesma operação: já aplicada, não repete nada.
+            if ($this->db->where('operacao', substr(hash('sha256', $operacao . '|1'), 0, 32))->count_all_results('trifase_cadastros_eventos') > 0) {
+                $this->confirmar();
+
+                return ['versao' => $catalogo->versao($id), 'alterado' => false];
+            }
+            if ($catalogo->versao($id) !== $versao) {
+                throw new DomainException('Outra alteração foi registrada neste cadastro. Feche, reabra e confira antes de salvar.');
+            }
+            $texto = fn (mixed $v, int $max): string => $this->texto(is_scalar($v) ? (string) $v : '', $max);
+            $marca = $texto($d['marca'] ?? $m->marca, 100);
+            $linha = $texto($d['linha'] ?? (string) $m->linha, 100);
+            $revisao = $texto($d['revisao'] ?? (string) $m->revisao, 40);
+            $principal = trim((string) $m->modelo);
+            $porTipo = [];
+            foreach ($catalogo->codigos($id) as $codigo) {
+                $porTipo[$codigo->tipo][] = $codigo;
+            }
+            $alterou = false;
+            $corrigidos = [];  // buscas dos códigos que foram corrigidos (o texto errado não deve continuar pesquisável)
+            foreach (trifaseCatalogoCodigosFixos() as $tipoCodigo) {
+                $novo = $texto($d['codigo_' . $tipoCodigo] ?? '', 160);
+                $atual = $porTipo[$tipoCodigo][0] ?? null;
+                if ($novo === '' || ($atual !== null && $atual->valor === $novo)) {
+                    continue;
+                }
+                if ($atual !== null) {
+                    $catalogo->alterarCodigo($id, 'remover', ['codigo_id' => (int) $atual->id], $catalogo->versao($id), $motivo, $usuario, $op());
+                    $corrigidos[] = $atual->busca;
+                    if ($principal !== '' && trifaseCatalogoBusca($principal) === trifaseCatalogoBusca($atual->valor)) {
+                        $principal = $novo;  // corrigiu o código que era o principal: o principal acompanha
+                    }
+                }
+                $catalogo->alterarCodigo($id, 'adicionar', ['tipo' => $tipoCodigo, 'valor' => $novo, 'estado' => '', 'fonte' => ''], $catalogo->versao($id), $motivo, $usuario, $op());
+                $alterou = true;
+            }
+            if (array_key_exists('principal', $d)) {
+                $novoPrincipal = $texto($d['principal'], 160);
+                if ($novoPrincipal !== '' && $principal !== '' && $novoPrincipal !== $principal) {
+                    $principal = $novoPrincipal;  // cadastro anterior, sem código classificado: corrige o código principal
+                }
+            }
+            $atual = $this->db->where('id', $id)->get('trifase_equipamento_modelos', 1)->row();  // o primeiro código adicionado pode ter virado o principal
+            $principalAtual = trim((string) $atual->modelo);
+            if ($principalAtual !== '' && $principal !== '' && $principalAtual !== $principal) {
+                $principalAtual = $principal;
+            }
+            if ($marca !== (string) $atual->marca || $linha !== (string) $atual->linha || $revisao !== (string) $atual->revisao || $principalAtual !== trim((string) $atual->modelo)) {
+                $this->alterar('modelo', $id, ['tipo' => '', 'marca' => $marca, 'modelo' => $principalAtual, 'revisao' => $revisao, 'variante' => (string) $atual->variante, 'linha' => $linha],
+                    $catalogo->versao($id), $motivo, $usuario, $op());
+                $alterou = true;
+            }
+            // Correção de um código errado: o antigo principal, guardado automaticamente como "anterior", sai da pesquisa (continua no histórico).
+            foreach ($corrigidos as $busca) {
+                $this->db->where(['modelo_id' => $id, 'tipo' => 'outro', 'fonte' => 'Código principal anterior', 'busca' => $busca])->delete('trifase_catalogo_codigos');
+            }
+            $tipoId = $atual->tipo_id === null ? null : (int) $atual->tipo_id;
+            $atributos = is_array($d['atributos'] ?? null) ? $d['atributos'] : [];
+            $observacoes = array_key_exists('observacoes', $d) ? $texto($d['observacoes'], 5000) : null;
+            $mudaObservacoes = $observacoes !== null && $observacoes !== trim((string) $atual->observacoes);
+            $plano = $tipoId === null || $atributos === [] ? [] : $catalogo->atributos()->planejar($tipoId, $atributos, false, $catalogo->atributos()->valoresDoModelo($id));
+            if ($plano !== [] || $mudaObservacoes) {
+                $catalogo->alterarTecnico($id, ['tipo_id' => $tipoId === null ? '' : (string) $tipoId, 'atributos' => $atributos] + ($mudaObservacoes ? ['observacoes' => $observacoes] : []),
+                    $catalogo->versao($id), $motivo, $usuario, $op());
+                $alterou = true;
+            }
+            $this->confirmar();
+
+            return ['versao' => $catalogo->versao($id), 'alterado' => $alterou];
+        } catch (Throwable $e) {
+            $this->db->trans_rollback();
+            throw $e;
+        } finally {
+            $this->db->db_debug = $debug;
+        }
+    }
+
     public function alterar(string $tipo, int $id, array $dados, int $versao, string $motivo, int $usuario, string $operacao): int
     {
         if (! in_array($tipo, ['cliente', 'modelo', 'unidade'], true) || $id <= 0 || $usuario <= 0

@@ -275,13 +275,22 @@ class Os extends MY_Controller
         }
         $this->data['equipamentoNovaOs'] = $this->equipamentoNovaOs;
         $this->data['entradaEquipamentoNovaOs'] = $this->entradaEquipamentoNovaOs;
-        $this->data['modoEquipamentoNovaOs'] = $this->input->method() === 'post' && is_string($this->input->post('equipamento_modo')) ? $this->input->post('equipamento_modo') : 'existente';
+        $this->data['modoEquipamentoNovaOs'] = $this->input->method() === 'post' && is_string($this->input->post('equipamento_modo'))
+            ? $this->input->post('equipamento_modo')
+            : ($this->input->get('equipamento_id') !== null && $this->input->get('equipamento_id') !== '' ? 'existente' : 'novo');
+        $modeloEscolhido = filter_var($this->entradaEquipamentoNovaOs['modelo_id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($modeloEscolhido === false && $this->equipamentoNovaOs !== null) {
+            $modeloEscolhido = (int) $this->equipamentoNovaOs->modelo_id;
+        }
+        $this->data['blocoReferenciaNovaOs'] = $modeloEscolhido !== false && trifaseEquipamentosHabilitados() ? trifaseCatalogoBlocoDaReferencia($this->db, $modeloEscolhido) : null;
         $this->data['erros'] = $erros;
         // Campos com formatação do editor antigo (Trumbowyg), que sai ao salvar.
         $this->data['formatados'] = $os === null ? [] : array_values(array_filter(OS_CAMPOS_TEXTO, static fn ($campo) => osTemFormatacao($os->{$campo} ?? null)));
         $this->data['pode'] = [
             'cadastrar_cliente' => $this->permite('aCliente'),
             'identificar_equipamento' => trifaseEquipamentosHabilitados() && $this->permite('vOs'),
+            'configurar_tipos' => trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('vOs') && $this->permite('cSistema'),
+            'editar_cadastro' => trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('vOs') && $this->permite('eOs'),
             'ver_os' => $os !== null,
         ];
         $this->data['cancelamentoFluxoDisponivel'] = $this->db->table_exists('trifase_cancelamentos');
@@ -317,13 +326,16 @@ class Os extends MY_Controller
                 $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
             }
             foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
-                $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
+                $this->entradaEquipamentoNovaOs[$campo] = $campo === 'codigos_extra' ? '' : ($this->input->post('equipamento_' . $campo) ?? '');
             }
+            // Outros códigos digitados em linhas ("+ Adicionar outro código"): classificação e código, só as linhas preenchidas.
+            $this->entradaEquipamentoNovaOs['codigos_extra'] = trifaseCatalogoExtrasDoPost($this->input->post('equipamento_codigo_extra_tipo'), $this->input->post('equipamento_codigo_extra_valor'));
             $this->entradaEquipamentoNovaOs['atributos'] = is_array($this->input->post('equipamento_attr')) ? $this->input->post('equipamento_attr') : [];
             $modeloId = filter_var($this->entradaEquipamentoNovaOs['modelo_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $modelo = $modeloId !== false ? $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row() : null;
             if ($modelo) {
-                foreach (['tipo', 'marca', 'modelo'] as $campo) {
+                // Cadastro escolhido na lista: o bloco de consulta não reenvia estes campos; completar com o cadastro evita contá-los como edição.
+                foreach (['tipo', 'marca', 'modelo', 'revisao', 'variante'] as $campo) {
                     if (trim((string) $this->entradaEquipamentoNovaOs[$campo]) === '') {
                         $this->entradaEquipamentoNovaOs[$campo] = $modelo->$campo;
                     }
@@ -719,6 +731,8 @@ class Os extends MY_Controller
         $dados['pilotoPodeIdentificar'] = false;
         $dados['pilotoCorrecoesEquipamento'] = [];
         $dados['pilotoPodeCorrigirEquipamento'] = false;
+        $dados['pilotoPodeConfigurarTipos'] = false;
+        $dados['pilotoPodeEditarCadastro'] = false;
         if (trifaseEquipamentosHabilitados()) {
             $estadoEquipamento = $identificacaoEquipamento['estado'] ?? 'sem_vinculo';
             $dados['pilotoEquipamento'] = $identificacaoEquipamento['equipamento'] ?? null;
@@ -728,6 +742,8 @@ class Os extends MY_Controller
                 && $this->db->table_exists('trifase_equipamento_correcoes');
             $dados['pilotoPodeIdentificar'] = $this->permite('eOs') && $estadoEquipamento === 'sem_vinculo'
                 && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
+            $dados['pilotoPodeConfigurarTipos'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('cSistema');
+            $dados['pilotoPodeEditarCadastro'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('eOs');
         }
         return $dados;
     }

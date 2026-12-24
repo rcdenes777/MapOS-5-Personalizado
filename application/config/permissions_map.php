@@ -52,6 +52,13 @@ $config['permissions_map'] = [
         'tipos' => ['todas' => ['vOs', 'cSistema']],
         'tecnico' => ['todas' => ['vOs', 'eOs']],
         'campos' => 'vOs',
+        'categorias' => 'vOs',
+        'tiposDaCategoria' => 'vOs',
+        'categoriaRapida' => ['todas' => ['vOs', 'cSistema']],
+        'tipoRapido' => ['todas' => ['vOs', 'cSistema']],
+        'informacoes' => 'vOs',
+        'informacoesParaEdicao' => ['todas' => ['vOs', 'eOs']],
+        'editarPelaOs' => ['todas' => ['vOs', 'eOs']],
     ],
     'Trifase_retornos' => [
         'trocar' => ['todas' => ['vOs', 'eOs', 'vProduto', 'trocarGarantia']],

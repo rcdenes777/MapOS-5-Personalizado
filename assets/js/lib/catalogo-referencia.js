@@ -46,6 +46,9 @@ export function iniciarTecnico(escopo) {
     }
 
     tipo.addEventListener('change', () => carregar({ modeloId: base }));
+    // O módulo liga depois do carregamento da página: se um tipo já foi escolhido antes disso, o evento se perdeu e os campos ficariam vazios.
+    if (!tipo.disabled && tipo.value !== '' && alvo.childElementCount === 0) carregar({ modeloId: base });
+    raiz.dataset.pronto = '1';
 
     return {
         carregar,

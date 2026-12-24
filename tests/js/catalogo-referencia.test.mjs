@@ -23,10 +23,11 @@ test('catálogo: revisão e variante compõem a identidade que desanexa a refer�
     assert.deepEqual(valoresIdentidade(() => null), ['', '']);
 });
 
-function blocoTecnico(modeloId = '') {
+function blocoTecnico(modeloId = '', alvoVazio = false) {
     const tipo = Object.assign(new EventTarget(), { value: '', disabled: false });
-    const alvo = { innerHTML: '', textContent: '' };
+    const alvo = { innerHTML: '', textContent: '', childElementCount: 1 };
     const raiz = { dataset: { url: '/campos', prefixo: 'attr', idBase: 'novo-attr', exigir: '0', modeloId }, querySelector: (seletor) => (seletor === 'select' ? tipo : alvo) };
+    if (alvoVazio) alvo.childElementCount = 0;
     const chamadas = [];
     return { tipo, alvo, chamadas, escopo: { querySelector: () => raiz }, responder: (fn) => { globalThis.fetch = async (url) => { chamadas.push(new URL(url, 'http://x')); return fn(url); }; } };
 }
@@ -100,4 +101,27 @@ test('catálogo técnico: na ficha, trocar de tipo pede também os valores já g
     b.tipo.dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 5));
     assert.equal(b.chamadas.at(-1).searchParams.get('modelo_id'), '15');
+});
+
+test('catálogo técnico: tipo escolhido antes de o módulo ligar é carregado ao iniciar, e o bloco sinaliza que está pronto', async () => {
+    const b = blocoTecnico('', true);
+    b.tipo.value = '9';
+    b.responder(() => resposta('campos do tipo 9'));
+    const raiz = b.escopo.querySelector();
+    iniciarTecnico(b.escopo);
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(b.chamadas.at(-1).searchParams.get('tipo_id'), '9');
+    assert.equal(b.alvo.innerHTML, 'campos do tipo 9');
+    assert.equal(raiz.dataset.pronto, '1');
+});
+
+test('catálogo técnico: com os campos já exibidos (ou sem tipo), iniciar não faz nenhuma chamada', async () => {
+    for (const [valor, vazio] of [['9', false], ['', true]]) {
+        const b = blocoTecnico('', vazio);
+        b.tipo.value = valor;
+        b.responder(() => resposta('x'));
+        iniciarTecnico(b.escopo);
+        await new Promise((r) => setTimeout(r, 5));
+        assert.equal(b.chamadas.length, 0);
+    }
 });

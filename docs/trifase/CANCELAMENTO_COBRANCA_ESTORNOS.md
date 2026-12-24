@@ -31,6 +31,8 @@ parcial. O estorno integral continua usando `referencia_id`.
   origem; nesses casos a correção e a devolução direta ficam bloqueadas.
 - Cancelar a OS depois de cancelar a cobrança só aceita valor devido zero.
 - OS cancelada com devolução direta registrada não admite retificação do recebimento.
+- Página desatualizada não registra um segundo ajuste. Duas devoluções iguais, com o
+  histórico recarregado e conferido entre elas, são aceitas porque podem ser legítimas.
 - Não há reativação de cobrança cancelada nem reversão de devolução lançada por engano.
 
 ## Atualização

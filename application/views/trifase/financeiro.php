@@ -16,8 +16,8 @@ $retificacoes = [
 foreach ($financeiroEventos as $e) {
     if ($e->tipo === 'receber' && isset($disponiveis[(int) $e->id])) {
         $restante = $disponiveis[(int) $e->id];
-        $opcoes[(string) $e->id] = '#' . $e->id . ' · ' . dinheiro($e->valor_c / 100) . ' · ' . dataBr($e->data_evento)
-            . ($restante < (int) $e->valor_c ? ' · disponível ' . dinheiro($restante / 100) : '');
+        $opcoes[(string) $e->id] = '#' . $e->id . ' · ' . ($restante < (int) $e->valor_c ? 'resta ' . dinheiro($restante / 100) . ' de ' : '')
+            . dinheiro($e->valor_c / 100) . ' · ' . dataBr($e->data_evento);
     }
     if ($e->tipo === 'estornar' && empty($e->retificacao_cancelamento)) {
         $estornosAnteriores = [(string) $e->id => '#' . $e->id . ' · Estorno do recebimento #' . ($e->referencia_id ?? $e->recebimento_id) . ' · ' . dataBr($e->data_evento)];
@@ -127,12 +127,12 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                 <p class="mb-3 text-caption text-muted">Use quando o recebimento foi lançado incorretamente. O estorno corrige o registro e recompõe o saldo. Não devolve dinheiro ao cliente.</p>
                 <form id="trifase-estorno" method="post" action="<?= e(site_url('trifase_financeiro/estornar/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
-                    <input type="hidden" name="recebido_conferido" value="<?= e($financeiroResumo['recebido_c']) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
                     <?= component('select', ['name' => 'evento_id', 'label' => 'Recebimento a estornar', 'options' => $opcoes, 'required' => true]) ?>
                     <?= component('input', ['name' => 'data', 'id' => 'trifase-estorno-data', 'label' => 'Data da correção', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>
                     <?php if ($cobrancaOperacoes) { ?><?= component('input', ['name' => 'valor', 'id' => 'trifase-estorno-valor', 'label' => 'Valor a corrigir (R$)', 'help' => 'Deixe em branco para corrigir todo o valor disponível.', 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 12]]) ?><?php } ?>
                     <?= component('input', ['name' => 'motivo', 'label' => 'Motivo do estorno', 'required' => true, 'attrs' => ['maxlength' => 500]]) ?>
-                    <div><?= component('button', ['label' => 'Fazer Estorno', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-estorno', 'data-modal-validar-formulario' => 'trifase-estorno']]) ?></div>
+                    <div><?= component('button', ['label' => 'Corrigir recebimento', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-estorno', 'data-modal-validar-formulario' => 'trifase-estorno']]) ?></div>
                 </form>
                 <?= component('modal-confirm', ['id' => 'confirmar-trifase-estorno', 'title' => 'Estornar este registro?', 'message' => 'O valor corrigido deixará de compor o recebido e voltará ao saldo pendente. O histórico será preservado. Nenhum dinheiro será transferido.', 'confirm_label' => 'Confirmar Estorno', 'confirm_attrs' => ['form' => 'trifase-estorno', 'name' => 'confirmado', 'value' => '1']]) ?>
             </section>
@@ -143,7 +143,7 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                 <p class="mb-3 text-caption text-muted">Registre somente uma devolução já feita ao cliente. O MapOS não executa Pix nem transferência.</p>
                 <form id="trifase-devolucao" method="post" action="<?= e(site_url('trifase_financeiro/devolver/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
-                    <input type="hidden" name="recebido_conferido" value="<?= e($financeiroResumo['recebido_c']) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
                     <?= component('select', ['name' => 'evento_id', 'id' => 'trifase-devolucao-evento', 'label' => 'Recebimento devolvido', 'options' => $opcoes, 'required' => true]) ?>
                     <?= component('input', ['name' => 'valor', 'id' => 'trifase-devolucao-valor', 'label' => 'Valor devolvido (R$)', 'required' => true, 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 12]]) ?>
                     <?= component('input', ['name' => 'data', 'id' => 'trifase-devolucao-data', 'label' => 'Data da devolução', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>

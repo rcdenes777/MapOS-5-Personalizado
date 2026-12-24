@@ -205,11 +205,16 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->cobrar();
         $a = $this->receber(15000);
         $enviar = fn (int $conferido) => $this->f->devolver(26, $a, 3000, '2026-11-05', 'Pix', 'x', false, $this->k(), 7, $conferido);
-        $enviar(15000);
-        $this->recusa(fn () => $enviar(15000), 'mudaram');
-        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-05', $this->k(), 7, 1000, 15000), 'mudaram');
-        $enviar(12000);
-        $this->verificar(9000, 6000, 0, 'Parcialmente pago', 15000, 6000);
+        $aba = $this->f->revisaoHistorico(26);
+        $enviar($aba);
+        $this->recusa(fn () => $enviar($aba), 'mudou');
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-05', $this->k(), 7, 1000, $aba), 'mudou');
+        // O recebido líquido volta ao valor que a aba antiga conhecia; ainda assim ela é recusada.
+        $this->receber(3000);
+        $this->verificar(15000, 0, 0, 'Quitado', 18000, 3000);
+        $this->recusa(fn () => $enviar($aba), 'mudou');
+        $enviar($this->f->revisaoHistorico(26));
+        $this->verificar(12000, 3000, 0, 'Parcialmente pago', 18000, 6000);
     }
 
     public function testDevolucaoRecusaDadosInvalidosEOutraOs(): void

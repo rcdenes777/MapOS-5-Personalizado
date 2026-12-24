@@ -11,7 +11,7 @@ final class Trifase_financeiro_busca
         'anterior' => 'Faturamento anterior',
         'reembolsada' => 'Reembolsada',
         'encerrada_garantia' => 'Encerrada por garantia',
-        'cobranca_cancelada' => 'Cobrança cancelada',
+        'cobranca_cancelada' => 'Cobrança ou saldo cancelado',
         'cancelamento_pendente' => 'Cancelamentos pendentes',
     ];
 

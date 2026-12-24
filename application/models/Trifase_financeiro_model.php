@@ -164,9 +164,9 @@ class Trifase_financeiro_model extends CI_Model
      * Corrige um recebimento sem movimentar dinheiro nem alterar o valor devido.
      * Sem valor informado, corrige todo o recebimento ainda disponível.
      */
-    public function estornar(int $osId, int $eventoId, string $motivo, string $data, string $chave, int $usuario, ?int $valor = null, ?int $recebidoConferido = null): array
+    public function estornar(int $osId, int $eventoId, string $motivo, string $data, string $chave, int $usuario, ?int $valor = null, ?int $historicoConferido = null): array
     {
-        return $this->corrigirRecebimento($osId, $eventoId, $motivo, $data, $chave, $usuario, null, $valor, $recebidoConferido);
+        return $this->corrigirRecebimento($osId, $eventoId, $motivo, $data, $chave, $usuario, null, $valor, $historicoConferido);
     }
 
     /** Encerra o saldo de uma cobrança sem recebimento líquido. Não registra entrada de dinheiro. */
@@ -188,7 +188,7 @@ class Trifase_financeiro_model extends CI_Model
      * O saldo volta a ser devido; com $cancelarSaldo, é encerrado na mesma transação,
      * em um evento próprio.
      */
-    public function devolver(int $osId, int $eventoId, int $valor, string $data, string $forma, string $motivo, bool $cancelarSaldo, string $chave, int $usuario, ?int $recebidoConferido = null): array
+    public function devolver(int $osId, int $eventoId, int $valor, string $data, string $forma, string $motivo, bool $cancelarSaldo, string $chave, int $usuario, ?int $historicoConferido = null): array
     {
         $this->dataValida($data);
         $motivo = $this->justificativa($motivo, $usuario);
@@ -198,13 +198,13 @@ class Trifase_financeiro_model extends CI_Model
         if ($data > date('Y-m-d')) {
             throw new DomainException('A devolução deve ter ocorrido até hoje.');
         }
-        return $this->transacao($osId, function ($os) use ($osId, $eventoId, $valor, $data, $forma, $motivo, $cancelarSaldo, $chave, $usuario, $recebidoConferido) {
+        return $this->transacao($osId, function ($os) use ($osId, $eventoId, $valor, $data, $forma, $motivo, $cancelarSaldo, $chave, $usuario, $historicoConferido) {
             $hash = $this->hashOperacao([$osId, 'devolver', $eventoId, $valor, $data, $forma, $motivo, $cancelarSaldo, $usuario]);
             if ($id = $this->repeticao($chave, $hash)) {
                 return ['evento_id' => $id] + $this->resumo($osId);
             }
             $this->exigirOperacoesDeCobranca($os);
-            $this->conferirRecebido($osId, $recebidoConferido);
+            $this->conferirHistorico($osId, $historicoConferido);
             if ($this->temDevolucaoSemVinculo($osId)) {
                 throw new DomainException('Há devolução de garantia sem recebimento identificado nesta OS. Continue pela garantia para não devolver o mesmo valor duas vezes.');
             }
@@ -275,11 +275,17 @@ class Trifase_financeiro_model extends CI_Model
         return $this->db->field_exists('recebimento_id', 'trifase_financeiro_eventos');
     }
 
-    /** Página desatualizada ou enviada duas vezes não registra um segundo ajuste. */
-    private function conferirRecebido(int $osId, ?int $conferido): void
+    /** ID do último evento da OS: só cresce, mesmo quando os valores voltam ao que eram. */
+    public function revisaoHistorico(int $osId): int
     {
-        if ($conferido !== null && $conferido !== $this->resumo($osId)['recebido_c']) {
-            throw new DomainException('Os recebimentos mudaram desde a conferência. Confira o histórico antes de registrar novamente.');
+        return (int) ($this->db->select_max('id', 'id')->where('os_id', $osId)->get('trifase_financeiro_eventos')->row()->id ?? 0);
+    }
+
+    /** Página desatualizada ou enviada duas vezes não registra um segundo ajuste. */
+    private function conferirHistorico(int $osId, ?int $conferido): void
+    {
+        if ($conferido !== null && $conferido !== $this->revisaoHistorico($osId)) {
+            throw new DomainException('O histórico financeiro mudou desde a conferência. Confira o histórico antes de registrar novamente.');
         }
     }
 
@@ -383,7 +389,7 @@ class Trifase_financeiro_model extends CI_Model
         return $this->corrigirRecebimento($osId, $eventoId, $motivo, $data, $chave, $usuario, $tipo);
     }
 
-    private function corrigirRecebimento(int $osId, int $eventoId, string $motivo, string $data, string $chave, int $usuario, ?string $retificacao, ?int $valor = null, ?int $recebidoConferido = null): array
+    private function corrigirRecebimento(int $osId, int $eventoId, string $motivo, string $data, string $chave, int $usuario, ?string $retificacao, ?int $valor = null, ?int $historicoConferido = null): array
     {
         $this->dataValida($data);
         $motivo = trim($motivo);
@@ -393,7 +399,7 @@ class Trifase_financeiro_model extends CI_Model
         if ($valor !== null && $valor <= 0) {
             throw new DomainException('Informe um valor positivo para a correção.');
         }
-        return $this->transacao($osId, function ($os) use ($osId, $eventoId, $motivo, $data, $chave, $usuario, $retificacao, $valor, $recebidoConferido) {
+        return $this->transacao($osId, function ($os) use ($osId, $eventoId, $motivo, $data, $chave, $usuario, $retificacao, $valor, $historicoConferido) {
             $payload = [$osId, 'estornar', $eventoId, $motivo, $data, $usuario];
             if ($retificacao !== null) {
                 $payload[] = $retificacao;
@@ -406,7 +412,7 @@ class Trifase_financeiro_model extends CI_Model
                 return ['evento_id' => $id] + $this->resumo($osId);
             }
             $this->exigirObrigacao($osId);
-            $this->conferirRecebido($osId, $recebidoConferido);
+            $this->conferirHistorico($osId, $historicoConferido);
             $cancelada = $os->status === 'Cancelado';
             if ($retificacao !== null && ! $cancelada) {
                 throw new DomainException('Esta retificação é exclusiva para OS canceladas.');

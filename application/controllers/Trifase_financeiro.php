@@ -100,7 +100,7 @@ class Trifase_financeiro extends MY_Controller
                 throw new DomainException('Recebimento inválido.');
             }
             $valor = $this->texto('valor') === '' ? null : $this->centavos('valor');
-            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario(), $valor, $this->recebidoConferido());
+            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario(), $valor, $this->historicoConferido());
         }, 'Registro estornado. O saldo foi recomposto; nenhum reembolso bancário foi executado.');
     }
 
@@ -127,7 +127,7 @@ class Trifase_financeiro extends MY_Controller
             if (! in_array($destino, ['manter', 'cancelar'], true)) {
                 throw new DomainException('Escolha se a cobrança será mantida ou cancelada após a devolução.');
             }
-            $this->financeiro_os->devolver((int) $os->idOs, $evento, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('motivo'), $destino === 'cancelar', $this->texto('operacao'), $this->usuario(), $this->recebidoConferido());
+            $this->financeiro_os->devolver((int) $os->idOs, $evento, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('motivo'), $destino === 'cancelar', $this->texto('operacao'), $this->usuario(), $this->historicoConferido());
         }, $destino === 'cancelar' ? 'Devolução registrada e saldo da cobrança cancelado.' : 'Devolução registrada. O saldo voltou a ser devido pelo cliente.');
     }
 
@@ -313,11 +313,11 @@ class Trifase_financeiro extends MY_Controller
         }
     }
 
-    private function recebidoConferido(): int
+    private function historicoConferido(): int
     {
-        $valor = filter_var($this->texto('recebido_conferido'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $valor = filter_var($this->texto('historico_conferido'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         if ($valor === false) {
-            throw new DomainException('Recarregue a página e confira os recebimentos antes de continuar.');
+            throw new DomainException('Recarregue a página e confira o histórico antes de continuar.');
         }
         return $valor;
     }
@@ -392,6 +392,7 @@ class Trifase_financeiro extends MY_Controller
         $this->data['financeiroEventos'] = $gerida ? $this->financeiro_os->historico((int) $os->idOs) : [];
         $this->data['financeiroComposicao'] = $gerida ? $this->financeiro_os->composicao((int) $os->idOs) : null;
         $this->data['financeiroDisponiveis'] = $gerida ? $this->financeiro_os->recebimentosDisponiveis((int) $os->idOs) : [];
+        $this->data['historicoRevisao'] = $gerida ? $this->financeiro_os->revisaoHistorico((int) $os->idOs) : 0;
         $this->data['devolucaoSemVinculo'] = $gerida && $this->financeiro_os->temDevolucaoSemVinculo((int) $os->idOs);
         $this->data['cobrancaOperacoes'] = $gerida && $os->status !== 'Cancelado' && $this->financeiro_os->operacoesDeCobrancaDisponiveis();
         $this->data['financeiroErro'] = $erro;

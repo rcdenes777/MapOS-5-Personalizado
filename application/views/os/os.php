@@ -243,7 +243,7 @@ $resumo = ($total === 1 ? '1 ordem de serviço' : number_format($total, 0, ',', 
             <?php if ($historicoFinanceiro) { ?>
                 <input type="hidden" name="historico" value="1">
                 <p class="text-label-md">Histórico — casos sem pendência</p>
-                <?= component('select', ['name' => 'situacao', 'label' => 'Situação financeira', 'placeholder' => 'Todo o histórico', 'options' => ['cobranca_cancelada' => 'Cobrança cancelada'], 'selected' => $filtros['financeiro'] ?? '']) ?>
+                <?= component('select', ['name' => 'situacao', 'label' => 'Situação financeira', 'placeholder' => 'Todo o histórico', 'options' => ['cobranca_cancelada' => 'Cobrança ou saldo cancelado'], 'selected' => $filtros['financeiro'] ?? '']) ?>
             <?php } else { ?>
                 <?= component('select', ['name' => 'situacao', 'label' => 'Situação financeira', 'placeholder' => 'Todas as pendências', 'options' => $opcoesFinanceiras, 'selected' => $filtros['pendencia'] ?? '']) ?>
             <?php } ?>

@@ -172,6 +172,9 @@ final class LayoutTest extends MaposTestCase
             if (in_array('vLancamento', $conjunto, true) && in_array('vOs', $conjunto, true)) {
                 $esperado[] = 'Financeiro das OS';
             }
+            if (in_array('vOs', $conjunto, true)) {
+                $esperado[] = 'Catálogo técnico';
+            }
             $menu = layoutMenuVisivel(layoutMenu(), $this->permite($conjunto), 'Mapos', 'index');
             $principais = array_values(array_filter(self::rotulos($menu), fn ($r) => ! str_contains($r, ' > ')));
 
@@ -227,7 +230,7 @@ final class LayoutTest extends MaposTestCase
 
         $menu = layoutMenuVisivel(layoutMenu(), $this->permite($todas), 'Mapos', 'index');
 
-        $this->assertCount(13 + 8 + 7, self::rotulos($menu));
+        $this->assertCount(13 + 8 + 7 + 1, self::rotulos($menu));
     }
 
     /**

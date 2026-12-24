@@ -316,6 +316,9 @@ class Os extends MY_Controller
             foreach (['tipo', 'marca', 'modelo', 'modelo_id', 'selo', 'serie', 'imei'] as $campo) {
                 $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
             }
+            foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
+                $this->entradaEquipamentoNovaOs[$campo] = $this->input->post('equipamento_' . $campo) ?? '';
+            }
             $modeloId = filter_var($this->entradaEquipamentoNovaOs['modelo_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $modelo = $modeloId !== false ? $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row() : null;
             if ($modelo) {

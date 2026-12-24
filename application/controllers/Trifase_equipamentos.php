@@ -26,8 +26,15 @@ class Trifase_equipamentos extends MY_Controller
         $this->somenteLeitura();
         $itens = [];
         foreach ($this->equipamentos->modelos($this->termo()) as $modelo) {
-            $itens[] = ['id' => (int) $modelo->id, 'valor' => $modelo->marca . ' · ' . $modelo->modelo,
-                'detalhe' => $modelo->tipo, 'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo];
+            $dados = [];
+            foreach (Trifase_equipamento_model::CAMPOS_REFERENCIA as $campo) {
+                if (isset($modelo->$campo)) {
+                    $dados[$campo] = (string) $modelo->$campo;
+                }
+            }
+            $itens[] = ['id' => (int) $modelo->id, 'valor' => $modelo->marca . ' · ' . $modelo->modelo . ($modelo->revisao !== '' ? ' · ' . $modelo->revisao : ''),
+                'detalhe' => implode(' · ', array_filter([$modelo->tipo, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
+                'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo] + $dados;
         }
         return $this->json(200, $itens);
     }
@@ -80,7 +87,7 @@ class Trifase_equipamentos extends MY_Controller
         $os = $this->ordem($osId);
         try {
             $dados = [];
-            foreach (['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei'] as $campo) {
+            foreach (['modo', 'itens_recebidos', 'estado_entrada', 'equipamento_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', ...Trifase_equipamento_model::CAMPOS_REFERENCIA] as $campo) {
                 $dados[$campo] = $this->input->post($campo) ?? '';
             }
             $operacao = $this->input->post('operacao');

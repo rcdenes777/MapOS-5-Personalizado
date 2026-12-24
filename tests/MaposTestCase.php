@@ -25,6 +25,21 @@ abstract class MaposTestCase extends PHPUnitTestCase
      * O construtor das classes do CodeIgniter chama get_instance() e carrega o
      * banco; nos testes só o método é de interesse.
      */
+    /** Aplica o catálogo técnico (Tarefa 002) sobre as tabelas de equipamentos já criadas no teste. */
+    protected function migrarCatalogoTecnico(): void
+    {
+        require_once APPPATH . 'database/migrations/20261225010000_trifase_catalogo_tecnico.php';
+        require_once BASEPATH . 'database/DB_forge.php';
+        require_once BASEPATH . 'database/drivers/sqlite3/sqlite3_forge.php';
+        $migracao = new class() extends Migration_trifase_catalogo_tecnico {
+            public object $dbforge;
+        };
+        $migracao->db = $this->db;
+        $migracao->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $migracao->up();
+        $migracao->up();
+    }
+
     protected function makeInstance(string $className)
     {
         return (new ReflectionClass($className))->newInstanceWithoutConstructor();

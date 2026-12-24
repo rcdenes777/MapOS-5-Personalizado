@@ -30,6 +30,7 @@ final class TrifaseIdentificacaoPilotoTest extends MaposTestCase
         $equipamentos->db = $this->db;
         $equipamentos->dbforge = new CI_DB_sqlite3_forge($this->db);
         $equipamentos->up();
+        $this->migrarCatalogoTecnico();
         $correcoes = new class() extends Migration_trifase_equipamento_correcoes {
             public object $dbforge;
         };

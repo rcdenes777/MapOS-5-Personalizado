@@ -26,9 +26,10 @@ final class TrifaseEquipamentoTest extends MaposTestCase
         $m->dbforge = new CI_DB_sqlite3_forge($this->db);
         $m->up();
         $m->up();
+        $this->migrarCatalogoTecnico();
         $this->modelo = new Trifase_equipamento_model();
         $this->modelo->db = $this->db;
-    }
+        }
 
     public function testCorrecaoPreservaOriginalUnidadeEOutrasOsEImpedeConflito(): void
     {

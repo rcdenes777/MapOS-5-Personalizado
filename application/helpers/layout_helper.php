@@ -79,6 +79,7 @@ if (! function_exists('layoutMenu')) {
             ['grupo' => 'Operação', 'label' => 'Vendas', 'icon' => 'shopping-cart', 'url' => 'vendas', 'rota' => ['Vendas', 'index'], 'ativo' => ['Vendas']],
             ['grupo' => 'Operação', 'label' => 'Ordens de Serviço', 'icon' => 'file-text', 'url' => 'os', 'rota' => ['Os', 'index'], 'ativo' => ['Os']],
             ['grupo' => 'Operação', 'label' => 'Termos de Garantias', 'icon' => 'receipt', 'url' => 'garantias', 'rota' => ['Garantias', 'index'], 'ativo' => ['Garantias']],
+            ['grupo' => 'Operação', 'label' => 'Catálogo técnico', 'icon' => 'search', 'url' => 'trifase_cadastros/catalogo', 'rota' => ['Trifase_cadastros', 'catalogo'], 'ativo' => ['Trifase_cadastros']],
             ['grupo' => 'Financeiro', 'label' => 'Financeiro das OS', 'icon' => 'file-text', 'url' => 'financeiro/ordens', 'rota' => ['Financeiro', 'ordens'], 'ativo' => ['Financeiro/ordens', 'Trifase_financeiro/visualizar', 'Trifase_financeiro/recibo', 'Trifase_financeiro/conciliar']],
             ['grupo' => 'Financeiro', 'label' => 'Contas a receber', 'icon' => 'circle-dollar-sign', 'url' => 'financeiro/receber', 'rota' => ['Financeiro', 'receber'], 'ativo' => ['Financeiro/receber']],
             ['grupo' => 'Financeiro', 'label' => 'Contas a pagar', 'icon' => 'banknote', 'url' => 'financeiro/pagar', 'rota' => ['Financeiro', 'pagar'], 'ativo' => ['Financeiro/pagar']],

@@ -41,13 +41,13 @@ class Trifase_garantia_model extends CI_Model
     public function trocar(int $id, array $d, int $avaliacao, int $usuario, string $chave): int
     {
         $this->operador($usuario, $chave);
-        $campos = ['origem', 'produto_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', 'destino_antiga', 'custo_externo', 'motivo'];
+        $campos = ['origem', 'produto_id', 'modelo_id', 'tipo', 'marca', 'modelo', 'selo', 'serie', 'imei', 'destino_antiga', 'custo_externo', 'motivo', ...Trifase_equipamento_model::CAMPOS_REFERENCIA];
         if (array_diff(array_keys($d), $campos)) {
             throw new DomainException('Dados de troca inválidos.');
         }
         $dados = [];
         foreach ($campos as $c) {
-            $dados[$c] = $this->texto($d[$c] ?? '', $c === 'motivo' ? 2000 : 100);
+            $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : 100);
         }
         $d = $dados;
         if (! in_array($d['origem'], ['estoque','externa'], true) || ! in_array($d['destino_antiga'], ['retida_assistencia','devolvida_cliente'], true)
@@ -78,7 +78,7 @@ class Trifase_garantia_model extends CI_Model
                 throw new DomainException('Modelo inválido.');
             }
             if ($modeloId === false) {
-                $modeloId = $eq->obterModelo($d['tipo'], $d['marca'], $d['modelo'], $usuario);
+                $modeloId = $eq->obterModelo($d['tipo'], $d['marca'], $d['modelo'], $usuario, $eq->extrasReferencia($d));
             }
             $modelo = $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row();
             if (! $modelo) {
@@ -109,7 +109,7 @@ class Trifase_garantia_model extends CI_Model
             }
             $nova = $this->inserir('trifase_equipamentos', ['modelo_id'=>$modeloId,'cliente_id'=>(int)$v->cliente_id,'selo'=>$d['selo'],'selo_chave'=>$seloChave,
                 'serie'=>$d['serie'],'imei'=>$d['imei'],'usuario_id'=>$usuario,'criado_em'=>date('Y-m-d H:i:s')]);
-            $identificacao = ['equipamento_id'=>$nova,'tipo'=>$modelo->tipo,'marca'=>$modelo->marca,'modelo'=>$modelo->modelo,'selo'=>$d['selo'],'serie'=>$d['serie'],'imei'=>$d['imei']];
+            $identificacao = ['equipamento_id'=>$nova,'tipo'=>$modelo->tipo,'marca'=>$modelo->marca,'modelo'=>$modelo->modelo,'selo'=>$d['selo'],'serie'=>$d['serie'],'imei'=>$d['imei'],'referencia'=>$eq->catalogo()->retrato((int)$modeloId)];
             $evento = $this->evento($id, (int)$v->origem_id, (int)$a->id, 'troca', ['origem'=>$d['origem'],'destino_antiga'=>$d['destino_antiga'],'motivo'=>$d['motivo'],'antiga_id'=>$antiga,'nova_id'=>$nova], $usuario, $chave, $hash);
             $this->inserir('trifase_garantia_trocas', ['os_id'=>$id,'origem_id'=>(int)$v->origem_id,'evento_id'=>$evento,'antiga_id'=>$antiga,'nova_id'=>$nova,'produto_id'=>$produto,
                 'identificacao'=>json_encode($identificacao, JSON_THROW_ON_ERROR),'destino_antiga'=>$d['destino_antiga'],'custo_c'=>$custo]);

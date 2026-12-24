@@ -35,11 +35,12 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
                 <input type="hidden" name="modelo_id" id="garantia-modelo-id" value="">
             </div>
             <?= component('button', ['label' => 'Informar outro modelo', 'variant' => 'ghost', 'attrs' => ['data-equipamento-limpar-modelo' => true]]) ?>
-            <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'Tipo', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
+            <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'O que foi recebido', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
             <p class="text-caption text-muted">Identifique a substituta com pelo menos um número de selo de garantia, série ou IMEI.</p>
-            <?php foreach (['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI'] as $campoGarantia => $rotuloGarantia) { ?>
+            <?php foreach (['marca' => 'Marca', 'modelo' => 'Código principal ou modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI'] as $campoGarantia => $rotuloGarantia) { ?>
                 <?= component('input', ['name' => $campoGarantia, 'id' => 'garantia-' . $campoGarantia, 'label' => $rotuloGarantia, 'required' => in_array($campoGarantia, ['marca', 'modelo'], true), 'attrs' => ['maxlength' => 100]]) ?>
             <?php } ?>
+            <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'garantia', 'valoresCampos' => [], 'mostrarTipoCodigo' => true]); ?>
             <?= component('select', ['name' => 'destino_antiga', 'id' => 'garantia-destino', 'label' => 'Destino da unidade antiga', 'options' => ['retida_assistencia' => 'Retida na assistência', 'devolvida_cliente' => 'Devolvida ao cliente']]) ?>
             <?php if ($editarCustosRetorno) { ?><?= component('input', ['name' => 'custo_externo', 'id' => 'garantia-custo', 'label' => 'Custo interno da unidade externa (opcional)', 'help' => 'Use ponto decimal. Não cria despesa paga nem cobrança ao cliente.']) ?><?php } ?>
             <?= component('textarea', ['name' => 'motivo', 'id' => 'garantia-motivo-troca', 'label' => 'Motivo e conferência da substituição', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>

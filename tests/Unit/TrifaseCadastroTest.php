@@ -26,6 +26,9 @@ final class TrifaseCadastroTest extends MaposTestCase
         $m->up();
         $this->modelo = new Trifase_cadastro_model();
         $this->modelo->db = $this->db;
+            $this->db->query('ALTER TABLE trifase_equipamento_modelos ADD COLUMN usuario_id INTEGER DEFAULT 0');
+        $this->db->query('CREATE TABLE trifase_os_equipamentos (os_id INTEGER PRIMARY KEY)');
+        $this->migrarCatalogoTecnico();
     }
     public function testClassificacaoPrivadaIdempotenteComHistoricoEConflito(): void
     {

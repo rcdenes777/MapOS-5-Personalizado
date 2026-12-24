@@ -47,6 +47,9 @@ $config['permissions_map'] = [
         'modelo' => 'vOs',
         'unidade' => 'vOs',
         'catalogo' => 'vOs',
+        'novo' => ['todas' => ['vOs', 'eOs']],
+        'codigo' => ['todas' => ['vOs', 'eOs']],
+        'vocabulario' => ['todas' => ['vOs', 'cSistema']],
     ],
     'Trifase_retornos' => [
         'trocar' => ['todas' => ['vOs', 'eOs', 'vProduto', 'trocarGarantia']],

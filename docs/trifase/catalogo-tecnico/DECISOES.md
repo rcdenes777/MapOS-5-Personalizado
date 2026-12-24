@@ -35,3 +35,12 @@ Proposta de classificação dos 17 modelos existentes: entregue ao proprietário
 ## 24/12/2026 — revisão independente e correções
 
 O Sol revisou `b288d0ea` (NÃO CONFERE: 1 bloqueante, 7 importantes, 1 menor). As correções constam no item 11 de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md) e os limites remanescentes em [IMPLANTACAO_E_RECUPERACAO.md](IMPLANTACAO_E_RECUPERACAO.md). O delta é submetido a nova revisão antes de qualquer aceite.
+
+### Parecer final do Sol sobre `3bf2d553` (24/12/2026): CONFERE COM RESSALVAS
+
+Sem bloqueante nem importante remanescente após quatro rodadas. Ressalvas aceitas, sem mudança de isolamento:
+- Disputa de primeira criação da mesma referência por duas OS: pode terminar em aviso limpo de reenvio (REPEATABLE READ), sem resíduo. A barreira em MySQL foi demonstrada no vínculo da OS; a Nova OS e a troca em garantia foram verificadas por leitura do código e, na troca, por teste de unidade (sem baixa de estoque nem resíduo), não por barreira HTTP.
+- A troca em garantia usa o mesmo componente de tipo e atributos, mas não foi exercitada de ponta a ponta no navegador.
+- Se um retorno ao código anterior for inevitável: manter bloqueadas as escritas de catálogo, identificação, Nova OS e troca; auditar com `php index.php tools catalogoAuditar` antes de reabrir. Preferir corrigir para a frente.
+- A busca por atributo de texto considera os primeiros 255 caracteres normalizados (não participa da identidade).
+O parecer técnico não é autorização de merge nem de implantação.

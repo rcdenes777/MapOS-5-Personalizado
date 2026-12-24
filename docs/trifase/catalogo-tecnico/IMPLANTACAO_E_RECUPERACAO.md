@@ -15,6 +15,7 @@ Migration `20261225010000_trifase_catalogo_tecnico` (aditiva). Sem nova variáve
 - Cria `trifase_catalogo_vocabulario` (categorias e tipos), `trifase_catalogo_codigos`, `trifase_catalogo_atributos`, `trifase_catalogo_opcoes` e `trifase_catalogo_valores`, com chaves estrangeiras `RESTRICT` e índices únicos.
 - Semeia categorias, tipos e atributos iniciais **opcionais** (placas eletrônicas Condensadora, Evaporadora e Outros, ar-condicionado completo, notebook, placa-mãe, fonte ATX, inversor solar e inversor de frequência; 15 itens de vocabulário, 44 atributos e 104 opções). Nenhum atributo é obrigatório e nenhum valor é criado.
 - Copia o campo legado `modelo` como **código principal** de cada referência existente. Não classifica, não funde, não altera nenhum registro existente.
+- Repetir a migration é seguro: cadastro sem código (criado depois do refinamento) não recebe identidade nem código principal.
 - `down()` recusa de propósito: o catálogo e o histórico são preservados.
 
 ## Conferência depois da migration (somente leitura)

@@ -902,6 +902,18 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->cad->alterar('modelo', $id, ['tipo' => '', 'marca' => 'Elgin Brasil', 'modelo' => '', 'revisao' => '', 'variante' => '', 'linha' => 'Eco'], $v, 'Apagando', 7, $this->chave());
     }
 
+    public function testRotuloDoTipoNaoTemPrefixoDeCategoriaSalvoQuandoDoisTiposTemOMesmoNome(): void
+    {
+        $tipos = trifaseCatalogoTipos($this->db);
+        $this->assertSame('Placa eletrônica — Condensadora', $tipos[$this->tipo('placa_condensadora')]);
+        $this->assertSame('Fonte ATX', $tipos[$this->tipo('fonte_atx')]);
+        $this->ar()->renomearVocabulo($this->tipo('inversor_solar'), 'Fonte ATX', 1);  // o administrador pode renomear para um nome já usado em outra categoria
+        $rotulos = array_values(trifaseCatalogoTipos($this->db));
+        $this->assertCount(2, array_filter($rotulos, static fn ($r) => str_starts_with($r, 'Fonte ATX (')));
+        $this->assertContains('Fonte ATX (Informática)', $rotulos);
+        $this->assertNotContains('Fonte ATX', $rotulos);
+    }
+
     public function testAuditoriaNaoApontaCadastrosSemCodigoNemOsAntigosSemTipo(): void
     {
         $this->semCodigo('Qualquer');

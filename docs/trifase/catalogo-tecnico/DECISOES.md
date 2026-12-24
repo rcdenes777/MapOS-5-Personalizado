@@ -44,3 +44,6 @@ Sem bloqueante nem importante remanescente após quatro rodadas. Ressalvas aceit
 - Se um retorno ao código anterior for inevitável: manter bloqueadas as escritas de catálogo, identificação, Nova OS e troca; auditar com `php index.php tools catalogoAuditar` antes de reabrir. Preferir corrigir para a frente.
 - A busca por atributo de texto considera os primeiros 255 caracteres normalizados (não participa da identidade).
 O parecer técnico não é autorização de merge nem de implantação.
+
+## Refinamento funcional de 24/12/2026 (autorizado pelo proprietário)
+- Nomenclatura "Cadastro de equipamentos e placas" / "Novo equipamento ou placa"; formulário em quatro blocos; só tipo e marca obrigatórios; cadastro sem código permitido (sem código inventado, sem chave de identidade, nunca duplicado com outro sem código); variante só quando a guarda de duplicidade é acionada; capacidades como atributo de lista com valores múltiplos (uma linha por opção); "O que foi recebido" derivado do tipo (`recebido`) no cadastro geral. Detalhes e limites em [REFINAMENTO_CADASTRO.md](REFINAMENTO_CADASTRO.md). Não antecipa a Tarefa 003.

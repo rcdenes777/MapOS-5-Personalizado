@@ -133,10 +133,13 @@ function trifaseCatalogoTipos(?object $db, ?int $incluir = null): array
     $linhas = $db->select('t.id, t.rotulo, t.ativo, c.rotulo AS categoria')->from('trifase_catalogo_vocabulario t')
         ->join('trifase_catalogo_vocabulario c', "c.grupo = 'categoria' AND c.chave = t.categoria_chave", 'left')
         ->where('t.grupo', 'tipo_equipamento')->order_by('c.rotulo')->order_by('t.rotulo')->get()->result();
+    // O nome do tipo basta (cabe em tela estreita); a categoria só aparece quando dois tipos têm o mesmo nome.
+    $repetidos = array_filter(array_count_values(array_map(static fn ($l) => $l->rotulo, $linhas)), static fn ($n) => $n > 1);
     $saida = [];
     foreach ($linhas as $linha) {
         if ((int) $linha->ativo === 1 || (int) $linha->id === $incluir) {
-            $saida[(int) $linha->id] = ($linha->categoria !== null ? $linha->categoria . ' · ' : '') . $linha->rotulo . ((int) $linha->ativo === 1 ? '' : ' (desativado)');
+            $nome = $linha->rotulo . (isset($repetidos[$linha->rotulo]) && $linha->categoria !== null ? ' (' . $linha->categoria . ')' : '');
+            $saida[(int) $linha->id] = $nome . ((int) $linha->ativo === 1 ? '' : ' (desativado)');
         }
     }
 

@@ -13,8 +13,10 @@ require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
  */
 $tipoAtributos = isset($tipoAtributos) && $tipoAtributos ? (int) $tipoAtributos : null;
 $grupoAtributos = isset($grupoAtributos) && in_array($grupoAtributos, ['tecnica', 'complementar'], true) ? $grupoAtributos : null;
-$definicoesAtributos = $tipoAtributos === null ? [] : array_values(array_filter(trifaseCatalogoAtributos($this->db)->definicoes($tipoAtributos, true),
-    static fn ($d) => $grupoAtributos === null || $d->grupo === $grupoAtributos));
+$definicoesAtributos = $tipoAtributos === null ? [] : array_values(array_filter(
+    trifaseCatalogoAtributos($this->db)->definicoes($tipoAtributos, true),
+    static fn ($d) => $grupoAtributos === null || $d->grupo === $grupoAtributos
+));
 $prefixoAtributos = $prefixoAtributos ?? 'attr';
 $idAtributos = $idAtributos ?? 'attr';
 $leituraAtributos = ! empty($leituraAtributos);

@@ -1,17 +1,19 @@
-# Catálogo técnico: implantação, conferência e recuperação
+# Cadastro de equipamentos e placas: implantação, conferência e recuperação
+
+O refinamento de 24/12/2026 (nomenclatura, quatro blocos, códigos opcionais, capacidades múltiplas) está em [REFINAMENTO_CADASTRO.md](REFINAMENTO_CADASTRO.md).
 
 Migration `20261225010000_trifase_catalogo_tecnico` (aditiva). Sem nova variável de ambiente: o catálogo usa a flag que já existe, `TRIFASE_CADASTROS_ENABLED`.
 
 ## Antes de implantar
 1. Backup novo e verificado, conforme o procedimento de janela do projeto.
-2. `TRIFASE_CADASTROS_ENABLED` decide se o módulo aparece. Com a flag desligada, as rotas respondem 404 e o item "Catálogo técnico" do menu **não aparece**. Ligar a flag é configuração (expõe também o histórico de cadastros) e é decisão do proprietário, separada da migration.
+2. `TRIFASE_CADASTROS_ENABLED` decide se o módulo aparece. Com a flag desligada, as rotas respondem 404 e o item "Cadastro de equipamentos e placas" do menu **não aparece**. Ligar a flag é configuração (expõe também o histórico de cadastros) e é decisão do proprietário, separada da migration.
 3. Reconferir que a migration `20261225010000` **ainda não existe** em nenhum ambiente que se queira preservar: ela foi revisada durante a tarefa e só foi aplicada em laboratórios descartáveis.
 
 ## O que a migration faz
-- `trifase_equipamento_modelos`: acrescenta `revisao`, `variante`, `linha`, `tipo_id` (todas opcionais) e `chave_identidade` (guarda de duplicidade, única).
+- `trifase_equipamento_modelos`: acrescenta `revisao`, `variante`, `linha`, `observacoes`, `tipo_id` (todas opcionais) e `chave_identidade` (guarda de duplicidade, única; fica vazia em cadastro sem código).
 - `trifase_os_equipamentos`: acrescenta `referencia` (retrato técnico da entrada; fica vazio nas OS antigas).
 - Cria `trifase_catalogo_vocabulario` (categorias e tipos), `trifase_catalogo_codigos`, `trifase_catalogo_atributos`, `trifase_catalogo_opcoes` e `trifase_catalogo_valores`, com chaves estrangeiras `RESTRICT` e índices únicos.
-- Semeia categorias, tipos e atributos iniciais **opcionais** (ar-condicionado, placa-mãe, placa de notebook, fonte ATX, inversor solar e inversor de frequência). Nenhum atributo é obrigatório e nenhum valor é criado.
+- Semeia categorias, tipos e atributos iniciais **opcionais** (placas eletrônicas Condensadora, Evaporadora e Outros, ar-condicionado completo, notebook, placa-mãe, fonte ATX, inversor solar e inversor de frequência; 15 itens de vocabulário, 44 atributos e 104 opções). Nenhum atributo é obrigatório e nenhum valor é criado.
 - Copia o campo legado `modelo` como **código principal** de cada referência existente. Não classifica, não funde, não altera nenhum registro existente.
 - `down()` recusa de propósito: o catálogo e o histórico são preservados.
 
@@ -20,7 +22,7 @@ Migration `20261225010000_trifase_catalogo_tecnico` (aditiva). Sem nova variáve
 SELECT MAX(version) FROM migrations;                                   -- 20261225010000
 SELECT COUNT(*) FROM trifase_equipamento_modelos;                      -- igual ao de antes
 SELECT COUNT(*) FROM trifase_catalogo_codigos WHERE tipo='principal';  -- igual ao de modelos
-SELECT COUNT(*) FROM trifase_equipamento_modelos WHERE tipo_id IS NOT NULL OR chave_identidade IS NULL; -- 0 (nada classificado, toda referência com guarda)
+SELECT COUNT(*) FROM trifase_equipamento_modelos WHERE tipo_id IS NOT NULL OR chave_identidade IS NULL; -- 0 logo após a migration (nada classificado, toda referência com guarda). Depois do uso, cadastros criados sem código têm identidade vazia por regra.
 SELECT COUNT(*) FROM trifase_catalogo_valores;                         -- 0
 SELECT COUNT(*) FROM trifase_os_equipamentos WHERE referencia IS NOT NULL; -- 0
 ```
@@ -51,6 +53,7 @@ Outro efeito, observado no teste: o código antigo, ao editar uma referência **
 
 Recomendação: **não voltar ao código anterior depois que as novas funções foram usadas**; corrigir para a frente. Se for inevitável:
 1. Durante o período com o código anterior, **bloqueie tudo que cria ou edita referências**: o catálogo (cadastro, ficha, códigos), a identificação da OS, a Nova OS e a troca em garantia (as três criam referências).
+   Cadastros criados sem código (código vazio) ficam sem código principal e sem identidade **por regra**; o código anterior exige código e não sabe tratá-los, mais um motivo para não voltar a ele depois do uso.
 2. Antes de reabrir com o código novo, rode a auditoria somente leitura, que usa o mesmo normalizador do sistema (as consultas SQL acima não conseguem recalcular as chaves): `php index.php tools catalogoAuditar`. Ela lista, por id, referências sem código principal ou com **mais de um** (exige decisão manual: o sistema nunca remove), código principal diferente do campo legado (comparado byte a byte, inclusive a coluna de busca), chave e identidade divergentes ou ausentes, e grupos de referências equivalentes. Sai com código 1 se houver qualquer divergência e **não altera nada**.
 3. Corrija cada referência listada salvando de novo a identificação na ficha (com motivo): isso recalcula o código principal e as duas chaves, sem fundir nada. Equivalentes são decisão do proprietário.
 4. Repita a auditoria até sair limpa e só então reabra a gravação.

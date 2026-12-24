@@ -26,3 +26,9 @@ Proposta a validar antes de implementar:
 
 ## Diretriz para Farol
 Concluir formalmente T001 antes de T002. Respeitar a ordem acima, sem antecipar T007 ou ampliar escopo. T005 é predominantemente pesquisa, coleta e importação validada, não desenvolvimento. Cada tarefa exige autorização própria. Esta branch permanece exclusivamente documental; não fazer merge integral sobre produção.
+
+---
+
+## Revisão de 24/12/2026 (proposta, aguardando aprovação)
+
+O cronograma acima permanece como planejamento original. A Tarefa 002 foi suspensa para avaliar atributos técnicos por tipo de equipamento. Fases propostas, sem datas fixas: aprovação da arquitetura; correção do defeito aberto e novo modelo de atributos; catálogo dinâmico; configuração administrativa; integração com OS, Nova OS e garantia; ensaios em MySQL e navegador; revisão independente e relatório. Detalhes, estimativa e decisões pendentes em [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md); histórico em [DECISOES.md](DECISOES.md).

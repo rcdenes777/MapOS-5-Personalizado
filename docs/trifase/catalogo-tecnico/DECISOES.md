@@ -1,0 +1,25 @@
+# Catálogo técnico — registro de decisões (Tarefa 002)
+
+Histórico em ordem cronológica. Nada aqui é apagado: uma decisão posterior só acrescenta ou substitui, e a substituição é indicada.
+
+## 24/12/2026 — plano aprovado
+
+Base: `95bc6df` (produção e `v5-trifase`), branch `feat/tarefa-002-catalogo-tecnico`.
+
+1. **Modelo comercial:** código comercial tipado nesta etapa; entidade e N:N na Tarefa 003.
+2. **Estado e fonte dos códigos:** opcionais, sem inferir; desconhecido nunca vira "verificado".
+3. **Permissões:** reaproveitar `vOs`/`eOs`. Técnicos autorizados cadastram referências; importação em massa (Tarefa 004) só para administradores.
+4. **Os 17 modelos existentes:** só uma proposta de classificação, para aprovação; nenhum é alterado, excluído, fundido ou reclassificado automaticamente. Não bloqueia a conclusão.
+5. **Marca:** uma por referência; plataformas compartilhadas na Tarefa 003, sem presumir intercambialidade.
+
+Complementos obrigatórios: identificadores internos estáveis; alerta e bloqueio de duplicidade acidental (inclusive simultânea); variante legítima com diferença explícita e justificativa; nunca fundir automaticamente; PCB e revisão iguais não provam equivalência; firmware e EEPROM detalhados fora da tarefa; pesquisa com ou sem hífen, espaço e caixa, preservando o código original, zeros e sufixos; a normalização nunca define identidade sozinha; histórico (25 vínculos, 20 unidades, 17 modelos, 8 correções) preservado e sem retratos retroativos; código principal e campo legado sincronizados na mesma transação; migration aditiva, com limitações de recuperação documentadas.
+
+## 24/12/2026 — complemento de classificação
+
+O catálogo é geral para assistência técnica eletrônica, não só climatização. Separar categoria, tipo de equipamento, marca, linha, tecnologia, aplicação, função da placa, códigos e revisão. Listas extensíveis sem alterar o código-fonte. Nada específico de climatização é obrigatório para outras categorias. Prioridade de alimentação: placas de ar-condicionado.
+
+## 24/12/2026 — complemento arquitetural (suspende a execução contínua)
+
+Cada tipo de equipamento pode ter atributos técnicos próprios, sem campos irrelevantes para os demais. Estrutura extensível sem nova coluna nem migration por atributo: texto, número, lista, booleano, unidade, obrigatoriedade configurável, ordem, ativação preservando histórico, validação no servidor, pesquisa e filtro. Avaliar a troca de tipo com atributos preenchidos e uma configuração administrativa básica. Fora do escopo: compatibilidade avançada, importação em massa, IA, bancada, portal do cliente, estética, construtor genérico de formulários.
+
+**Efeito:** a autorização de execução contínua fica suspensa até a aprovação de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md). A substituição da classificação por colunas fixas (tecnologia, aplicação, função da placa) por atributos por tipo depende dessa aprovação.

@@ -11,3 +11,6 @@ Planejamento de 24/12/2026. Responsável pela decisão: proprietário. Referênc
 2. PROTOTIPO.html (abrir localmente no navegador; exemplos fictícios/ilustrativos).
 ## Diretrizes
 Investigar tabelas, cadastros, anexos e pesquisa existentes antes de propor mudanças. Reutilizar o máximo possível. Não modificar produção, OS antigas, financeiro ou garantia. Trabalhar em tarefas pequenas, uma por vez, com testes e revisão independente proporcional ao risco. Não criar branches por agente. A pesquisa e importação de dados são independentes da programação.
+
+## Andamento
+Tarefa 002 suspensa em 24/12/2026 para revisão arquitetural. Ver [DECISOES.md](DECISOES.md) e [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md).

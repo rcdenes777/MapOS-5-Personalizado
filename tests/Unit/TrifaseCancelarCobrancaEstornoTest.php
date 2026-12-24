@@ -492,6 +492,69 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->assertEqualsWithDelta(15, $this->n->visaoGeral()['descontos'], 0.001);
     }
 
+    public function testQuitacaoPorReversaoDeEstornoLevaOResiduoDoDesconto(): void
+    {
+        $this->cobrar(1500);
+        $a = $this->receber(5000);
+        $d = $this->devolver($a, 2000, false)['evento_id'];
+        $this->receber(10000);
+        $this->reverter($d);
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+        $this->assertEqualsWithDelta(15, $this->n->visaoGeral()['descontos'], 0.001);
+    }
+
+    /** Sequências sorteadas (semente fixa): a cada passo, módulo e lançamentos nativos contam a mesma história. */
+    public function testSequenciasSorteadasMantemCaixaSaldoEDesconto(): void
+    {
+        $this->migrar();
+        mt_srand(20261224);
+        $feitas = [];
+        for ($os = 1000; $os < 1250; $os++) {
+            // Valores pequenos alternados: quitação exata e resíduo de centavo aparecem com frequência.
+            $total = $os % 2 ? mt_rand(3, 12) : mt_rand(3, 20000);
+            $desconto = mt_rand(0, $os % 2 ? 12 : 3000);
+            $this->db->insert('os', ['idOs' => $os, 'status' => 'Finalizado', 'clientes_id' => 1]);
+            $this->f->formalizar($os, $total + $desconto, $desconto, '2026-11-15', 7);
+            $passos = [];
+            for ($i = 0; $i < 14; $i++) {
+                $saldo = $this->f->resumo($os)['saldo_c'];
+                $disponiveis = $this->f->recebimentosDisponiveis($os);
+                $reversiveis = array_keys(array_filter($this->f->reversiveis($this->db->where('idOs', $os)->get('os')->row()), 'is_null'));
+                $evento = $disponiveis === [] ? 0 : array_rand($disponiveis);
+                $parte = fn (int $maximo) => mt_rand(0, 2) === 0 ? $maximo : mt_rand(1, $maximo);
+                $acao = ['receber', 'receber', 'devolver', 'corrigir', 'reverter', 'reverter', 'cancelar'][mt_rand(0, 6)];
+                if (($acao === 'receber' && $saldo > 0) || ($acao === 'cancelar' && $saldo > 0 && $this->f->resumo($os)['recebido_c'] === 0)) {
+                    $acao === 'receber' ? $this->f->receber($os, $parte($saldo), '2026-11-01', 'Pix', $this->k(), 7) : $this->f->cancelarCobranca($os, $saldo, 'x', $this->k(), 7);
+                } elseif ($acao === 'devolver' && $evento) {
+                    $this->f->devolver($os, $evento, $parte($disponiveis[$evento]), '2026-11-05', 'Pix', 'x', false, $this->k(), 7);
+                } elseif ($acao === 'corrigir' && $evento) {
+                    $this->f->estornar($os, $evento, 'x', '2026-11-05', $this->k(), 7, $parte($disponiveis[$evento]));
+                } elseif ($acao === 'reverter' && $reversiveis !== []) {
+                    $this->f->reverter($os, $reversiveis[array_rand($reversiveis)], 'x', $this->k(), 1, $this->f->revisaoHistorico($os));
+                } else {
+                    continue;
+                }
+                $passos[] = $acao;
+                $feitas[$acao] = ($feitas[$acao] ?? 0) + 1;
+                $r = $this->f->resumo($os);
+                $caixa = $pendente = $descontos = 0;
+                foreach ($this->db->select('l.*')->from('lancamentos l')->join('trifase_financeiro_projecoes p', 'p.lancamento_id = l.idLancamentos')->where('p.os_id', $os)->where('p.ativo', 1)->get()->result() as $l) {
+                    $liquido = (int) round($l->valor_desconto * 100);
+                    $caixa += $l->baixado ? ($l->tipo === 'despesa' ? -$liquido : $liquido) : 0;
+                    $pendente += $l->baixado ? 0 : $liquido;
+                    $descontos += (int) round($l->valor * 100) - $liquido;
+                    $this->assertGreaterThanOrEqual(0, (int) round($l->desconto * 100), "OS {$os}: " . implode(',', $passos));
+                }
+                $cancelado = ($r['cancelado_c'] ?? 0) > 0;
+                $this->assertSame([$r['recebido_c'], $r['saldo_c'], $cancelado ? true : $desconto], [$caixa, $pendente, $cancelado ? $descontos <= $desconto : $descontos], "OS {$os} total {$total}: " . implode(',', $passos));
+                $this->assertSame($r, $this->f->resumos([$os])[$os]);
+            }
+        }
+        foreach (['receber', 'devolver', 'corrigir', 'reverter', 'cancelar'] as $acao) {
+            $this->assertGreaterThan(50, $feitas[$acao] ?? 0, $acao);
+        }
+    }
+
     public function testAbaAnteriorAReativacaoNaoCancelaDeNovo(): void
     {
         $this->cobrar();

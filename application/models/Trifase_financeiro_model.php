@@ -260,7 +260,7 @@ class Trifase_financeiro_model extends CI_Model
             }
             $this->conferirHistorico($osId, $historicoConferido);
             $desconto = (int) $original->desconto_c;
-            if ($original->tipo === 'estornar') {
+            if ($original->tipo !== 'cancelar') {
                 // Um recebimento posterior pode ter usado o desconto: volta só o que está livre (o resíduo, se quitar).
                 $livre = (int) $this->exigirObrigacao($osId)->desconto_c - $this->descontoRecebido($osId);
                 $desconto = (int) $original->valor_c === $this->resumo($osId)['saldo_c'] ? $livre : min($desconto, $livre);
@@ -273,7 +273,8 @@ class Trifase_financeiro_model extends CI_Model
             if ($original->tipo === 'devolver') {
                 // A saída nunca ocorreu: sai do caixa sem criar receita. O valor segue no evento original.
                 $this->anularProjecao((int) $original->lancamento_id);
-            } elseif ($original->tipo === 'estornar') {
+            }
+            if ($original->tipo !== 'cancelar') {
                 $this->projetarRecebimento($this->recebimento($osId, (int) ($original->recebimento_id ?? $original->referencia_id)));
             }
             $r = $this->resumo($osId);
@@ -349,14 +350,14 @@ class Trifase_financeiro_model extends CI_Model
         return array_values(array_filter($this->eventos($osId), static fn ($e) => $e->tipo !== 'reverter' && ! isset($reversoes[(int) $e->id])));
     }
 
-    /** Parte do desconto que a reversão de uma correção não devolveu, por já estar em outro recebimento. */
+    /** Desconto que a reversão deixou de devolver, por já estar em outro recebimento; negativo se recebeu o resíduo da quitação. */
     private function descontoNaoDevolvido(int $osId, ?int $recebimentoId = null): int
     {
         $eventos = array_column($this->eventos($osId), null, 'id');
         $total = 0;
         foreach ($this->reversoes($osId) as $original => $reversao) {
             $e = $eventos[$original];
-            if ($e->tipo === 'estornar' && ($recebimentoId === null || $recebimentoId === (int) ($e->recebimento_id ?? $e->referencia_id))) {
+            if ($e->tipo !== 'cancelar' && ($recebimentoId === null || $recebimentoId === (int) ($e->recebimento_id ?? $e->referencia_id))) {
                 $total += (int) $e->desconto_c - (int) $eventos[$reversao]->desconto_c;
             }
         }

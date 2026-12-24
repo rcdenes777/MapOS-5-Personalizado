@@ -149,6 +149,25 @@ class Trifase_financeiro extends MY_Controller
         }, 'Cobrança cancelada. O valor original e o andamento do serviço foram preservados.');
     }
 
+    /** Reativa cobrança ou neutraliza estorno/correção lançados por engano; não movimenta dinheiro. */
+    public function reverter($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'vLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'reverterFinanceiro')) {
+            show_error('Você não tem permissão para reverter registros financeiros.', 403);
+        }
+        $os = $this->postOrdem($id);
+        return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
+            $evento = filter_var($this->texto('evento_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($evento === false) {
+                throw new DomainException('Selecione o registro a reverter.');
+            }
+            $this->financeiro_os->reverter((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('operacao'), $this->usuario(), $this->historicoConferido());
+        }, 'Reversão registrada. Os valores foram atualizados e o registro original foi preservado.');
+    }
+
     public function retificar($id = null)
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
@@ -158,6 +177,7 @@ class Trifase_financeiro extends MY_Controller
         }
         $os = $this->postOrdem($id);
         return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
             $evento = filter_var($this->texto('evento_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($evento === false) {
                 throw new DomainException('Selecione o registro a retificar.');
@@ -305,11 +325,10 @@ class Trifase_financeiro extends MY_Controller
         }
     }
 
-    /** Só o botão da janela de confirmação envia este campo. */
     private function exigirConfirmacao(): void
     {
-        if ($this->texto('confirmado') !== '1') {
-            throw new DomainException('Confirme a operação na janela de confirmação.');
+        if (! trifaseConfirmacaoDigitada($this->input->post('confirmacao'))) {
+            throw new DomainException('Operação não realizada. Digite SIM, CONFIRMO na janela de confirmação.');
         }
     }
 
@@ -394,6 +413,8 @@ class Trifase_financeiro extends MY_Controller
         $this->data['financeiroEventos'] = $gerida ? $this->financeiro_os->historico((int) $os->idOs) : [];
         $this->data['financeiroComposicao'] = $gerida ? $this->financeiro_os->composicao((int) $os->idOs) : null;
         $this->data['financeiroDisponiveis'] = $gerida ? $this->financeiro_os->recebimentosDisponiveis((int) $os->idOs) : [];
+        $this->data['financeiroReversoes'] = $gerida ? $this->financeiro_os->reversoes((int) $os->idOs) : [];
+        $this->data['financeiroReversiveis'] = $gerida ? $this->financeiro_os->reversiveis($os) : [];
         $this->data['devolucaoSemVinculo'] = $gerida && $this->financeiro_os->temDevolucaoSemVinculo((int) $os->idOs);
         $this->data['cobrancaOperacoes'] = $gerida && $os->status !== 'Cancelado' && $this->financeiro_os->operacoesDeCobrancaDisponiveis();
         $this->data['financeiroErro'] = $erro;

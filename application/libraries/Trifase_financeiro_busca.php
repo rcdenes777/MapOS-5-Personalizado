@@ -48,7 +48,7 @@ final class Trifase_financeiro_busca
         }
         // Mesma aritmética inteira de resumos()/trifaseGarantiaResumo():
         // recebimentos menos estornos e reembolsos; obrigação menos créditos ativos e saldo cancelado.
-        $eventos = "(SELECT os_id, SUM(CASE WHEN tipo = 'receber' THEN valor_c WHEN tipo = 'estornar' THEN -valor_c ELSE 0 END) AS recebido_c, SUM(CASE WHEN tipo = 'devolver' THEN valor_c ELSE 0 END) AS devolvido_c, SUM(CASE WHEN tipo = 'cancelar' THEN valor_c ELSE 0 END) AS cancelado_c FROM trifase_financeiro_eventos GROUP BY os_id)";
+        $eventos = "(SELECT os_id, SUM(CASE WHEN tipo = 'receber' THEN valor_c WHEN tipo = 'estornar' THEN -valor_c ELSE 0 END) AS recebido_c, SUM(CASE WHEN tipo = 'devolver' THEN valor_c ELSE 0 END) AS devolvido_c, SUM(CASE WHEN tipo = 'cancelar' THEN valor_c ELSE 0 END) AS cancelado_c FROM trifase_financeiro_eventos WHERE " . trifaseFinanceiroVigentes() . ' GROUP BY os_id)';
         $creditos = $db->table_exists('trifase_garantia_reembolsos')
             ? '(SELECT origem_id, SUM(valor_c) AS reembolsado_c, SUM(credito_c) AS credito_c FROM trifase_garantia_reembolsos WHERE cancelado_id IS NULL GROUP BY origem_id)'
             : '(SELECT NULL AS origem_id, 0 AS reembolsado_c, 0 AS credito_c)';

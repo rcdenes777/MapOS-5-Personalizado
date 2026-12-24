@@ -53,7 +53,7 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
             <p><?= e('Devolvido: ' . dinheiro(($financeiroGarantia['reembolsado_c'] ?? 0) / 100) . ' · abatimento acumulado: ' . dinheiro(($financeiroGarantia['abatimento_garantia_c'] ?? 0) / 100)) ?></p>
         </div>
         <?php if ($ativaGarantia && $solucaoGarantia === 'devolucao_valor' && $podeReembolsarGarantia && ($financeiroGarantia['recebido_c'] > 0 || $financeiroGarantia['saldo_c'] > 0)) { ?>
-            <form method="post" action="<?= e(site_url('trifase_retornos/reembolsar/' . $idGarantia)) ?>" class="mt-4 grid gap-4" <?= js_module('formulario/padrao') ?>>
+            <form method="post" action="<?= e(site_url('trifase_retornos/reembolsar/' . $idGarantia)) ?>" id="garantia-reembolso" class="mt-4 grid gap-4">
                 <?php $this->load->view('trifase/garantia-campos-operacao'); ?>
                 <input type="hidden" name="financeiro_hash" value="<?= e($hashFinanceiroGarantia) ?>">
                 <?= component('select', ['name' => 'modo', 'id' => 'garantia-modo', 'label' => 'Modalidade', 'options' => ['parcial' => 'Devolução parcial', 'total' => 'Encerramento total']]) ?>
@@ -62,10 +62,11 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
                 <?= component('input', ['name' => 'data', 'id' => 'garantia-data', 'type' => 'date', 'label' => 'Data da devolução', 'value' => date('Y-m-d'), 'required' => true]) ?>
                 <?= component('select', ['name' => 'forma', 'id' => 'garantia-forma', 'label' => 'Forma', 'options' => array_combine(['Pix', 'Dinheiro', 'Transferência', 'Cartão de Crédito', 'Cartão de Débito'], ['Pix', 'Dinheiro', 'Transferência', 'Cartão de Crédito', 'Cartão de Débito'])]) ?>
                 <?= component('input', ['name' => 'referencia', 'id' => 'garantia-referencia', 'label' => 'Referência do comprovante ou confirmação', 'required' => true, 'attrs' => ['maxlength' => 300]]) ?>
-                <?= component('textarea', ['name' => 'motivo', 'id' => 'garantia-motivo-reembolso', 'label' => 'Motivo', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
                 <?= component('checkbox', ['name' => 'confirmar', 'id' => 'garantia-confirmar-reembolso', 'value' => '1', 'label' => 'Conferi o valor efetivamente devolvido fora do MapOS (zero se não houve recebimento), destinatário e modalidade. Confirmo a saída de caixa e o abatimento da cobrança original.', 'required' => true]) ?>
-                <?= component('button', ['label' => 'Registrar devolução', 'type' => 'submit', 'variant' => 'outline']) ?>
+                <?= component('button', ['label' => 'Registrar devolução', 'type' => 'submit', 'variant' => 'outline', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-garantia-reembolso', 'data-modal-validar-formulario' => 'garantia-reembolso']]) ?>
             </form>
+            <?= component('modal-confirm', ['id' => 'confirmar-garantia-reembolso', 'title' => 'Registrar a devolução de garantia?', 'message' => 'A saída entra no caixa e a cobrança da OS de origem é abatida conforme a modalidade. Registre somente dinheiro já devolvido.', 'confirm_label' => 'Confirmar devolução', 'cancel_label' => 'Voltar',
+                'digitar' => ['formulario' => 'garantia-reembolso', 'os' => $idGarantia, 'operacao' => 'Estorno por garantia']]) ?>
         <?php } ?>
         <?php foreach ($reembolsosGarantia as $reembolsoGarantia) { ?>
             <article class="mt-4 rounded-card border border-border p-3">
@@ -74,13 +75,14 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
                 <p class="mt-2 whitespace-pre-wrap break-words text-body-md text-text"><?= e($reembolsoGarantia->motivo) ?></p>
                 <?php if (! $reembolsoGarantia->cancelado_id && $podeReembolsarGarantia && $podeCorrigirReembolsoGarantia) { ?>
                     <details class="mt-3"><summary>Corrigir registro lançado por engano</summary>
-                        <form method="post" action="<?= e(site_url('trifase_retornos/corrigirReembolso/' . $idGarantia)) ?>" class="mt-3 grid gap-3" <?= js_module('formulario/padrao') ?>>
+                        <form method="post" action="<?= e(site_url('trifase_retornos/corrigirReembolso/' . $idGarantia)) ?>" id="<?= e('garantia-correcao-' . (int) $reembolsoGarantia->id) ?>" class="mt-3 grid gap-3">
                             <?php $this->load->view('trifase/garantia-campos-operacao'); ?>
                             <input type="hidden" name="reembolso" value="<?= e((int) $reembolsoGarantia->id) ?>">
-                            <?= component('textarea', ['name' => 'motivo', 'id' => 'garantia-correcao-' . (int) $reembolsoGarantia->id, 'label' => 'Motivo da correção', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
                             <?= component('checkbox', ['name' => 'confirmar', 'id' => 'garantia-correcao-confirma-' . (int) $reembolsoGarantia->id, 'value' => '1', 'label' => 'O dinheiro não foi devolvido. O registro foi feito por engano. Esta correção não faz transferência bancária.', 'required' => true]) ?>
-                            <?= component('button', ['label' => 'Corrigir registro', 'type' => 'submit', 'variant' => 'outline']) ?>
+                            <?= component('button', ['label' => 'Reverter lançamento de estorno', 'type' => 'submit', 'variant' => 'outline', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-garantia-correcao-' . (int) $reembolsoGarantia->id, 'data-modal-validar-formulario' => 'garantia-correcao-' . (int) $reembolsoGarantia->id]]) ?>
                         </form>
+                        <?= component('modal-confirm', ['id' => 'confirmar-garantia-correcao-' . (int) $reembolsoGarantia->id, 'title' => 'Reverter o lançamento de estorno?', 'message' => 'Use somente se o dinheiro não foi devolvido. Não é um novo recebimento: a saída deixa o caixa e a cobrança da OS de origem é recomposta.', 'confirm_label' => 'Confirmar reversão', 'cancel_label' => 'Voltar', 'icon' => 'history',
+                            'digitar' => ['formulario' => 'garantia-correcao-' . (int) $reembolsoGarantia->id, 'os' => $idGarantia, 'operacao' => 'Reversão do estorno por garantia #' . (int) $reembolsoGarantia->id, 'valor' => dinheiro((int) $reembolsoGarantia->valor_c / 100)]]) ?>
                     </details>
                 <?php } ?>
             </article>

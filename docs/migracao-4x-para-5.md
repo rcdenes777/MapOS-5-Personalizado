@@ -403,8 +403,8 @@ não são inferidas. Conciliação antiga é individual, explícita e limitada a
 pendente seguro, reutilizando o lançamento. Pagamentos antigos exigem revisão.
 
 A migração `20261224010000` acrescenta cancelamento de cobrança e estorno parcial.
-A permissão `cancelarCobranca` é concedida ao grupo de administração e começa negada
-aos demais.
+As permissões `cancelarCobranca` e `reverterFinanceiro` são concedidas ao grupo de
+administração e começam negadas aos demais.
 A permissão `estornarRecebimento` começa negada aos grupos existentes e deve ser
 concedida explicitamente pelo administrador. Desativar não desfaz recebimentos nem
 remove proteção de registros geridos. Não usar down destrutivo. Preservar histórico

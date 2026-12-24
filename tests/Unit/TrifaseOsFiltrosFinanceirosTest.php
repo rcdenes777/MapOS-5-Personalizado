@@ -22,7 +22,7 @@ final class TrifaseOsFiltrosFinanceirosTest extends MaposTestCase
         $this->db->query('CREATE TABLE servicos_os (idServicos_os INTEGER PRIMARY KEY AUTOINCREMENT, os_id INTEGER, servicos_id INTEGER, quantidade REAL, preco REAL, subTotal REAL, desconto REAL DEFAULT 0, tipo_desconto TEXT)');
         $this->db->query('CREATE TABLE lancamentos (idLancamentos INTEGER PRIMARY KEY AUTOINCREMENT, descricao TEXT, baixado INTEGER)');
         $this->db->query('CREATE TABLE trifase_financeiro_obrigacoes (os_id INTEGER PRIMARY KEY, bruto_c INTEGER, desconto_c INTEGER)');
-        $this->db->query('CREATE TABLE trifase_financeiro_eventos (os_id INTEGER, tipo TEXT, valor_c INTEGER)');
+        $this->db->query('CREATE TABLE trifase_financeiro_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT, valor_c INTEGER, referencia_id INTEGER)');
         $this->db->query('CREATE TABLE trifase_garantia_reembolsos (origem_id INTEGER, valor_c INTEGER, credito_c INTEGER, cancelado_id INTEGER)');
         for ($id = 1; $id <= 12; $id++) {
             $this->db->insert('os', ['idOs' => $id, 'status' => $id === 5 ? 'Aberto' : 'Finalizado', 'faturado' => $id === 1 ? 0 : 1, 'dataInicial' => '2026-11-03', 'dataFinal' => '2026-11-10']);

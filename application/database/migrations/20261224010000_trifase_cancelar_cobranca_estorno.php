@@ -4,7 +4,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Somente aditiva: vínculo de estornos parciais/devoluções com o recebimento,
- * horário de registro dos eventos e permissão de cancelar cobrança.
+ * horário de registro dos eventos e permissões de cancelar cobrança e reverter registros.
  * Eventos anteriores ficam com as colunas nulas; nenhum valor é recalculado.
  */
 class Migration_trifase_cancelar_cobranca_estorno extends CI_Migration
@@ -52,7 +52,7 @@ class Migration_trifase_cancelar_cobranca_estorno extends CI_Migration
         if (! is_array($mapa)) {
             throw new RuntimeException('O grupo de administração tem permissões inválidas.');
         }
-        $novas = $mapa + ['cancelarCobranca' => 1];
+        $novas = $mapa + ['cancelarCobranca' => 1, 'reverterFinanceiro' => 1];
         if ($novas === $mapa) {
             return;
         }

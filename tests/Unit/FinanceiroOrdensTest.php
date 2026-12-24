@@ -90,7 +90,7 @@ final class FinanceiroOrdensTest extends MaposTestCase
         try {
             $this->db->query('CREATE TABLE os (idOs INTEGER PRIMARY KEY, status TEXT, faturado INTEGER)');
             $this->db->query('CREATE TABLE trifase_financeiro_obrigacoes (os_id INTEGER, bruto_c INTEGER, desconto_c INTEGER, vencimento TEXT)');
-            $this->db->query('CREATE TABLE trifase_financeiro_eventos (os_id INTEGER, tipo TEXT, valor_c INTEGER)');
+            $this->db->query('CREATE TABLE trifase_financeiro_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT, valor_c INTEGER, referencia_id INTEGER)');
             $this->db->query('CREATE TABLE trifase_cancelamentos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT)');
             foreach ([1 => 200, 2 => 700, 3 => 500, 4 => 0, 5 => null, 6 => null] as $id => $recebido) {
                 $this->db->insert('os', ['idOs' => $id, 'status' => $id === 6 ? 'Cancelado' : 'Finalizado', 'faturado' => 0]);

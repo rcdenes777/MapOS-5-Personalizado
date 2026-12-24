@@ -357,11 +357,165 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->recusa(fn () => $this->devolver($a, 5000, true), 'OS cancelada');
     }
 
+    private function reverter(int $evento, ?string $chave = null, ?int $conferido = null): array
+    {
+        return $this->f->reverter(26, $evento, 'Lançado por engano', $chave ?? $this->k(), 1, $conferido ?? $this->f->revisaoHistorico(26));
+    }
+
+    private function cancelar(): int
+    {
+        return $this->f->cancelarCobranca(26, $this->f->resumo(26)['saldo_c'], 'Engano', $this->k(), 7)['evento_id'];
+    }
+
+    /** O original fica byte a byte igual; a reversão é um evento próprio, vinculado. */
+    private function conferirVinculo(array $antes, int $original): void
+    {
+        $eventos = $this->db->order_by('id')->get('trifase_financeiro_eventos')->result_array();
+        $this->assertSame($antes, array_slice($eventos, 0, count($antes)));
+        $ultimo = end($eventos);
+        $this->assertSame(['reverter', $original, 1, 'Lançado por engano', ''], [$ultimo['tipo'], (int) $ultimo['referencia_id'], (int) $ultimo['usuario_id'], $ultimo['motivo'], $ultimo['forma']]);
+        $this->assertNull($ultimo['lancamento_id']);
+        $this->assertNotEmpty($ultimo['criado_em']);
+    }
+
+    public function testReativaCobrancaPermiteNovoCancelamentoENovoRecebimento(): void
+    {
+        $this->cobrar();
+        $c = $this->cancelar();
+        $antes = $this->db->order_by('id')->get('trifase_financeiro_eventos')->result_array();
+        $chave = $this->k();
+        $r = $this->reverter($c, $chave);
+        $this->conferirVinculo($antes, $c);
+        $this->verificar(0, 15000, 0, 'Pendente', 0, 0);
+        $this->assertSame(1, $this->db->count_all('lancamentos'));
+        $this->assertSame($r, $this->reverter($c, $chave));
+        $this->recusa(fn () => $this->reverter($c), 'já foi revertido');
+        $c2 = $this->cancelar();
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 0, 0);
+        $this->recusa(fn () => $this->reverter($c), 'já foi revertido');
+        $this->reverter($c2);
+        $this->receber(15000);
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+    }
+
+    public function testReverteEstornoIntegralEParcialSemCriarReceita(): void
+    {
+        $this->cobrar(1001);
+        $a = $this->receber(15000);
+        foreach ([15000, 4000] as $valor) {
+            $e = $this->devolver($a, $valor, false)['evento_id'];
+            $antes = $this->db->order_by('id')->get('trifase_financeiro_eventos')->result_array();
+            $this->reverter($e);
+            $this->conferirVinculo($antes, $e);
+            $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+            $this->recusa(fn () => $this->reverter($e), 'já foi revertido');
+        }
+        $this->assertEqualsWithDelta(0, $this->n->visaoGeral()['a_pagar'], 0.001);
+        $this->assertSame([$a => 15000], $this->f->recebimentosDisponiveis(26));
+        $this->devolver($a, 15000, true);
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 15000, 15000);
+    }
+
+    public function testEstornoComCancelamentoAssociadoExigeReativarPrimeiro(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(5000);
+        $e = $this->devolver($a, 5000, true)['evento_id'];
+        $os = $this->db->where('idOs', 26)->get('os')->row();
+        $c = $this->f->revisaoHistorico(26);
+        $this->assertSame([$e => 'Reative primeiro a cobrança cancelada no registro #' . $c . '.', $c => null], $this->f->reversiveis($os));
+        $this->recusa(fn () => $this->reverter($e), 'Reative primeiro');
+        $this->reverter($c);
+        $this->verificar(0, 15000, 0, 'Pendente', 5000, 5000);
+        $this->reverter($e);
+        $this->verificar(5000, 10000, 0, 'Parcialmente pago', 5000, 0);
+        $this->assertSame([], $this->f->reversiveis($os));
+    }
+
+    public function testReverteCorrecaoIntegralEParcialEPermiteCorrigirDeNovo(): void
+    {
+        $this->cobrar(1001);
+        $a = $this->receber(15000);
+        $nativo = $this->db->where('idLancamentos', $this->f->historico(26)[0]->lancamento_id)->get('lancamentos')->row_array();
+        foreach ([null, 3333, null] as $valor) {
+            $e = $this->f->estornar(26, $a, 'Correção errada', '2026-11-06', $this->k(), 7, $valor)['evento_id'];
+            $this->assertNotNull($this->f->recibo(26, $a));
+            $this->reverter($e);
+            $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+            $this->assertEquals($nativo, $this->db->where('idLancamentos', $nativo['idLancamentos'])->get('lancamentos')->row_array());
+            $this->assertNull($this->f->recibo(26, $a)['estorno']);
+        }
+        $this->assertEqualsWithDelta(10.01, $this->n->visaoGeral()['descontos'], 0.001);
+    }
+
+    public function testMovimentacaoPosteriorImpedeReversaoIsolada(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $d = $this->devolver($a, 5000, false)['evento_id'];
+        $b = $this->receber(5000);
+        $this->recusa(fn () => $this->reverter($d), 'posterior');
+        $c = $this->f->estornar(26, $b, 'Duplicado', '2026-11-06', $this->k(), 7)['evento_id'];
+        $this->reverter($d);
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+        $this->recusa(fn () => $this->reverter($c), 'posterior');
+        $this->recusa(fn () => $this->reverter($a), 'não admite');
+        $this->recusa(fn () => $this->f->reverter(29, $c, 'x', $this->k(), 1, 0), 'não admite');
+    }
+
+    public function testDevolucaoECorrecaoDoMesmoRecebimentoReversiveisEmQualquerOrdem(): void
+    {
+        $this->cobrar(1001);
+        $a = $this->receber(15000);
+        $d = $this->devolver($a, 5000, false)['evento_id'];
+        $c = $this->f->estornar(26, $a, 'x', '2026-11-06', $this->k(), 7)['evento_id'];
+        $this->verificar(0, 15000, 0, 'Pendente', 5000, 5000);
+        $this->reverter($d);
+        $this->verificar(5000, 10000, 0, 'Parcialmente pago', 5000, 0);
+        $this->reverter($c);
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+    }
+
+    public function testReversaoExigeJustificativaHistoricoAtualEOsAtiva(): void
+    {
+        $this->cobrar();
+        $c = $this->cancelar();
+        $this->recusa(fn () => $this->f->reverter(26, $c, ' ', $this->k(), 1, $c), 'justificativa');
+        $this->recusa(fn () => $this->reverter($c, null, $c - 1), 'mudou');
+        $this->db->where('idOs', 26)->update('os', ['status' => 'Cancelado']);
+        $this->recusa(fn () => $this->reverter($c), 'OS está cancelada');
+    }
+
+    public function testFalhaDepoisDoEventoDeReversaoDesfazTudo(): void
+    {
+        $this->cobrar();
+        $d = $this->devolver($this->receber(15000), 15000, false)['evento_id'];
+        $this->db->query("CREATE TRIGGER falhar BEFORE UPDATE ON lancamentos BEGIN SELECT RAISE(ABORT, 'falha simulada'); END");
+        $this->db->db_debug = false;
+        try {
+            @$this->reverter($d);
+            $this->fail('Não simulou falha.');
+        } catch (RuntimeException $e) {
+            $this->verificar(0, 15000, 0, 'Pendente', 15000, 15000);
+            $this->assertSame($d, $this->f->revisaoHistorico(26));
+        }
+    }
+
+    public function testFraseDeConfirmacaoAceitaCaixaEEspacosExternos(): void
+    {
+        foreach (['SIM, CONFIRMO', ' sim, confirmo ', "Sim, Confirmo\u{00A0}"] as $texto) {
+            $this->assertTrue(trifaseConfirmacaoDigitada($texto));
+        }
+        foreach (['', 'SIM', 'SIM CONFIRMO', 'SIM,  CONFIRMO', '1', null, ['SIM, CONFIRMO'], "SIM, CONFIRMO\xff"] as $texto) {
+            $this->assertFalse(trifaseConfirmacaoDigitada($texto));
+        }
+    }
+
     public function testMigracaoConcedePermissaoSomenteAAdministracao(): void
     {
         $this->migrar();
         $p = array_column($this->db->order_by('idPermissao')->get('permissoes')->result_array(), 'permissoes');
-        $this->assertSame(['vOs' => 1, 'cancelarCobranca' => 1], json_decode($p[0], true));
+        $this->assertSame(['vOs' => 1, 'cancelarCobranca' => 1, 'reverterFinanceiro' => 1], json_decode($p[0], true));
         $this->assertSame(['vOs' => 1], json_decode($p[1], true));
     }
 

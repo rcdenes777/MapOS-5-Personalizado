@@ -101,6 +101,7 @@ $config['permissions_map'] = [
         'estornar' => ['todas' => ['vOs', 'vLancamento', 'estornarRecebimento']],
         'devolver' => ['todas' => ['vOs', 'vLancamento', 'aLancamento', 'estornarRecebimento']],
         'cancelar_cobranca' => ['todas' => ['vOs', 'vLancamento', 'cancelarCobranca']],
+        'reverter' => ['todas' => ['vOs', 'vLancamento', 'reverterFinanceiro']],
         'retificar' => ['todas' => ['vOs', 'vLancamento', 'retificarFinanceiroCancelado']],
         'andamento' => ['todas' => ['vOs', 'eOs']],
         'tecnico' => ['todas' => ['vOs', 'eOs']],

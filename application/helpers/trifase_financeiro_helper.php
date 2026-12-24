@@ -9,6 +9,18 @@ function trifaseFinanceiroFiltro(object $db): string
     return 'NOT EXISTS (SELECT 1 FROM trifase_financeiro_projecoes tfp WHERE tfp.lancamento_id = lancamentos.idLancamentos AND tfp.ativo = 0)';
 }
 
+/** Eventos que produzem efeito: exclui reversões e os registros que elas neutralizaram. */
+function trifaseFinanceiroVigentes(): string
+{
+    return "trifase_financeiro_eventos.tipo != 'reverter' AND NOT EXISTS (SELECT 1 FROM trifase_financeiro_eventos tfr WHERE tfr.referencia_id = trifase_financeiro_eventos.id AND tfr.tipo = 'reverter')";
+}
+
+/** Frase exigida nas operações financeiras sensíveis; a interface só antecipa esta regra. */
+function trifaseConfirmacaoDigitada(mixed $texto): bool
+{
+    return is_string($texto) && mb_check_encoding($texto, 'UTF-8') && mb_strtoupper(mb_trim($texto), 'UTF-8') === 'SIM, CONFIRMO';
+}
+
 function trifaseFinanceiroGerido(object $db, int $id): bool
 {
     return $db->table_exists('trifase_financeiro_projecoes')

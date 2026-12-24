@@ -24,7 +24,7 @@ final class TrifasePainelTest extends MaposTestCase
         $this->db->query('CREATE TABLE trifase_garantia_retornos (os_id INTEGER PRIMARY KEY)');
         $this->db->query('CREATE TABLE trifase_garantia_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT, cobertura TEXT)');
         $this->db->query('CREATE TABLE trifase_financeiro_obrigacoes (os_id INTEGER PRIMARY KEY, bruto_c INTEGER, desconto_c INTEGER)');
-        $this->db->query('CREATE TABLE trifase_financeiro_eventos (os_id INTEGER, tipo TEXT, valor_c INTEGER)');
+        $this->db->query('CREATE TABLE trifase_financeiro_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT, valor_c INTEGER, referencia_id INTEGER)');
         $this->db->query('CREATE TABLE trifase_garantia_reembolsos (origem_id INTEGER, valor_c INTEGER, credito_c INTEGER, cancelado_id INTEGER)');
         foreach ([1 => 'Aberto', 2 => 'Aguardando Peças', 3 => 'Orçamento', 4 => 'Negociação', 5 => 'Finalizado', 6 => 'Finalizado', 7 => 'Finalizado', 8 => 'Cancelado', 9 => 'Aberto', 10 => 'Em Andamento', 11 => 'Em Andamento', 12 => 'Finalizado', 13 => 'Aberto'] as $id => $status) {
             $this->db->insert('os', ['idOs' => $id, 'status' => $status, 'dataFinal' => $id === 4 ? null : '2026-11-' . str_pad((string) $id, 2, '0', STR_PAD_LEFT), 'descricaoProduto' => 'Placa <script>x</script>']);

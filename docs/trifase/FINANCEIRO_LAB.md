@@ -77,6 +77,7 @@ Permissões conferidas no servidor e no mapa de rotas:
 | Estornar | vOs + vLancamento + estornarRecebimento |
 | Registrar devolução ao cliente | vOs + vLancamento + aLancamento + estornarRecebimento |
 | Cancelar cobrança | vOs + vLancamento + cancelarCobranca |
+| Reverter lançamento por engano | vOs + vLancamento + reverterFinanceiro |
 | Dados técnicos, conclusão e andamento | vOs + eOs |
 | Conciliar legado | vOs + vLancamento + eOs + eLancamento |
 

@@ -28,6 +28,8 @@ export function iniciarTecnico(escopo) {
     const alvo = raiz.querySelector('[data-catalogo-atributos]');
     let chamada = 0;
     let referencia = '';
+    // Na ficha, a referência já existe: trocar o tipo traz de volta os valores guardados daquele tipo, em vez de campos vazios que apagariam tudo ao salvar.
+    const base = raiz.dataset.modeloId ?? '';
 
     async function carregar({ modeloId = '', leitura = false } = {}) {
         const minha = ++chamada;
@@ -43,7 +45,7 @@ export function iniciarTecnico(escopo) {
         }
     }
 
-    tipo.addEventListener('change', () => carregar());
+    tipo.addEventListener('change', () => carregar({ modeloId: base }));
 
     return {
         carregar,
@@ -64,7 +66,7 @@ export function iniciarTecnico(escopo) {
             referencia = '';
             tipo.disabled = false;
             tipo.value = '';
-            return carregar();
+            return carregar({ modeloId: base });
         },
     };
 }

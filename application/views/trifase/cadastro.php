@@ -95,7 +95,7 @@ $voltarCadastro = match ($tipoCadastro) {
             <form method="post" action="<?= e(site_url('trifase_cadastros/tecnico/' . $idCadastro)) ?>" class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2" <?= js_module('formulario/padrao') ?>>
                 <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
                 <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
-                <?php $this->load->view('trifase/catalogo-tecnico', ['prefixoTecnico' => '', 'idTecnico' => 'ficha', 'tipoTecnico' => $tipoTecnico, 'valoresTecnico' => $valoresTecnico, 'leituraTecnico' => ! $podeEditarCadastro, 'exigirTecnico' => false]); ?>
+                <?php $this->load->view('trifase/catalogo-tecnico', ['prefixoTecnico' => '', 'idTecnico' => 'ficha', 'modeloTecnico' => $idCadastro, 'tipoTecnico' => $tipoTecnico, 'valoresTecnico' => $valoresTecnico, 'leituraTecnico' => ! $podeEditarCadastro, 'exigirTecnico' => false]); ?>
                 <?php if ($podeEditarCadastro) { ?>
                     <div class="grid min-w-0 gap-3 sm:col-span-2">
                         <?= component('input', ['name' => 'motivo', 'id' => 'tecnico-motivo', 'label' => 'Motivo da alteração', 'value' => $motivoTecnico, 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>

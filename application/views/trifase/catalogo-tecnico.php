@@ -8,6 +8,7 @@
  * @var array<int, string>  $valoresTecnico
  * @var bool                $leituraTecnico
  * @var bool                $exigirTecnico
+ * @var int|string|null     $modeloTecnico  referência já gravada: ao trocar de tipo, os valores guardados daquele tipo voltam aos campos
  */
 $prefixoTecnico = $prefixoTecnico ?? '';
 $idTecnico = $idTecnico ?? 'tec';
@@ -15,7 +16,7 @@ $tipoEscolhido = isset($tipoTecnico) && $tipoTecnico !== '' && $tipoTecnico !== 
 $tiposTecnico = trifaseCatalogoTipos($this->db ?? null, $tipoEscolhido);
 ?>
 <div class="grid min-w-0 gap-3 sm:col-span-2" data-catalogo-tecnico data-url="<?= e(site_url('trifase_cadastros/campos')) ?>"
-     data-prefixo="<?= e($prefixoTecnico . 'attr') ?>" data-id-base="<?= e($idTecnico . '-attr') ?>" data-exigir="<?= e(! empty($exigirTecnico) ? '1' : '0') ?>">
+     data-modelo-id="<?= e((string) ($modeloTecnico ?? '')) ?>" data-prefixo="<?= e($prefixoTecnico . 'attr') ?>" data-id-base="<?= e($idTecnico . '-attr') ?>" data-exigir="<?= e(! empty($exigirTecnico) ? '1' : '0') ?>">
     <?= component('select', ['name' => $prefixoTecnico . 'tipo_id', 'id' => $idTecnico . '-tipo-equipamento', 'label' => 'Tipo de equipamento', 'selected' => $tipoEscolhido === null ? '' : (string) $tipoEscolhido,
         'options' => ['' => 'Não informado'] + $tiposTecnico, 'disabled' => ! empty($leituraTecnico),
         'help' => 'Opcional. Define quais atributos técnicos aparecem abaixo.']) ?>

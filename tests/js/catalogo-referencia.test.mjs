@@ -23,10 +23,10 @@ test('catálogo: revisão e variante compõem a identidade que desanexa a refer�
     assert.deepEqual(valoresIdentidade(() => null), ['', '']);
 });
 
-function blocoTecnico() {
+function blocoTecnico(modeloId = '') {
     const tipo = Object.assign(new EventTarget(), { value: '', disabled: false });
     const alvo = { innerHTML: '', textContent: '' };
-    const raiz = { dataset: { url: '/campos', prefixo: 'attr', idBase: 'novo-attr', exigir: '0' }, querySelector: (seletor) => (seletor === 'select' ? tipo : alvo) };
+    const raiz = { dataset: { url: '/campos', prefixo: 'attr', idBase: 'novo-attr', exigir: '0', modeloId }, querySelector: (seletor) => (seletor === 'select' ? tipo : alvo) };
     const chamadas = [];
     return { tipo, alvo, chamadas, escopo: { querySelector: () => raiz }, responder: (fn) => { globalThis.fetch = async (url) => { chamadas.push(new URL(url, 'http://x')); return fn(url); }; } };
 }
@@ -90,4 +90,14 @@ test('catálogo técnico: falha ao carregar avisa em vez de deixar campos antigo
 
 test('catálogo técnico: sem o bloco na tela, nada é iniciado', () => {
     assert.equal(iniciarTecnico({ querySelector: () => null }), null);
+});
+
+test('catálogo técnico: na ficha, trocar de tipo pede também os valores já guardados da referência (nunca campos vazios que apagariam)', async () => {
+    const b = blocoTecnico('15');
+    b.responder(() => resposta('x'));
+    iniciarTecnico(b.escopo);
+    b.tipo.value = '7';
+    b.tipo.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(b.chamadas.at(-1).searchParams.get('modelo_id'), '15');
 });

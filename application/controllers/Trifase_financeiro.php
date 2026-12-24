@@ -145,7 +145,7 @@ class Trifase_financeiro extends MY_Controller
             if ($saldo === false) {
                 throw new DomainException('Recarregue a página e confira o saldo antes de cancelar.');
             }
-            $this->financeiro_os->cancelarCobranca((int) $os->idOs, $saldo, $this->texto('motivo'), $this->texto('operacao'), $this->usuario());
+            $this->financeiro_os->cancelarCobranca((int) $os->idOs, $saldo, $this->texto('motivo'), $this->texto('operacao'), $this->usuario(), $this->historicoConferido());
         }, 'Cobrança cancelada. O valor original e o andamento do serviço foram preservados.');
     }
 

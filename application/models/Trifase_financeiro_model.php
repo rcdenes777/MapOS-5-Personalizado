@@ -78,7 +78,7 @@ class Trifase_financeiro_model extends CI_Model
                 throw new DomainException('Saldo de OS cancelada exige retificação financeira autorizada.');
             }
             // Distribuição incremental: não altera a parcela de desconto de recebimentos anteriores.
-            $descontoRestante = max(0, (int) $o->desconto_c - $this->descontoRecebido($osId));
+            $descontoRestante = (int) $o->desconto_c - $this->descontoRecebido($osId);
             $parte = $valor === $r['saldo_c'] ? $descontoRestante : intdiv($descontoRestante * $valor, $r['saldo_c']);
             $lancamento = $this->lancamento($osId, $valor + $parte, $parte, $o->vencimento, $data, $forma, $usuario);
             $id = $this->gravarEvento(['os_id' => $osId, 'tipo' => 'receber', 'referencia_id' => null, 'valor_c' => $valor, 'desconto_c' => $parte, 'data_evento' => $data, 'forma' => $forma, 'lancamento_id' => $lancamento, 'usuario_id' => $usuario, 'motivo' => null, 'operacao' => $chave, 'payload_hash' => $hash]);
@@ -108,7 +108,7 @@ class Trifase_financeiro_model extends CI_Model
             if (! in_array($forma, self::FORMAS, true) || trim($referencia) === '') {
                 throw new DomainException('Informe data, forma e comprovante/referência da devolução ao cliente.');
             }
-            $ultimo = $this->db->select_max('data_evento', 'data')->where('os_id', $osId)->get('trifase_financeiro_eventos')->row();
+            $ultimo = $this->db->select_max('data_evento', 'data')->where('os_id', $osId)->where(trifaseFinanceiroVigentes(), null, false)->get('trifase_financeiro_eventos')->row();
             if (! empty($ultimo->data) && $data < $ultimo->data) {
                 throw new DomainException('Data da devolução anterior aos recebimentos desta OS.');
             }
@@ -170,14 +170,15 @@ class Trifase_financeiro_model extends CI_Model
     }
 
     /** Encerra o saldo de uma cobrança sem recebimento líquido. Não registra entrada de dinheiro. */
-    public function cancelarCobranca(int $osId, int $saldoConferido, string $motivo, string $chave, int $usuario): array
+    public function cancelarCobranca(int $osId, int $saldoConferido, string $motivo, string $chave, int $usuario, ?int $historicoConferido = null): array
     {
         $motivo = $this->justificativa($motivo, $usuario);
-        return $this->transacao($osId, function ($os) use ($osId, $saldoConferido, $motivo, $chave, $usuario) {
+        return $this->transacao($osId, function ($os) use ($osId, $saldoConferido, $motivo, $chave, $usuario, $historicoConferido) {
             $hash = $this->hashOperacao([$osId, 'cancelar', $saldoConferido, $motivo, $usuario]);
             if ($id = $this->repeticao($chave, $hash)) {
                 return ['evento_id' => $id] + $this->resumo($osId);
             }
+            $this->conferirHistorico($osId, $historicoConferido);
             $id = $this->registrarCancelamentoCobranca($os, $this->resumo($osId), $saldoConferido, $motivo, $chave, $hash, $usuario);
             return ['evento_id' => $id] + $this->resumo($osId);
         });
@@ -258,8 +259,14 @@ class Trifase_financeiro_model extends CI_Model
                 throw new DomainException($impedimento);
             }
             $this->conferirHistorico($osId, $historicoConferido);
+            $desconto = (int) $original->desconto_c;
+            if ($original->tipo === 'estornar') {
+                // Um recebimento posterior pode ter usado o desconto: volta só o que está livre (o resíduo, se quitar).
+                $livre = (int) $this->exigirObrigacao($osId)->desconto_c - $this->descontoRecebido($osId);
+                $desconto = (int) $original->valor_c === $this->resumo($osId)['saldo_c'] ? $livre : min($desconto, $livre);
+            }
             $id = $this->gravarEvento([
-                'os_id' => $osId, 'tipo' => 'reverter', 'referencia_id' => $eventoId, 'valor_c' => $original->valor_c, 'desconto_c' => $original->desconto_c,
+                'os_id' => $osId, 'tipo' => 'reverter', 'referencia_id' => $eventoId, 'valor_c' => $original->valor_c, 'desconto_c' => $desconto,
                 'data_evento' => date('Y-m-d'), 'forma' => '', 'lancamento_id' => null, 'usuario_id' => $usuario,
                 'motivo' => $motivo, 'operacao' => $chave, 'payload_hash' => $hash,
             ]);
@@ -340,6 +347,20 @@ class Trifase_financeiro_model extends CI_Model
     {
         $reversoes = $this->reversoes($osId);
         return array_values(array_filter($this->eventos($osId), static fn ($e) => $e->tipo !== 'reverter' && ! isset($reversoes[(int) $e->id])));
+    }
+
+    /** Parte do desconto que a reversão de uma correção não devolveu, por já estar em outro recebimento. */
+    private function descontoNaoDevolvido(int $osId, ?int $recebimentoId = null): int
+    {
+        $eventos = array_column($this->eventos($osId), null, 'id');
+        $total = 0;
+        foreach ($this->reversoes($osId) as $original => $reversao) {
+            $e = $eventos[$original];
+            if ($e->tipo === 'estornar' && ($recebimentoId === null || $recebimentoId === (int) ($e->recebimento_id ?? $e->referencia_id))) {
+                $total += (int) $e->desconto_c - (int) $eventos[$reversao]->desconto_c;
+            }
+        }
+        return $total;
     }
 
     private function cancelamentoVigente(int $osId): ?object
@@ -453,6 +474,7 @@ class Trifase_financeiro_model extends CI_Model
                 $r['devolvido_c'] += (int) $e->valor_c;
             }
         }
+        $r['desconto_corrigido_c'] += $this->descontoNaoDevolvido((int) $recebimento->os_id, (int) $recebimento->id);
         return $r;
     }
 
@@ -978,7 +1000,7 @@ class Trifase_financeiro_model extends CI_Model
     {
         $o = $this->exigirObrigacao($osId);
         $saldo = $this->resumo($osId)['saldo_c'];
-        $desconto = max(0, (int) $o->desconto_c - $this->descontoRecebido($osId));
+        $desconto = (int) $o->desconto_c - $this->descontoRecebido($osId);
         $this->atualizar('lancamentos', ['valor' => $this->decimal($saldo + $desconto), 'desconto' => $this->decimal($desconto), 'valor_desconto' => $this->decimal($saldo), 'usuarios_id' => $usuario], ['idLancamentos' => $o->principal_id]);
         $this->atualizar('trifase_financeiro_projecoes', ['ativo' => $saldo > 0 ? 1 : 0], ['lancamento_id' => $o->principal_id]);
     }
@@ -991,7 +1013,7 @@ class Trifase_financeiro_model extends CI_Model
                 $valor += ($e->tipo === 'receber' ? 1 : -1) * (int) $e->desconto_c;
             }
         }
-        return $valor;
+        return $valor - $this->descontoNaoDevolvido($osId);
     }
 
     private function eventos(int $osId): array

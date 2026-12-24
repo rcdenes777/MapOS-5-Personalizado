@@ -476,6 +476,33 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
     }
 
+    public function testReversaoDaCorrecaoNaoRepeteDescontoJaReaplicado(): void
+    {
+        $this->cobrar(1500);
+        $a = $this->receber(15000);
+        $c = $this->f->estornar(26, $a, 'x', '2026-11-06', $this->k(), 7, 3000)['evento_id'];
+        $b = $this->receber(3000);
+        $this->devolver($b, 3000, false);
+        $this->reverter($c);
+        $this->verificar(15000, 0, 0, 'Quitado', 18000, 3000);
+        $this->assertEqualsWithDelta(15, $this->n->visaoGeral()['descontos'], 0.001);
+        $c = $this->f->estornar(26, $a, 'x', '2026-11-06', $this->k(), 7)['evento_id'];
+        $this->reverter($c);
+        $this->verificar(15000, 0, 0, 'Quitado', 18000, 3000);
+        $this->assertEqualsWithDelta(15, $this->n->visaoGeral()['descontos'], 0.001);
+    }
+
+    public function testAbaAnteriorAReativacaoNaoCancelaDeNovo(): void
+    {
+        $this->cobrar();
+        $aba = $this->f->revisaoHistorico(26);
+        $cancelar = fn (int $revisao) => $this->f->cancelarCobranca(26, 15000, 'x', $this->k(), 7, $revisao);
+        $this->reverter($cancelar($aba)['evento_id']);
+        $this->recusa(fn () => $cancelar($aba), 'mudou');
+        $cancelar($this->f->revisaoHistorico(26));
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 0, 0);
+    }
+
     public function testReversaoExigeJustificativaHistoricoAtualEOsAtiva(): void
     {
         $this->cobrar();

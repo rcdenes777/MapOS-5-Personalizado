@@ -33,7 +33,7 @@ foreach ($financeiroEventos as $e) {
 }
 $cancelada = $osFinanceira->status === 'Cancelado';
 $temDevolucao = ($financeiroResumo['reembolsado_c'] ?? 0) > 0
-    || array_filter($financeiroEventos, fn ($e) => $e->tipo === 'devolver') !== [];
+    || array_filter($financeiroEventos, fn ($e) => $e->tipo === 'devolver' && ! isset($reversoes[(int) $e->id])) !== [];
 $podeRetificar = $cancelada && $permite('retificarFinanceiroCancelado') && ! $temDevolucao
     && ($financeiroResumo['abatimento_garantia_c'] ?? 0) === 0
     && ($financeiroResumo['total_c'] ?? 0) > 0
@@ -171,7 +171,7 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                     <?= component('input', ['name' => 'valor', 'id' => 'trifase-devolucao-valor', 'label' => 'Valor devolvido (R$)', 'required' => true, 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 12]]) ?>
                     <?= component('input', ['name' => 'data', 'id' => 'trifase-devolucao-data', 'label' => 'Data da devolução', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>
                     <?= component('select', ['name' => 'forma', 'id' => 'trifase-devolucao-forma', 'label' => 'Forma da devolução', 'options' => ['Pix' => 'Pix', 'Dinheiro' => 'Dinheiro', 'Cartão de Crédito' => 'Cartão de Crédito', 'Cartão de Débito' => 'Cartão de Débito', 'Transferência' => 'Transferência'], 'required' => true]) ?>
-                    <?= component('select', ['name' => 'destino', 'id' => 'trifase-devolucao-destino', 'label' => 'O que fazer com a cobrança', 'placeholder' => 'Escolha uma opção', 'options' => ['manter' => 'Manter a cobrança: o cliente volta a dever o valor'] + ($permite('cancelarCobranca') ? ['cancelar' => 'Cancelar a cobrança: encerrar a dívida após devolver todo o valor recebido'] : []), 'required' => true]) ?>
+                    <?= component('select', ['name' => 'destino', 'id' => 'trifase-devolucao-destino', 'label' => 'O que fazer com a cobrança', 'placeholder' => 'Escolha uma opção', 'options' => ['manter' => 'Manter a cobrança: o cliente volta a dever o valor'] + ($permite('cancelarCobranca') ? ['cancelar' => 'Cancelar a cobrança: encerrar a dívida de ' . dinheiro($financeiroResumo['total_c'] / 100) . ' após devolver todo o valor recebido'] : []), 'required' => true]) ?>
                     <div><?= component('button', ['label' => 'Estornar recebimento', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-devolucao', 'data-modal-validar-formulario' => 'trifase-devolucao']]) ?></div>
                 </form>
                 <?= component('modal-confirm', ['id' => 'confirmar-trifase-devolucao', 'title' => 'Registrar a devolução ao cliente?', 'message' => 'Confirme que o dinheiro já foi devolvido. A saída entra no caixa e o recebimento original é preservado. A cobrança será mantida ou cancelada conforme a opção escolhida no formulário.', 'confirm_label' => 'Confirmar devolução', 'digitar' => ['formulario' => 'trifase-devolucao', 'os' => $id, 'operacao' => 'Estorno de recebimento', 'disponiveis' => array_map(fn ($v) => dinheiro($v / 100), $disponiveis)]]) ?>
@@ -183,6 +183,7 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                 <p class="mb-3 text-caption text-muted">Encerra o saldo sem registrar pagamento. O valor acordado, o histórico e o andamento do serviço são preservados.</p>
                 <form id="trifase-cancelar-cobranca" method="post" action="<?= e(site_url('trifase_financeiro/cancelar_cobranca/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
                     <input type="hidden" name="saldo_conferido" value="<?= e($financeiroResumo['saldo_c']) ?>">
                     <div class="self-end"><?= component('button', ['label' => 'Cancelar cobrança', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-cancelar', 'data-modal-validar-formulario' => 'trifase-cancelar-cobranca']]) ?></div>
                 </form>

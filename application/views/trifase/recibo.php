@@ -1,6 +1,9 @@
 <?php
 $evento = $recibo['evento'];
 $estorno = $recibo['estorno'];
+$corrigido = $recibo['corrigido_c'] ?? 0;
+$devolvido = $recibo['devolvido_c'] ?? 0;
+$integral = $estorno !== null || $corrigido + $devolvido >= (int) $evento->valor_c;
 $identificador = 'OS ' . (int) $osRecibo->idOs . ' / recebimento ' . (int) $evento->id;
 ?>
 <!DOCTYPE html>
@@ -21,7 +24,7 @@ $identificador = 'OS ' . (int) $osRecibo->idOs . ' / recebimento ' . (int) $even
     <main class="doc-folha recibo-folha">
         <header class="doc-cabecalho">
             <div>
-                <h1 class="text-xl font-bold"><?= e($estorno !== null ? 'Registro de recebimento estornado' : 'Recibo de recebimento') ?></h1>
+                <h1 class="text-xl font-bold"><?= e($integral ? 'Registro de recebimento estornado' : 'Recibo de recebimento') ?></h1>
                 <p><?= e($identificador) ?></p>
             </div>
             <p><?= e('Consulta em ' . date('d/m/Y H:i')) ?></p>
@@ -37,6 +40,9 @@ $identificador = 'OS ' . (int) $osRecibo->idOs . ' / recebimento ' . (int) $even
         <?php } ?>
         <?php if ($estorno !== null) { ?>
             <p class="my-4 border-2 border-danger p-4 font-bold"><?= e('ESTORNADO em ' . dataBr($estorno->data_evento) . '. Este registro não compõe o valor recebido da OS.') ?></p>
+        <?php } ?>
+        <?php if ($estorno === null && $corrigido + $devolvido > 0) { ?>
+            <p class="my-4 border-2 border-danger p-4 font-bold"><?= e('Este recebimento teve ajustes: corrigido ' . dinheiro($corrigido / 100) . ' · devolvido ao cliente ' . dinheiro($devolvido / 100) . ' · valor que permanece recebido ' . dinheiro(((int) $evento->valor_c - $corrigido - $devolvido) / 100) . '.') ?></p>
         <?php } ?>
         <section class="my-4" aria-label="Dados do recebimento">
             <h2 class="doc-subtitulo">Pagamento registrado</h2>

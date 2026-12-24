@@ -92,7 +92,7 @@ class Trifase_cancelamento_model extends CI_Model
                 && (int) ($r['acerto']['total_final_c'] ?? 0) === 0) {
                 $resumos[$id] = ['total_c' => 0, 'recebido_c' => 0, 'saldo_c' => 0, 'situacao' => 'Sem pendência'];
             }
-            if (isset($resumos[$id]) && $resumos[$id]['saldo_c'] === 0) {
+            if (isset($resumos[$id]) && $resumos[$id]['saldo_c'] === 0 && ($resumos[$id]['cancelado_c'] ?? 0) === 0) {
                 $resumos[$id]['situacao'] = 'Sem pendência';
             }
         }

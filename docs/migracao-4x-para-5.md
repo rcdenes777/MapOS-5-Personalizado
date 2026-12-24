@@ -402,6 +402,9 @@ A garantia de registros geridos começa na conclusão registrada; datas do legad
 não são inferidas. Conciliação antiga é individual, explícita e limitada a vínculo
 pendente seguro, reutilizando o lançamento. Pagamentos antigos exigem revisão.
 
+A migração `20261224010000` acrescenta cancelamento de cobrança e estorno parcial.
+As permissões `cancelarCobranca` e `reverterFinanceiro` são concedidas ao grupo de
+administração e começam negadas aos demais.
 A permissão `estornarRecebimento` começa negada aos grupos existentes e deve ser
 concedida explicitamente pelo administrador. Desativar não desfaz recebimentos nem
 remove proteção de registros geridos. Não usar down destrutivo. Preservar histórico

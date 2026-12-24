@@ -155,7 +155,7 @@ class Financeiro_model extends CI_Model
                 COALESCE(SUM(CASE WHEN {$pendente} AND lancamentos.tipo = 'receita' THEN {$liquido} END), 0) AS a_receber,
                 COALESCE(SUM(CASE WHEN {$pendente} AND lancamentos.tipo = 'despesa' THEN {$liquido} END), 0) AS a_pagar,
                 COALESCE(SUM(lancamentos.valor - ({$liquido})), 0) AS descontos
-            FROM lancamentos"
+            FROM lancamentos WHERE " . trifaseFinanceiroFiltro($this->db)
         )->row();
 
         return [

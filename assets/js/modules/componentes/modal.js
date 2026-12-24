@@ -62,6 +62,7 @@ export default function iniciar(dialogo, raiz = document) {
             ], gatilho);
             if (!dialogo.open) {
                 dialogo.showModal();
+                dialogo.dispatchEvent?.(new Event('modal-aberto'));
             }
         }
     });

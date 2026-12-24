@@ -185,6 +185,7 @@ if (! function_exists('componenteEspecificacoes')) {
                     'confirm_attrs' => [],
                     'icon' => 'trash-2',
                     'open' => false,
+                    'digitar' => null,
                 ],
                 'formatos' => ['icon' => COMPONENTE_ICONE],
             ],

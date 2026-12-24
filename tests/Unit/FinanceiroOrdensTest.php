@@ -90,7 +90,7 @@ final class FinanceiroOrdensTest extends MaposTestCase
         try {
             $this->db->query('CREATE TABLE os (idOs INTEGER PRIMARY KEY, status TEXT, faturado INTEGER)');
             $this->db->query('CREATE TABLE trifase_financeiro_obrigacoes (os_id INTEGER, bruto_c INTEGER, desconto_c INTEGER, vencimento TEXT)');
-            $this->db->query('CREATE TABLE trifase_financeiro_eventos (os_id INTEGER, tipo TEXT, valor_c INTEGER)');
+            $this->db->query('CREATE TABLE trifase_financeiro_eventos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT, valor_c INTEGER, referencia_id INTEGER)');
             $this->db->query('CREATE TABLE trifase_cancelamentos (id INTEGER PRIMARY KEY, os_id INTEGER, tipo TEXT)');
             foreach ([1 => 200, 2 => 700, 3 => 500, 4 => 0, 5 => null, 6 => null] as $id => $recebido) {
                 $this->db->insert('os', ['idOs' => $id, 'status' => $id === 6 ? 'Cancelado' : 'Finalizado', 'faturado' => 0]);
@@ -111,6 +111,28 @@ final class FinanceiroOrdensTest extends MaposTestCase
             $this->assertSame([1], array_map('intval', array_column($this->db->get()->result_array(), 'idOs')));
         } finally {
             $_ENV = $antes;
+        }
+    }
+
+    public function testFiltroDeCobrancaCanceladaSobreviveNaRotaENaPaginacao(): void
+    {
+        foreach ([['situacao' => 'cobranca_cancelada'], ['historico' => '1', 'situacao' => 'cobranca_cancelada'], ['pendencia' => 'nenhuma', 'financeiro' => 'cobranca_cancelada']] as $query) {
+            $c = new class($query) extends Financeiro {
+                public object $input;
+                public function __construct(array $query)
+                {
+                    $this->input = new class($query) {
+                        public function __construct(private array $query)
+                        {
+                        }
+                        public function get()
+                        {
+                            return $this->query;
+                        }
+                    };
+                }
+            };
+            $this->assertSame(['pendencia' => 'nenhuma', 'financeiro' => 'cobranca_cancelada'], $this->invokeMethod($c, 'filtrosDasOrdens'));
         }
     }
 }

@@ -28,7 +28,7 @@ class Os extends MY_Controller
         'status' => ['Orçamento', 'Negociação', 'Orçamento recusado', 'Aberto', 'Aprovado', 'Em Andamento', 'Aguardando Peças', 'Finalizado', 'Faturado', 'Cancelado'],
         'de' => 'texto',
         'ate' => 'texto',
-        'financeiro' => ['nao_faturada', 'pendente', 'parcial', 'quitada', 'anterior', 'reembolsada', 'encerrada_garantia'],
+        'financeiro' => ['nao_faturada', 'pendente', 'parcial', 'quitada', 'anterior', 'reembolsada', 'encerrada_garantia', 'cobranca_cancelada'],
         'saldo' => ['pendente'],
         'entrega' => ['todas', 'pendente', 'entregue'],
         'fila' => ['andamento', 'orcamentos', 'retirada', 'retornos', 'recusados', 'cancelamentos'],

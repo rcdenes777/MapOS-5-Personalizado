@@ -3,7 +3,17 @@ $id = (int) $osFinanceira->idOs;
 $csrfNome = $this->security->get_csrf_token_name();
 $csrfValor = $this->security->get_csrf_hash();
 $permite = fn ($p) => $this->permission->checkPermission($this->session->userdata('permissao'), $p);
-$estornados = array_column(array_filter($financeiroEventos, fn ($e) => $e->tipo === 'estornar'), 'referencia_id');
+$disponiveis = $financeiroDisponiveis ?? [];
+$cobrancaOperacoes ??= false;
+$reversoes = $financeiroReversoes ?? [];
+$reversiveis = $permite('reverterFinanceiro') ? ($financeiroReversiveis ?? []) : [];
+$tipos = array_column($financeiroEventos, 'tipo', 'id');
+$textosReversao = [
+    'cancelar' => ['Reativar cobrança', 'Reativação da cobrança', 'O saldo volta a ser devido pelo cliente, considerando recebimentos e estornos já registrados. Nenhum dinheiro entra ou sai.'],
+    'devolver' => ['Reverter lançamento de estorno', 'Reversão do estorno', 'Use somente se o dinheiro não foi devolvido ao cliente. Não é um novo recebimento: a saída lançada por engano deixa o caixa e o recebimento original volta a valer.'],
+    'estornar' => ['Reverter correção', 'Reversão da correção de recebimento', 'O recebimento corrigido por engano volta a valer, com a data original. Não registra outro pagamento.'],
+];
+$cancelado = $financeiroComposicao['cancelado_c'] ?? 0;
 $opcoes = [];
 $estornosAnteriores = [];
 $retificacoes = [
@@ -12,16 +22,18 @@ $retificacoes = [
     'validar_saldo_anterior' => 'Saldo anterior validado',
 ];
 foreach ($financeiroEventos as $e) {
-    if ($e->tipo === 'receber' && ! in_array($e->id, $estornados)) {
-        $opcoes[(string) $e->id] = '#' . $e->id . ' · ' . dinheiro($e->valor_c / 100) . ' · ' . dataBr($e->data_evento);
+    if ($e->tipo === 'receber' && isset($disponiveis[(int) $e->id])) {
+        $restante = $disponiveis[(int) $e->id];
+        $opcoes[(string) $e->id] = '#' . $e->id . ' · ' . ($restante < (int) $e->valor_c ? 'resta ' . dinheiro($restante / 100) . ' de ' : '')
+            . dinheiro($e->valor_c / 100) . ' · ' . dataBr($e->data_evento);
     }
-    if ($e->tipo === 'estornar' && empty($e->retificacao_cancelamento)) {
-        $estornosAnteriores = [(string) $e->id => '#' . $e->id . ' · Estorno do recebimento #' . $e->referencia_id . ' · ' . dataBr($e->data_evento)];
+    if ($e->tipo === 'estornar' && empty($e->retificacao_cancelamento) && ! isset($reversoes[(int) $e->id])) {
+        $estornosAnteriores = [(string) $e->id => '#' . $e->id . ' · Estorno do recebimento #' . ($e->referencia_id ?? $e->recebimento_id) . ' · ' . dataBr($e->data_evento)];
     }
 }
 $cancelada = $osFinanceira->status === 'Cancelado';
 $temDevolucao = ($financeiroResumo['reembolsado_c'] ?? 0) > 0
-    || array_filter($financeiroEventos, fn ($e) => $e->tipo === 'devolver') !== [];
+    || array_filter($financeiroEventos, fn ($e) => $e->tipo === 'devolver' && ! isset($reversoes[(int) $e->id])) !== [];
 $podeRetificar = $cancelada && $permite('retificarFinanceiroCancelado') && ! $temDevolucao
     && ($financeiroResumo['abatimento_garantia_c'] ?? 0) === 0
     && ($financeiroResumo['total_c'] ?? 0) > 0
@@ -71,11 +83,13 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
             </section>
         <?php } ?>
         <div class="grid gap-3 sm:grid-cols-3">
-            <?php foreach (['total_c' => 'Total acordado', 'recebido_c' => 'Recebido líquido', 'saldo_c' => 'Saldo a receber'] as $campo => $rotulo) { ?>
-                <section class="rounded-card border border-border bg-surface p-4"><h2 class="text-caption text-muted"><?= e($rotulo) ?></h2><p class="mt-2 text-heading-lg text-text"><?= e(dinheiro($financeiroResumo[$campo] / 100)) ?></p></section>
+            <?php foreach (['acordado_c' => 'Valor acordado', 'recebimentos_c' => 'Total de recebimentos', 'estornado_c' => 'Total estornado', 'recebido_c' => 'Recebido líquido', 'cancelado_c' => 'Valor cancelado', 'saldo_c' => 'Saldo a receber'] as $campo => $rotulo) { ?>
+                <section class="rounded-card border border-border bg-surface p-4"><h2 class="text-caption text-muted"><?= e($rotulo) ?></h2><p class="mt-2 text-heading-lg text-text"><?= e(dinheiro($financeiroComposicao[$campo] / 100)) ?></p>
+                    <?php if ($campo === 'estornado_c' && $financeiroComposicao[$campo] > 0) { ?><p class="mt-1 text-caption text-muted"><?= e('Correções ' . dinheiro($financeiroComposicao['corrigido_c'] / 100) . ' · devolvido ao cliente ' . dinheiro($financeiroComposicao['devolvido_c'] / 100)) ?></p><?php } ?>
+                </section>
             <?php } ?>
         </div>
-        <div class="flex flex-wrap items-center gap-3"><span class="text-body-md text-muted">Situação de pagamento</span><?= component('pill-status', ['label' => $financeiroResumo['situacao'], 'variant' => $financeiroResumo['saldo_c'] === 0 ? 'success' : 'warning']) ?></div>
+        <div class="flex flex-wrap items-center gap-3"><span class="text-body-md text-muted">Situação de pagamento</span><?= component('pill-status', ['label' => $financeiroResumo['situacao'], 'variant' => $financeiroResumo['saldo_c'] !== 0 ? 'warning' : ($cancelado > 0 ? 'neutral' : 'success')]) ?></div>
         <?php if ($permite('aLancamento') && $financeiroResumo['saldo_c'] > 0 && ($osFinanceira->status !== 'Cancelado' || ($acertoCancelamentoReceber ?? false))) { ?>
             <section class="rounded-card border border-border bg-surface p-4">
                 <h2 class="mb-3 text-heading-sm text-text">Registrar recebimento</h2>
@@ -87,45 +101,93 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
         <?php } ?>
         <section class="rounded-card border border-border bg-surface p-4">
             <h2 class="mb-3 text-heading-sm text-text">Histórico financeiro</h2>
-            <?php if ($financeiroEventos === []) { ?><p class="text-body-md text-muted">Nenhum recebimento registrado.</p><?php } ?>
+            <?php if ($financeiroEventos === []) { ?><p class="text-body-md text-muted">Nenhuma movimentação registrada.</p><?php } ?>
             <ul class="flex flex-col gap-3">
                 <?php foreach ($financeiroEventos as $e) { ?>
                     <li class="border-b border-border pb-3 text-body-md text-text">
                         <?php
                         $rotulo = match ($e->tipo) {
                             'receber' => 'Recebimento',
-                            'devolver' => 'Devolução por cancelamento',
+                            'devolver' => empty($e->recebimento_id) ? 'Devolução por cancelamento' : 'Devolução ao cliente · recebimento #' . $e->recebimento_id,
+                            'cancelar' => 'Cancelamento de cobrança',
+                            'reverter' => $textosReversao[$tipos[$e->referencia_id]][1] . ' · registro #' . $e->referencia_id . ' (sem movimento de dinheiro)',
                             'regularizar' => 'Validação do saldo anterior · estorno de referência #' . $e->referencia_id,
-                            default => 'Estorno do registro #' . $e->referencia_id,
+                            default => empty($e->recebimento_id) ? 'Estorno do registro #' . $e->referencia_id : 'Correção parcial do recebimento #' . $e->recebimento_id,
                         };
                     if ($e->tipo === 'estornar' && isset($retificacoes[$e->retificacao_cancelamento ?? ''])) {
                         $rotulo .= ' · Retificação: ' . $retificacoes[$e->retificacao_cancelamento];
                     }
-                    $valor = $e->tipo === 'regularizar' ? '' : ' · ' . dinheiro($e->valor_c / 100) . ' · ' . $e->forma;
+                    $valor = $e->tipo === 'regularizar' ? '' : ' · ' . dinheiro($e->valor_c / 100) . ($e->forma === '' ? '' : ' · ' . $e->forma);
                     ?>
-                        <?= e('#' . $e->id . ' · ' . $rotulo . $valor . ' · ' . dataBr($e->data_evento) . ' · Operador #' . $e->usuario_id) ?>
+                        <?= e('#' . $e->id . ' · ' . $rotulo . $valor . ' · ' . dataBr($e->data_evento) . ' · Operador #' . $e->usuario_id . (empty($e->criado_em) ? '' : ' · registrado em ' . date('d/m/Y H:i', strtotime($e->criado_em)))) ?>
                         <?php if ($e->tipo === 'receber') { ?>
-                            <div class="mt-2"><?= component('link', ['label' => in_array($e->id, $estornados) ? 'Consultar registro estornado' : 'Abrir recibo deste recebimento', 'href' => site_url('trifase_financeiro/recibo/' . $id . '/' . (int) $e->id), 'attrs' => ['target' => '_blank', 'rel' => 'noopener']]) ?></div>
+                            <div class="mt-2"><?= component('link', ['label' => ! isset($disponiveis[(int) $e->id]) ? 'Consultar registro estornado' : 'Abrir recibo deste recebimento', 'href' => site_url('trifase_financeiro/recibo/' . $id . '/' . (int) $e->id), 'attrs' => ['target' => '_blank', 'rel' => 'noopener']]) ?></div>
                         <?php } ?>
                         <?php if ($e->motivo) { ?><p class="mt-1 text-caption text-muted"><?= e($e->motivo) ?></p><?php } ?>
-                        <?php if ($e->tipo === 'receber' && in_array($e->id, $estornados)) { ?><p class="mt-1 text-caption text-muted">Registro estornado; preservado para consulta.</p><?php } ?>
+                        <?php if ($e->tipo === 'receber' && ! isset($disponiveis[(int) $e->id])) { ?><p class="mt-1 text-caption text-muted">Registro estornado; preservado para consulta.</p><?php } ?>
+                        <?php if (isset($reversoes[(int) $e->id])) { ?><p class="mt-1 text-caption text-muted"><?= e('Sem efeito: revertido pelo registro #' . $reversoes[(int) $e->id] . '.') ?></p><?php } ?>
+                        <?php if (array_key_exists((int) $e->id, $reversiveis)) { ?>
+                            <?php [$acaoReversao, $operacaoReversao, $efeitoReversao] = $textosReversao[$e->tipo]; ?>
+                            <?php if ($reversiveis[(int) $e->id] !== null) { ?>
+                                <p class="mt-1 text-caption text-muted"><?= e($acaoReversao . ' indisponível: ' . $reversiveis[(int) $e->id]) ?></p>
+                            <?php } else { ?>
+                                <form id="<?= e('trifase-reverter-' . (int) $e->id) ?>" method="post" action="<?= e(site_url('trifase_financeiro/reverter/' . $id)) ?>" class="mt-2">
+                                    <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>"><input type="hidden" name="evento_id" value="<?= e((int) $e->id) ?>">
+                                    <?= component('button', ['label' => $acaoReversao, 'variant' => 'outline', 'size' => 'sm', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-reverter-' . (int) $e->id, 'data-modal-validar-formulario' => 'trifase-reverter-' . (int) $e->id]]) ?>
+                                </form>
+                                <?= component('modal-confirm', ['id' => 'confirmar-trifase-reverter-' . (int) $e->id, 'title' => $acaoReversao . '?', 'message' => $efeitoReversao, 'confirm_label' => 'Confirmar reversão', 'cancel_label' => 'Voltar', 'icon' => 'history',
+                                    'digitar' => ['formulario' => 'trifase-reverter-' . (int) $e->id, 'os' => $id, 'operacao' => $operacaoReversao . ' · registro #' . (int) $e->id, 'valor' => dinheiro($e->valor_c / 100)]]) ?>
+                            <?php } ?>
+                        <?php } ?>
                     </li>
                 <?php } ?>
             </ul>
         </section>
-        <?php if ($permite('estornarRecebimento') && $opcoes !== [] && ! $temDevolucao
+        <?php if ($permite('estornarRecebimento') && $opcoes !== [] && ! ($devolucaoSemVinculo ?? $temDevolucao)
             && (! $cancelada || ($acertoCancelamentoOriginalReceber ?? false))) { ?>
             <section class="rounded-card border border-border bg-surface p-4">
                 <h2 class="mb-3 text-heading-sm text-text">Corrigir recebimento</h2>
-                <p class="mb-3 text-caption text-muted">O estorno corrige o registro e recompõe o saldo. Não devolve dinheiro ao cliente.</p>
+                <p class="mb-3 text-caption text-muted">Use quando o recebimento foi lançado incorretamente. O estorno corrige o registro e recompõe o saldo. Não devolve dinheiro ao cliente.</p>
                 <form id="trifase-estorno" method="post" action="<?= e(site_url('trifase_financeiro/estornar/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
                     <?= component('select', ['name' => 'evento_id', 'label' => 'Recebimento a estornar', 'options' => $opcoes, 'required' => true]) ?>
                     <?= component('input', ['name' => 'data', 'id' => 'trifase-estorno-data', 'label' => 'Data da correção', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>
-                    <?= component('input', ['name' => 'motivo', 'label' => 'Motivo do estorno', 'required' => true, 'attrs' => ['maxlength' => 500]]) ?>
-                    <div><?= component('button', ['label' => 'Fazer Estorno', 'variant' => 'outline', 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-estorno']]) ?></div>
+                    <?php if ($cobrancaOperacoes) { ?><?= component('input', ['name' => 'valor', 'id' => 'trifase-estorno-valor', 'label' => 'Valor a corrigir (R$)', 'help' => 'Deixe em branco para corrigir todo o valor disponível.', 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 12]]) ?><?php } ?>
+                    <div><?= component('button', ['label' => 'Corrigir recebimento', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-estorno', 'data-modal-validar-formulario' => 'trifase-estorno']]) ?></div>
                 </form>
-                <?= component('modal-confirm', ['id' => 'confirmar-trifase-estorno', 'title' => 'Estornar este registro?', 'message' => 'O recebimento selecionado deixará de compor o valor recebido e voltará ao saldo pendente. O histórico será preservado. Nenhum dinheiro será transferido.', 'confirm_label' => 'Confirmar Estorno', 'confirm_attrs' => ['form' => 'trifase-estorno']]) ?>
+                <?= component('modal-confirm', ['id' => 'confirmar-trifase-estorno', 'title' => 'Estornar este registro?', 'message' => 'O valor corrigido deixará de compor o recebido e voltará ao saldo pendente. O histórico será preservado. Nenhum dinheiro será transferido.', 'confirm_label' => 'Confirmar Estorno', 'digitar' => ['formulario' => 'trifase-estorno', 'os' => $id, 'operacao' => 'Correção de recebimento', 'disponiveis' => array_map(fn ($v) => dinheiro($v / 100), $disponiveis)]]) ?>
+            </section>
+        <?php } ?>
+        <?php if ($cobrancaOperacoes && $permite('estornarRecebimento') && $permite('aLancamento') && $opcoes !== [] && ! ($devolucaoSemVinculo ?? false)) { ?>
+            <section class="rounded-card border border-border bg-surface p-4">
+                <h2 class="mb-3 text-heading-sm text-text">Estornar recebimento (dinheiro devolvido)</h2>
+                <p class="mb-3 text-caption text-muted">Registre somente uma devolução já feita ao cliente. O MapOS não executa Pix nem transferência.</p>
+                <form id="trifase-devolucao" method="post" action="<?= e(site_url('trifase_financeiro/devolver/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
+                    <?= component('select', ['name' => 'evento_id', 'id' => 'trifase-devolucao-evento', 'label' => 'Recebimento devolvido', 'options' => $opcoes, 'required' => true]) ?>
+                    <?= component('input', ['name' => 'valor', 'id' => 'trifase-devolucao-valor', 'label' => 'Valor devolvido (R$)', 'required' => true, 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 12]]) ?>
+                    <?= component('input', ['name' => 'data', 'id' => 'trifase-devolucao-data', 'label' => 'Data da devolução', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>
+                    <?= component('select', ['name' => 'forma', 'id' => 'trifase-devolucao-forma', 'label' => 'Forma da devolução', 'options' => ['Pix' => 'Pix', 'Dinheiro' => 'Dinheiro', 'Cartão de Crédito' => 'Cartão de Crédito', 'Cartão de Débito' => 'Cartão de Débito', 'Transferência' => 'Transferência'], 'required' => true]) ?>
+                    <?= component('select', ['name' => 'destino', 'id' => 'trifase-devolucao-destino', 'label' => 'O que fazer com a cobrança', 'placeholder' => 'Escolha uma opção', 'options' => ['manter' => 'Manter a cobrança: o cliente volta a dever o valor'] + ($permite('cancelarCobranca') ? ['cancelar' => 'Cancelar a cobrança: encerrar a dívida de ' . dinheiro($financeiroResumo['total_c'] / 100) . ' após devolver todo o valor recebido'] : []), 'required' => true]) ?>
+                    <div><?= component('button', ['label' => 'Estornar recebimento', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-devolucao', 'data-modal-validar-formulario' => 'trifase-devolucao']]) ?></div>
+                </form>
+                <?= component('modal-confirm', ['id' => 'confirmar-trifase-devolucao', 'title' => 'Registrar a devolução ao cliente?', 'message' => 'Confirme que o dinheiro já foi devolvido. A saída entra no caixa e o recebimento original é preservado. A cobrança será mantida ou cancelada conforme a opção escolhida no formulário.', 'confirm_label' => 'Confirmar devolução', 'digitar' => ['formulario' => 'trifase-devolucao', 'os' => $id, 'operacao' => 'Estorno de recebimento', 'disponiveis' => array_map(fn ($v) => dinheiro($v / 100), $disponiveis)]]) ?>
+            </section>
+        <?php } ?>
+        <?php if ($cobrancaOperacoes && $permite('cancelarCobranca') && $financeiroResumo['recebido_c'] === 0 && $financeiroResumo['saldo_c'] > 0) { ?>
+            <section class="rounded-card border border-border bg-surface p-4">
+                <h2 class="mb-3 text-heading-sm text-text">Cancelar cobrança</h2>
+                <p class="mb-3 text-caption text-muted">Encerra o saldo sem registrar pagamento. O valor acordado, o histórico e o andamento do serviço são preservados.</p>
+                <form id="trifase-cancelar-cobranca" method="post" action="<?= e(site_url('trifase_financeiro/cancelar_cobranca/' . $id)) ?>" class="grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                    <input type="hidden" name="historico_conferido" value="<?= e($historicoRevisao ?? 0) ?>">
+                    <input type="hidden" name="saldo_conferido" value="<?= e($financeiroResumo['saldo_c']) ?>">
+                    <div class="self-end"><?= component('button', ['label' => 'Cancelar cobrança', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-cancelar', 'data-modal-validar-formulario' => 'trifase-cancelar-cobranca']]) ?></div>
+                </form>
+                <?= component('modal-confirm', ['id' => 'confirmar-trifase-cancelar', 'title' => 'Cancelar a cobrança de ' . dinheiro($financeiroResumo['saldo_c'] / 100) . '?', 'message' => 'O saldo a receber ficará zerado e a situação será Cobrança cancelada, não paga. O valor acordado permanece no histórico. Um administrador pode reativar a cobrança.', 'confirm_label' => 'Confirmar cancelamento', 'cancel_label' => 'Voltar', 'digitar' => ['formulario' => 'trifase-cancelar-cobranca', 'os' => $id, 'operacao' => 'Cancelamento de cobrança', 'valor' => dinheiro($financeiroResumo['saldo_c'] / 100)]]) ?>
             </section>
         <?php } ?>
         <?php if ($podeRetificar && ($saldoAnterior ? $estornosAnteriores !== [] : $opcoes !== [])) { ?>
@@ -143,10 +205,9 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                     <?php } ?>
                     <?= component('select', ['name' => 'evento_id', 'label' => $saldoAnterior ? 'Último estorno registrado' : 'Recebimento a corrigir', 'options' => ['' => 'Selecione'] + ($saldoAnterior ? $estornosAnteriores : $opcoes), 'required' => true]) ?>
                     <?= component('input', ['name' => 'data', 'id' => 'trifase-retificacao-data', 'label' => 'Data da retificação', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true]) ?>
-                    <?= component('input', ['name' => 'motivo', 'id' => 'trifase-retificacao-motivo', 'label' => 'Justificativa', 'required' => true, 'attrs' => ['maxlength' => 500]]) ?>
                     <div><?= component('button', ['label' => 'Revisar retificação', 'variant' => 'outline', 'type' => 'submit', 'disabled' => true, 'attrs' => ['data-modal-abrir' => 'confirmar-trifase-retificacao', 'data-modal-validar-formulario' => 'trifase-retificacao']]) ?></div>
                 </form>
-                <?= component('modal-confirm', ['id' => 'confirmar-trifase-retificacao', 'title' => 'Registrar retificação financeira?', 'message' => 'A OS continuará cancelada. A retificação será registrada no histórico e o saldo devido ficará disponível para recebimento. Nenhum dinheiro será devolvido.', 'confirm_label' => 'Confirmar retificação', 'confirm_attrs' => ['form' => 'trifase-retificacao']]) ?>
+                <?= component('modal-confirm', ['id' => 'confirmar-trifase-retificacao', 'title' => 'Registrar retificação financeira?', 'message' => 'A OS continuará cancelada. A retificação será registrada no histórico e o saldo devido ficará disponível para recebimento. Nenhum dinheiro será devolvido.', 'confirm_label' => 'Confirmar retificação', 'digitar' => ['formulario' => 'trifase-retificacao', 'os' => $id, 'operacao' => $saldoAnterior ? 'Validação do saldo anterior' : 'Retificação do acerto do cancelamento'] + ($saldoAnterior ? ['valor' => dinheiro($financeiroResumo['saldo_c'] / 100)] : ['disponiveis' => array_map(fn ($v) => dinheiro($v / 100), $disponiveis)])]) ?>
             </section>
         <?php } ?>
     <?php } ?>

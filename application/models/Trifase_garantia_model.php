@@ -150,7 +150,7 @@ class Trifase_garantia_model extends CI_Model
             if ($d['valor_c']>$r['recebido_c']||($d['modo']==='total'&&$d['valor_c']!==$r['recebido_c'])) {
                 throw new DomainException('A devolução deve respeitar o recebido líquido; no encerramento total, devolva exatamente esse valor.');
             }
-            $ultimo=$this->db->select_max('data_evento', 'data')->where('os_id', (int)$v->origem_id)->get('trifase_financeiro_eventos')->row();
+            $ultimo=$this->db->select_max('data_evento', 'data')->where('os_id', (int)$v->origem_id)->where(trifaseFinanceiroVigentes(), null, false)->get('trifase_financeiro_eventos')->row();
             if (!empty($ultimo->data)&&$d['data']<$ultimo->data) {
                 throw new DomainException('Data anterior aos registros financeiros da origem.');
             }

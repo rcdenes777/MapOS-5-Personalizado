@@ -168,7 +168,7 @@ class Financeiro extends MY_Controller
         if (is_string($situacao)) {
             $situacao = $mapaAntigo[$situacao] ?? $situacao;
         }
-        $historico = ($entrada['historico'] ?? '') === '1' || in_array($situacao, ['nenhuma', 'quitada', 'reembolsada', 'encerrada_garantia'], true);
+        $historico = ($entrada['historico'] ?? '') === '1' || in_array($situacao, ['nenhuma', 'quitada', 'reembolsada', 'encerrada_garantia', 'cobranca_cancelada'], true);
         $pendencia = $historico ? 'nenhuma' : (in_array($situacao, ['receber', 'devolver', 'cancelamento', 'nao_apurado'], true) ? $situacao : 'todas');
         if (! $historico && $situacao === '' && ($entrada['saldo'] ?? '') === 'pendente') {
             $pendencia = 'receber';
@@ -177,6 +177,9 @@ class Financeiro extends MY_Controller
             'pesquisa' => 'texto', 'vencimento_de' => 'texto', 'vencimento_ate' => 'texto',
         ], $entrada);
         $filtros['pendencia'] = $pendencia;
+        if ($historico && in_array('cobranca_cancelada', [$situacao, $entrada['financeiro'] ?? ''], true)) {
+            $filtros['financeiro'] = 'cobranca_cancelada';
+        }
         foreach (['vencimento_de', 'vencimento_ate'] as $data) {
             if (isset($filtros[$data])) {
                 $valida = dataIsoParaYmd($filtros[$data]);

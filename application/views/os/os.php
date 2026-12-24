@@ -125,7 +125,7 @@ if ($trifase_ui_piloto ?? false) {
                         if ($f === null) {
                             return (int) $o->faturado === 1 ? 'Faturamento anterior' : 'Não faturada';
                         }
-                        return component('pill-status', ['label' => $f['situacao'], 'variant' => $f['saldo_c'] === 0 ? 'success' : 'warning']);
+                        return component('pill-status', ['label' => $f['situacao'], 'variant' => $f['saldo_c'] !== 0 ? 'warning' : (($f['cancelado_c'] ?? 0) > 0 ? 'neutral' : 'success')]);
                     }];
                     $adaptadas[] = ['label' => 'Acerto financeiro', 'align' => 'right', 'render' => static function ($o) use ($listaFinanceiro, $mapaCancelamentosPendentes) {
                         if (isset($mapaCancelamentosPendentes[(int) $o->idOs])) {
@@ -243,6 +243,7 @@ $resumo = ($total === 1 ? '1 ordem de serviço' : number_format($total, 0, ',', 
             <?php if ($historicoFinanceiro) { ?>
                 <input type="hidden" name="historico" value="1">
                 <p class="text-label-md">Histórico — casos sem pendência</p>
+                <?= component('select', ['name' => 'situacao', 'label' => 'Situação financeira', 'placeholder' => 'Todo o histórico', 'options' => ['cobranca_cancelada' => 'Cobrança ou saldo cancelado'], 'selected' => $filtros['financeiro'] ?? '']) ?>
             <?php } else { ?>
                 <?= component('select', ['name' => 'situacao', 'label' => 'Situação financeira', 'placeholder' => 'Todas as pendências', 'options' => $opcoesFinanceiras, 'selected' => $filtros['pendencia'] ?? '']) ?>
             <?php } ?>

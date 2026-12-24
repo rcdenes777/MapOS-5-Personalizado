@@ -252,6 +252,7 @@ class Trifase_retornos extends MY_Controller
         }
         $id = $this->operacaoId($id);
         try {
+            $this->exigirConfirmacaoDigitada();
             if ($this->input->post('confirmar') !== '1') {
                 throw new DomainException('Confirme que o dinheiro já foi devolvido fora do sistema e confira o abatimento.');
             }
@@ -284,6 +285,7 @@ class Trifase_retornos extends MY_Controller
         }
         $id = $this->operacaoId($id);
         try {
+            $this->exigirConfirmacaoDigitada();
             if ($this->input->post('confirmar') !== '1') {
                 throw new DomainException('Confirme que o dinheiro não foi devolvido e que o registro foi lançado por engano.');
             }
@@ -295,6 +297,14 @@ class Trifase_retornos extends MY_Controller
             return $this->falha('Não foi possível confirmar a correção. Confira o histórico.', 500);
         }
         redirect('trifase_retornos/visualizar/' . $id);
+    }
+
+    private function exigirConfirmacaoDigitada(): void
+    {
+        require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
+        if (! trifaseConfirmacaoDigitada($this->input->post('confirmacao'))) {
+            throw new DomainException('Operação não realizada. Digite SIM, CONFIRMO na janela de confirmação.');
+        }
     }
 
     private function operacaoId($id): int

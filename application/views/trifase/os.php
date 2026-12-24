@@ -1,3 +1,5 @@
+<?php require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
+?>
 <?php require_once APPPATH . 'helpers/trifase_estoque_helper.php'; ?>
 <?php
 /** Piloto visual: leitura dos mesmos registros e navegação para ações existentes. */
@@ -38,7 +40,7 @@ $campos = [
     'Laudo técnico' => $texto($os->laudoTecnico),
 ];
 if (($pilotoEquipamento ?? null) !== null
-    && trim(strip_tags((string) $os->descricaoProduto)) === $pilotoEquipamento->marca . ' · ' . $pilotoEquipamento->modelo) {
+    && trim(strip_tags((string) $os->descricaoProduto)) === trifaseEquipamentoNome((string) $pilotoEquipamento->marca, (string) $pilotoEquipamento->modelo)) {
     unset($campos['Equipamento']);
 }
 ?>

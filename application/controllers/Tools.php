@@ -82,7 +82,7 @@ class Tools extends CI_Controller
         }
     }
 
-    /** Auditoria somente leitura do catálogo técnico: referências, código principal, chaves e equivalentes. Sai com 1 se houver divergência. */
+    /** Auditoria somente leitura do cadastro de equipamentos e placas: código principal, chaves e equivalentes. Sai com 1 se houver divergência. */
     public function catalogoAuditar()
     {
         $this->load->database();
@@ -90,7 +90,7 @@ class Tools extends CI_Controller
         $relatorio = $this->catalogo_tecnico->auditar();
         echo json_encode($relatorio, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL;
         $divergencias = array_sum(array_map('count', array_diff_key($relatorio, ['referencias' => 1])));
-        echo ($divergencias === 0 ? 'Catálogo conferido: nenhuma divergência.' : "Divergências encontradas: {$divergencias} grupo(s)/registro(s). Nada foi alterado.") . PHP_EOL;
+        echo ($divergencias === 0 ? 'Cadastro de equipamentos e placas conferido: nenhuma divergência.' : "Divergências encontradas: {$divergencias} grupo(s)/registro(s). Nada foi alterado.") . PHP_EOL;
         exit($divergencias === 0 ? 0 : 1);
     }
 

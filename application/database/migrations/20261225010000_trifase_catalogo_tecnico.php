@@ -19,56 +19,52 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
         'outro' => 'Outros equipamentos eletrônicos',
     ];
 
-    /** chave => [rótulo, categoria] */
+    /** chave => [rótulo, categoria, item normalmente recebido (legado: placa|celular|outro)] */
     private const TIPOS = [
-        'placa_ar_condicionado' => ['Placa de ar-condicionado', 'climatizacao'],
-        'placa_mae' => ['Placa-mãe de computador', 'informatica'],
-        'placa_notebook' => ['Placa de notebook', 'informatica'],
-        'fonte_atx' => ['Fonte ATX', 'informatica'],
-        'inversor_solar' => ['Inversor solar', 'energia'],
-        'inversor_frequencia' => ['Inversor de frequência industrial', 'automacao'],
+        'placa_condensadora' => ['Placa eletrônica — Condensadora', 'climatizacao', 'placa'],
+        'placa_evaporadora' => ['Placa eletrônica — Evaporadora', 'climatizacao', 'placa'],
+        'placa_ar_outros' => ['Placa eletrônica — Outros', 'climatizacao', 'placa'],
+        'ar_condicionado_completo' => ['Ar-condicionado completo', 'climatizacao', 'outro'],
+        'notebook' => ['Notebook', 'informatica', 'outro'],
+        'placa_mae' => ['Placa-mãe de computador', 'informatica', 'placa'],
+        'fonte_atx' => ['Fonte ATX', 'informatica', 'outro'],
+        'inversor_solar' => ['Inversor solar', 'energia', 'outro'],
+        'inversor_frequencia' => ['Inversor de frequência', 'automacao', 'outro'],
     ];
 
+    private const CAPACIDADES = ['9000' => '9.000', '12000' => '12.000', '18000' => '18.000', '24000' => '24.000', '30000' => '30.000', '36000' => '36.000', '48000' => '48.000', '60000' => '60.000'];
+
     /**
-     * Atributos iniciais: todos opcionais e configuráveis. [chave, rótulo, tipo de dado, unidade, opções, filtrável].
-     * Código PCB, Part Number, marca, revisão e variante já existem como campos universais e códigos: não repetem aqui.
+     * Atributos iniciais: todos opcionais e configuráveis (nenhum obrigatório). Campos: chave, rotulo, dado, unidade, opcoes, filtro, grupo, multiplo.
+     * Código PCB, Part Number, marca, linha, revisão e observações já existem como campos universais e códigos: não repetem aqui.
+     *
+     * @return array<string, list<array<string, mixed>>>
      */
-    private const ATRIBUTOS = [
-        'placa_ar_condicionado' => [
-            ['aplicacao', 'Aplicação', 'lista', null, ['evaporadora' => 'Evaporadora', 'condensadora' => 'Condensadora', 'display' => 'Display / interface', 'outra' => 'Outra'], 1],
-            ['tecnologia', 'Tecnologia', 'lista', null, ['inverter' => 'Inverter', 'convencional' => 'Convencional (liga/desliga)'], 1],
-            ['funcao_placa', 'Função da placa', 'lista', null, ['controle' => 'Controle', 'potencia' => 'Potência', 'display' => 'Display / interface', 'outra' => 'Outra'], 1],
-            ['capacidade_btu', 'Capacidade', 'numero', 'BTU/h', null, 1],
-            ['firmware', 'Firmware', 'texto', null, null, 0],
-            ['eeprom', 'EEPROM', 'texto', null, null, 0],
-            ['plataforma', 'Plataforma eletrônica', 'texto', null, null, 1],
-        ],
-        'placa_mae' => [
-            ['socket', 'Socket', 'texto', null, null, 1],
-            ['chipset', 'Chipset', 'texto', null, null, 1],
-        ],
-        'placa_notebook' => [
-            ['plataforma', 'Plataforma', 'texto', null, null, 1],
-        ],
-        'fonte_atx' => [
-            ['potencia_nominal', 'Potência nominal', 'numero', 'W', null, 1],
-            ['padrao', 'Padrão', 'lista', null, ['atx' => 'ATX', 'sfx' => 'SFX', 'tfx' => 'TFX', 'outro' => 'Outro'], 1],
-        ],
-        'inversor_solar' => [
-            ['potencia_nominal', 'Potência nominal', 'numero', 'kW', null, 1],
-            ['tensao_entrada_min', 'Tensão de entrada mínima', 'numero', 'V', null, 1],
-            ['tensao_entrada_max', 'Tensão de entrada máxima', 'numero', 'V', null, 1],
-            ['tensao_saida', 'Tensão de saída', 'numero', 'V', null, 1],
-            ['mppt', 'Número de MPPT', 'numero', null, null, 1],
-        ],
-        'inversor_frequencia' => [
-            ['potencia_nominal', 'Potência nominal', 'numero', 'kW', null, 1],
-            ['tensao_entrada_min', 'Tensão de entrada mínima', 'numero', 'V', null, 1],
-            ['tensao_entrada_max', 'Tensão de entrada máxima', 'numero', 'V', null, 1],
-            ['corrente_nominal', 'Corrente nominal', 'numero', 'A', null, 1],
-            ['fases', 'Número de fases', 'numero', null, null, 1],
-        ],
-    ];
+    private static function atributos(): array
+    {
+        $lista = static fn (string $chave, string $rotulo, array $opcoes, bool $multiplo = false): array => ['chave' => $chave, 'rotulo' => $rotulo, 'dado' => 'lista', 'unidade' => null, 'opcoes' => $opcoes, 'filtro' => 1, 'grupo' => 'tecnica', 'multiplo' => $multiplo ? 1 : 0];
+        $texto = static fn (string $chave, string $rotulo, string $grupo = 'tecnica', int $filtro = 1): array => ['chave' => $chave, 'rotulo' => $rotulo, 'dado' => 'texto', 'unidade' => null, 'opcoes' => null, 'filtro' => $filtro, 'grupo' => $grupo, 'multiplo' => 0];
+        $numero = static fn (string $chave, string $rotulo, ?string $unidade): array => ['chave' => $chave, 'rotulo' => $rotulo, 'dado' => 'numero', 'unidade' => $unidade, 'opcoes' => null, 'filtro' => 1, 'grupo' => 'tecnica', 'multiplo' => 0];
+        $aplicacao = $lista('aplicacao', 'Aplicação', ['split_hi_wall' => 'Split Hi-Wall', 'split_piso_teto' => 'Split piso-teto', 'cassete' => 'Cassete', 'janela' => 'Janela', 'portatil' => 'Portátil', 'multi_split' => 'Multi-split', 'outra' => 'Outra']);
+        $tecnologia = $lista('tecnologia', 'Tecnologia', ['inverter' => 'Inverter', 'convencional' => 'Convencional (liga/desliga)']);
+        $tensao = $lista('tensao', 'Tensão', ['127v' => '127 V', '220v' => '220 V', 'bivolt' => 'Bivolt']);
+        $capacidades = $lista('capacidades', 'Capacidades (BTU/h)', self::CAPACIDADES, true);
+        $ciclo = $lista('ciclo', 'Ciclo', ['so_frio' => 'Só frio', 'quente_frio' => 'Quente e frio']);
+        $placa = [$aplicacao, $lista('funcao_placa', 'Função da placa', ['principal_potencia' => 'Principal / Potência', 'controle' => 'Controle', 'display' => 'Display / Interface', 'outra' => 'Outra']),
+            $tecnologia, $tensao, $capacidades, $ciclo, $texto('eeprom', 'EEPROM', 'complementar', 0), $texto('firmware', 'Firmware', 'complementar', 0)];
+
+        return [
+            'placa_condensadora' => $placa, 'placa_evaporadora' => $placa, 'placa_ar_outros' => $placa,
+            'ar_condicionado_completo' => [$aplicacao, $tecnologia, $tensao, $capacidades, $ciclo],
+            'notebook' => [$texto('plataforma', 'Plataforma')],
+            'placa_mae' => [$texto('socket', 'Socket'), $texto('chipset', 'Chipset')],
+            'fonte_atx' => [$numero('potencia_nominal', 'Potência nominal', 'W'), $lista('padrao', 'Padrão', ['atx' => 'ATX', 'sfx' => 'SFX', 'tfx' => 'TFX', 'outro' => 'Outro'])],
+            'inversor_solar' => [$numero('potencia_nominal', 'Potência nominal', 'kW'), $numero('tensao_entrada_min', 'Tensão de entrada mínima', 'V'), $numero('tensao_entrada_max', 'Tensão de entrada máxima', 'V'),
+                $numero('tensao_saida', 'Tensão de saída', 'V'), $numero('mppt', 'Número de MPPT', null)],
+            'inversor_frequencia' => [$numero('potencia_nominal', 'Potência nominal', 'kW'), $numero('tensao_entrada_min', 'Tensão de entrada mínima', 'V'), $numero('tensao_entrada_max', 'Tensão de entrada máxima', 'V'),
+                $numero('corrente_nominal', 'Corrente nominal', 'A'), $numero('fases', 'Número de fases', null)],
+        ];
+    }
 
     public function up()
     {
@@ -76,6 +72,7 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
             'revisao' => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => false, 'default' => ''],
             'variante' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false, 'default' => ''],
             'linha' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'observacoes' => ['type' => 'TEXT', 'null' => true],
             'tipo_id' => ['type' => 'INT', 'null' => true],
             'chave_identidade' => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
         ]);
@@ -84,6 +81,7 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
             'id' => ['type' => 'INT', 'auto_increment' => true], 'grupo' => ['type' => 'VARCHAR', 'constraint' => 24],
             'chave' => ['type' => 'VARCHAR', 'constraint' => 40], 'rotulo' => ['type' => 'VARCHAR', 'constraint' => 80],
             'categoria_chave' => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true],
+            'recebido' => ['type' => 'VARCHAR', 'constraint' => 8, 'default' => 'outro'],
             'ativo' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
             'usuario_id' => ['type' => 'INT'], 'criado_em' => ['type' => 'DATETIME'],
         ]);
@@ -100,6 +98,7 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
             'chave' => ['type' => 'VARCHAR', 'constraint' => 40], 'rotulo' => ['type' => 'VARCHAR', 'constraint' => 80],
             'tipo_dado' => ['type' => 'VARCHAR', 'constraint' => 10], 'unidade' => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => true],
             'obrigatorio' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0], 'filtravel' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+            'grupo' => ['type' => 'VARCHAR', 'constraint' => 12, 'default' => 'tecnica'], 'multiplo' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
             'ordem' => ['type' => 'INT', 'default' => 0], 'ativo' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
             'usuario_id' => ['type' => 'INT'], 'criado_em' => ['type' => 'DATETIME'],
         ]);
@@ -114,6 +113,8 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
             'valor_texto' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true], 'valor_busca' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
             'valor_numero' => ['type' => 'DECIMAL', 'constraint' => '20,6', 'null' => true], 'valor_booleano' => ['type' => 'TINYINT', 'constraint' => 1, 'null' => true],
             'opcao_id' => ['type' => 'INT', 'null' => true],
+            // Vazio em atributo de valor único (garante um só valor); em atributo de valores múltiplos guarda a opção, e o par fica único.
+            'chave_valor' => ['type' => 'VARCHAR', 'constraint' => 40, 'default' => ''],
             'usuario_id' => ['type' => 'INT'], 'atualizado_em' => ['type' => 'DATETIME'],
         ]);
         $this->indice('trifase_catalogo_vocabulario', 'tf_voc_chave', ['grupo', 'chave'], true);
@@ -121,7 +122,7 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
         $this->indice('trifase_catalogo_codigos', 'tf_cod_busca', ['busca'], false);
         $this->indice('trifase_catalogo_atributos', 'tf_atr_chave', ['tipo_id', 'chave'], true);
         $this->indice('trifase_catalogo_opcoes', 'tf_opc_chave', ['atributo_id', 'chave'], true);
-        $this->indice('trifase_catalogo_valores', 'tf_val_unico', ['modelo_id', 'atributo_id'], true);
+        $this->indice('trifase_catalogo_valores', 'tf_val_unico', ['modelo_id', 'atributo_id', 'chave_valor'], true);
         $this->indice('trifase_catalogo_valores', 'tf_val_numero', ['atributo_id', 'valor_numero'], false);
         $this->indice('trifase_catalogo_valores', 'tf_val_opcao', ['atributo_id', 'opcao_id'], false);
         $this->indice('trifase_catalogo_valores', 'tf_val_busca', ['atributo_id', 'valor_busca'], false);
@@ -205,17 +206,18 @@ class Migration_trifase_catalogo_tecnico extends CI_Migration
         $agora = date('Y-m-d H:i:s');
         $base = ['ativo' => 1, 'usuario_id' => 0, 'criado_em' => $agora];
         foreach (self::CATEGORIAS as $chave => $rotulo) {
-            $this->inserirSeAusente('trifase_catalogo_vocabulario', ['grupo' => 'categoria', 'chave' => $chave], ['rotulo' => $rotulo, 'categoria_chave' => null] + $base);
+            $this->inserirSeAusente('trifase_catalogo_vocabulario', ['grupo' => 'categoria', 'chave' => $chave], ['rotulo' => $rotulo, 'categoria_chave' => null, 'recebido' => 'outro'] + $base);
         }
-        foreach (self::TIPOS as $chave => [$rotulo, $categoria]) {
-            $tipoId = $this->inserirSeAusente('trifase_catalogo_vocabulario', ['grupo' => 'tipo_equipamento', 'chave' => $chave], ['rotulo' => $rotulo, 'categoria_chave' => $categoria] + $base);
-            foreach (self::ATRIBUTOS[$chave] ?? [] as $ordem => [$atributo, $rotuloAtributo, $tipoDado, $unidade, $opcoes, $filtravel]) {
-                $atributoId = $this->inserirSeAusente('trifase_catalogo_atributos', ['tipo_id' => $tipoId, 'chave' => $atributo], [
-                    'rotulo' => $rotuloAtributo, 'tipo_dado' => $tipoDado, 'unidade' => $unidade, 'obrigatorio' => 0, 'filtravel' => $filtravel, 'ordem' => ($ordem + 1) * 10,
+        $atributos = self::atributos();
+        foreach (self::TIPOS as $chave => [$rotulo, $categoria, $recebido]) {
+            $tipoId = $this->inserirSeAusente('trifase_catalogo_vocabulario', ['grupo' => 'tipo_equipamento', 'chave' => $chave], ['rotulo' => $rotulo, 'categoria_chave' => $categoria, 'recebido' => $recebido] + $base);
+            foreach ($atributos[$chave] ?? [] as $ordem => $a) {
+                $atributoId = $this->inserirSeAusente('trifase_catalogo_atributos', ['tipo_id' => $tipoId, 'chave' => $a['chave']], [
+                    'rotulo' => $a['rotulo'], 'tipo_dado' => $a['dado'], 'unidade' => $a['unidade'], 'obrigatorio' => 0, 'filtravel' => $a['filtro'], 'grupo' => $a['grupo'], 'multiplo' => $a['multiplo'], 'ordem' => ($ordem + 1) * 10,
                 ] + $base);
                 $posicao = 0;
-                foreach ($opcoes ?? [] as $chaveOpcao => $rotuloOpcao) {
-                    $this->inserirSeAusente('trifase_catalogo_opcoes', ['atributo_id' => $atributoId, 'chave' => $chaveOpcao], ['rotulo' => $rotuloOpcao, 'ordem' => (++$posicao) * 10] + $base);
+                foreach ($a['opcoes'] ?? [] as $chaveOpcao => $rotuloOpcao) {
+                    $this->inserirSeAusente('trifase_catalogo_opcoes', ['atributo_id' => $atributoId, 'chave' => (string) $chaveOpcao], ['rotulo' => $rotuloOpcao, 'ordem' => (++$posicao) * 10] + $base);
                 }
             }
         }

@@ -37,59 +37,77 @@ class Trifase_catalogo_model extends CI_Model
     /**
      * Cria a referência, ou devolve a existente quando a chave é idêntica (reaproveitamento já praticado nas OS).
      * Bloqueia equivalentes quando só diferem em espaços, hífens ou maiúsculas, salvo diferença explícita e justificada.
+     * Só a marca é obrigatória aqui; o tipo de equipamento é exigido por quem pede (`exigir_tipo`). Sem nenhum código, o cadastro
+     * recebe uma chave própria: dois cadastros sem código nunca são considerados duplicados.
+     *
+     * @param mixed $tipo   item normalmente recebido (legado: placa, celular, outro); nulo = derivar do tipo de equipamento escolhido
+     * @param array $extra  revisao, variante, motivo, linha, observacoes, tipo_id, atributos, exigir_obrigatorios, exigir_tipo,
+     *                      codigos (lista de ['tipo' => ..., 'valor' => ...]; o principal é o primeiro entre P/N, PCB e modelo da placa)
      *
      * @return array{id: int, novo: bool}
      */
     public function criar(mixed $tipo, mixed $marca, mixed $nome, int $usuario, array $extra = []): array
     {
-        if (! in_array($tipo, ['placa', 'celular', 'outro'], true)) {
-            throw new DomainException('Escolha o tipo de equipamento.');
-        }
         $marca = $this->texto($marca, 100, true);
-        $nome = $this->texto($nome, 160, true);
+        $nome = $this->texto($nome ?? '', 160);
         $revisao = $this->texto($extra['revisao'] ?? '', 40);
         $variante = $this->texto($extra['variante'] ?? '', 100);
         $motivo = $this->texto($extra['motivo'] ?? '', 2000);
+        $observacoes = $this->opcional($extra['observacoes'] ?? null, 5000);
+        $tipoId = $this->tipoDaEntrada($extra['tipo_id'] ?? '');
+        if ($tipoId === null && ($extra['exigir_tipo'] ?? false) === true) {
+            throw new DomainException('Escolha o tipo de equipamento.');
+        }
+        if ($tipo === null) {
+            $tipo = $tipoId === null ? 'outro' : (string) ($this->atributos()->tipo($tipoId)->recebido ?? 'outro');
+        }
+        if (! in_array($tipo, ['placa', 'celular', 'outro'], true)) {
+            throw new DomainException('Escolha o tipo de equipamento.');
+        }
+        $codigos = $this->codigosDaEntrada($extra['codigos'] ?? []);
+        if ($nome === '' && $codigos !== []) {
+            $nome = $this->principalDe($codigos);
+        }
         if ($variante !== '' && $motivo === '') {
             throw new DomainException('Informe a justificativa da variante.');
         }
-        $tipoCodigo = $this->texto($extra['codigo_tipo'] ?? '', 16);
-        if ($tipoCodigo !== '' && ($tipoCodigo === 'principal' || ! isset(trifaseCatalogoTiposCodigo()[$tipoCodigo]))) {
-            throw new DomainException('Tipo de código inválido.');
-        }
-        $tipoId = $this->tipoDaEntrada($extra['tipo_id'] ?? '');
         $atributos = is_array($extra['atributos'] ?? null) ? $extra['atributos'] : [];
-        if ($tipoId === null && array_filter($atributos, static fn ($v) => is_string($v) && trim($v) !== '') !== []) {
+        if ($tipoId === null && $this->temValor($atributos)) {
             throw new DomainException('Escolha o tipo de equipamento antes de informar os atributos técnicos.');
         }
         // Validação antes de gravar; se a referência já existir, nada disto altera o cadastro universal.
         $plano = $tipoId === null ? [] : $this->atributos()->planejar($tipoId, $atributos, ($extra['exigir_obrigatorios'] ?? false) === true);
         $linha = $this->opcional($extra['linha'] ?? null, 100);
-        $chave = trifaseCatalogoChave($tipo, $marca, $nome, $revisao, $variante);
-        $identidade = trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
-        $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1', [$chave])->row();
-        if ($existente) {
-            return $this->reaproveitar($existente, $revisao, $variante);
-        }
-        $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$identidade])->result();
-        foreach ($parecidos as $parecido) {
-            if ($parecido->chave === $chave) {
-                return $this->reaproveitar($parecido, $revisao, $variante);
+        $semCodigo = $nome === '';
+        $chave = $semCodigo ? trifaseCatalogoChaveSemCodigo() : trifaseCatalogoChave($tipo, $marca, $nome, $revisao, $variante);
+        $identidade = $semCodigo ? null : trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
+        if (! $semCodigo) {
+            $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1', [$chave])->row();
+            if ($existente) {
+                return $this->reaproveitar($existente, $revisao, $variante);
+            }
+            $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$identidade])->result();
+            foreach ($parecidos as $parecido) {
+                if ($parecido->chave === $chave) {
+                    return $this->reaproveitar($parecido, $revisao, $variante);
+                }
+            }
+            if ($parecidos !== []) {
+                throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
             }
         }
-        if ($parecidos !== []) {
-            throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
-        }
         [$id, $novo, $linhaGravada] = $this->gravarReferencia(['tipo' => $tipo, 'marca' => $marca, 'modelo' => $nome, 'chave' => $chave, 'chave_identidade' => $identidade,
-            'revisao' => $revisao, 'variante' => $variante, 'linha' => $linha, 'tipo_id' => $tipoId, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')]);
+            'revisao' => $revisao, 'variante' => $variante, 'linha' => $linha, 'observacoes' => $observacoes, 'tipo_id' => $tipoId, 'usuario_id' => $usuario, 'atualizado_em' => date('Y-m-d H:i:s')]);
         if (! $novo) {
             // Outro processo gravou a mesma referência entre a consulta e a gravação: reaproveita, sem tocar no cadastro universal.
             return $this->reaproveitar($linhaGravada, $revisao, $variante);
         }
         $this->atributos()->aplicar($id, $plano, $usuario);
-        $this->incluirCodigo($id, 'principal', $nome, null, null, $usuario);
-        if ($tipoCodigo !== '') {
-            $this->incluirCodigo($id, $tipoCodigo, $nome, null, null, $usuario);
+        if (! $semCodigo) {
+            $this->incluirCodigo($id, 'principal', $nome, null, null, $usuario);
+        }
+        foreach ($codigos as [$tipoCodigo, $valorCodigo]) {
+            $this->incluirCodigo($id, $tipoCodigo, $valorCodigo, null, null, $usuario);  // o mesmo código repetido no mesmo tipo é ignorado
         }
         if ($motivo !== '' && $this->db->table_exists('trifase_cadastros_eventos')) {
             $depois = ['marca' => $marca, 'modelo' => $nome, 'revisao' => $revisao, 'variante' => $variante, 'atributos' => $this->atributos()->resumo($id)];
@@ -98,6 +116,55 @@ class Trifase_catalogo_model extends CI_Model
         }
 
         return ['id' => $id, 'novo' => true];
+    }
+
+    /**
+     * Normaliza a lista de códigos informados: descarta vazios, valida tipo e tamanho e devolve [tipo, valor] na ordem recebida.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function codigosDaEntrada(mixed $entrada): array
+    {
+        $saida = [];
+        foreach (is_array($entrada) ? $entrada : [] as $item) {
+            $tipo = is_array($item) ? $this->texto($item['tipo'] ?? '', 16) : '';
+            $valor = is_array($item) ? $this->texto($item['valor'] ?? '', 160) : '';
+            if ($valor === '') {
+                continue;
+            }
+            $tipo = $tipo === '' ? 'outro' : $tipo;
+            if ($tipo === 'principal' || ! isset(trifaseCatalogoTiposCodigo()[$tipo]) || trifaseCatalogoBusca($valor) === '') {
+                throw new DomainException('Confira o tipo e o texto do código informado.');
+            }
+            $saida[] = [$tipo, $valor];
+        }
+
+        return $saida;
+    }
+
+    /** Código principal: o primeiro entre P/N, PCB/Chassi e código do modelo da placa; na falta deles, o primeiro informado. */
+    private function principalDe(array $codigos): string
+    {
+        foreach (trifaseCatalogoCodigosFixos() as $fixo) {
+            foreach ($codigos as [$tipo, $valor]) {
+                if ($tipo === $fixo) {
+                    return $valor;
+                }
+            }
+        }
+
+        return $codigos[0][1];
+    }
+
+    private function temValor(array $atributos): bool
+    {
+        foreach ($atributos as $v) {
+            if (is_array($v) ? array_filter($v, static fn ($x) => is_scalar($x) && trim((string) $x) !== '') !== [] : (is_string($v) && trim($v) !== '')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -177,8 +244,18 @@ class Trifase_catalogo_model extends CI_Model
             $id = (int) $m->id;
             ++$saida['referencias'];
             $identidade = trifaseCatalogoIdentidade($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante);
-            $grupos[$identidade][] = $id;
+            if (trim((string) $m->modelo) !== '') {
+                $grupos[$identidade][] = $id;
+            }
             // Exatamente um código principal por referência; mais de um é relatado (nada é removido: decisão manual).
+            $semCodigo = trim((string) $m->modelo) === '';  // sem código: sem principal, chave própria e sem identidade, por regra
+            if ($semCodigo) {
+                if (isset($principais[$id])) {
+                    $saida['principal_diferente'][] = $id;
+                }
+
+                continue;
+            }
             if (! isset($principais[$id])) {
                 $saida['sem_principal'][] = $id;
             } elseif (count($principais[$id]) > 1) {
@@ -220,16 +297,17 @@ class Trifase_catalogo_model extends CI_Model
      * Trocar o tipo de uma referência que tem valores exige confirmação e NUNCA apaga: os valores do tipo anterior
      * ficam guardados (reaparecem se o tipo voltar) e não interferem nos filtros do tipo atual.
      *
-     * @param array{tipo_id?: mixed, atributos?: mixed, confirmar_troca?: mixed} $dados
+     * @param array{tipo_id?: mixed, atributos?: mixed, confirmar_troca?: mixed, observacoes?: mixed} $dados  observacoes ausente = não altera
      */
     public function alterarTecnico(int $modeloId, array $dados, int $versao, string $motivo, int $usuario, string $operacao): int
     {
-        if ($modeloId <= 0 || $usuario <= 0 || ! preg_match('/\A[a-zA-Z0-9_-]{16,64}\z/', $operacao) || array_diff(array_keys($dados), ['tipo_id', 'atributos', 'confirmar_troca']) !== []) {
+        if ($modeloId <= 0 || $usuario <= 0 || ! preg_match('/\A[a-zA-Z0-9_-]{16,64}\z/', $operacao) || array_diff(array_keys($dados), ['tipo_id', 'atributos', 'confirmar_troca', 'observacoes']) !== []) {
             throw new DomainException('Operação inválida. Recarregue a página.');
         }
         $motivo = $this->texto($motivo, 2000, true);
         $atributos = is_array($dados['atributos'] ?? null) ? $dados['atributos'] : [];
-        $hash = hash('sha256', json_encode([$modeloId, $dados['tipo_id'] ?? '', $atributos, $dados['confirmar_troca'] ?? '', $versao, $motivo, $usuario], JSON_THROW_ON_ERROR));
+        $observacoes = array_key_exists('observacoes', $dados) ? $this->opcional($dados['observacoes'], 5000) : false;
+        $hash = hash('sha256', json_encode($observacoes === false ? [$modeloId, $dados['tipo_id'] ?? '', $atributos, $dados['confirmar_troca'] ?? '', $versao, $motivo, $usuario] : [$modeloId, $dados['tipo_id'] ?? '', $atributos, $dados['confirmar_troca'] ?? '', $versao, $motivo, $usuario, $observacoes], JSON_THROW_ON_ERROR));
         if (! $this->db->trans_begin()) {
             throw new RuntimeException('Catálogo indisponível.');
         }
@@ -262,15 +340,15 @@ class Trifase_catalogo_model extends CI_Model
                     throw new DomainException('Trocar o tipo mantém os valores do tipo atual guardados (' . implode(', ', array_map(static fn ($v) => $v->rotulo, $doTipoAtual)) . '), mas eles deixam de aparecer neste cadastro. Marque a confirmação para continuar.');
                 }
             }
-            if ($novo === null && array_filter($atributos, static fn ($v) => is_string($v) && trim($v) !== '') !== []) {
+            if ($novo === null && $this->temValor($atributos)) {
                 throw new DomainException('Escolha o tipo de equipamento antes de informar os atributos técnicos.');
             }
-            $antes = ['tipo' => $atual === null ? '' : ($this->atributos()->tipo($atual)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)];
+            $antes = ['tipo' => $atual === null ? '' : ($this->atributos()->tipo($atual)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)] + ($observacoes === false ? [] : ['observacoes' => (string) $modelo->observacoes]);
             $this->atributos()->aplicar($modeloId, $novo === null ? [] : $this->atributos()->planejar($novo, $atributos, false, $valores), $usuario);
-            if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', ['tipo_id' => $novo, 'atualizado_em' => date('Y-m-d H:i:s')])) {
+            if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', ['tipo_id' => $novo, 'atualizado_em' => date('Y-m-d H:i:s')] + ($observacoes === false ? [] : ['observacoes' => $observacoes]))) {
                 throw new RuntimeException('Não foi possível gravar o tipo.');
             }
-            $depois = ['tipo' => $novo === null ? '' : ($this->atributos()->tipo($novo)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)];
+            $depois = ['tipo' => $novo === null ? '' : ($this->atributos()->tipo($novo)->rotulo ?? ''), 'atributos' => $this->atributos()->resumo($modeloId)] + ($observacoes === false ? [] : ['observacoes' => (string) $observacoes]);
             if (! $this->db->insert('trifase_cadastros_eventos', ['tipo' => 'modelo', 'recurso_id' => $modeloId, 'antes' => json_encode($antes, JSON_THROW_ON_ERROR),
                 'depois' => json_encode($depois, JSON_THROW_ON_ERROR), 'motivo' => $motivo, 'usuario_id' => $usuario,
                 'criado_em' => date('Y-m-d H:i:s'), 'operacao' => $operacao, 'payload_hash' => $hash])) {
@@ -355,6 +433,7 @@ class Trifase_catalogo_model extends CI_Model
                 if (! $this->incluirCodigo($modeloId, $tipo, $valor, $estado, $fonte, $usuario)) {
                     throw new DomainException('Este código já está cadastrado nesta referência.');
                 }
+                $this->definirPrincipalSeVazio($modeloId, $valor, $usuario);
             } else {
                 $codigo = $this->db->where(['id' => (int) ($dados['codigo_id'] ?? 0), 'modelo_id' => $modeloId])->get('trifase_catalogo_codigos', 1)->row();
                 if (! $codigo) {
@@ -394,6 +473,28 @@ class Trifase_catalogo_model extends CI_Model
     private function resumoCodigos(int $modeloId): string
     {
         return implode(' | ', array_map(static fn ($c) => $c->tipo . ': ' . $c->valor, $this->codigos($modeloId))) ?: '(nenhum)';
+    }
+
+    /**
+     * Cadastro sem código que recebe o primeiro código: ele passa a ser o principal (campo legado e espelho), com as chaves de
+     * identidade calculadas agora. Se já existir outro cadastro equivalente, recusa: nunca funde.
+     */
+    private function definirPrincipalSeVazio(int $modeloId, string $valor, int $usuario): void
+    {
+        $m = $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row();
+        if (! $m || trim((string) $m->modelo) !== '') {
+            return;
+        }
+        $chave = trifaseCatalogoChave($m->tipo, $m->marca, $valor, (string) $m->revisao, (string) $m->variante);
+        $identidade = trifaseCatalogoIdentidade($m->tipo, $m->marca, $valor, (string) $m->revisao, (string) $m->variante);
+        $outros = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE id <> ? AND (chave = ? OR chave_identidade = ?)', [$modeloId, $chave, $identidade])->result();
+        if ($outros !== []) {
+            throw new Trifase_catalogo_duplicidade($outros, 'Já existe um cadastro equivalente com este código. Abra-o em vez de repetir; se este for outra variante, registre a diferença na identificação, com o motivo.');
+        }
+        if (! $this->db->where('id', $modeloId)->update('trifase_equipamento_modelos', ['modelo' => $valor, 'chave' => $chave, 'chave_identidade' => $identidade])) {
+            throw new RuntimeException('Não foi possível definir o código principal.');
+        }
+        $this->sincronizarPrincipal($modeloId, $valor, $usuario);
     }
 
     /** Mantém o campo legado e o código principal iguais; o texto anterior continua pesquisável. */

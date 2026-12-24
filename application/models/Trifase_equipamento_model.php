@@ -10,7 +10,7 @@ require_once APPPATH . 'helpers/trifase_garantia_helper.php';
 class Trifase_equipamento_model extends CI_Model
 {
     /** Dados técnicos opcionais da referência; todos podem faltar. Os atributos por tipo vêm em `atributos` (id => valor). */
-    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'tipo_id', 'codigo_tipo', 'justificativa_variante'];
+    public const CAMPOS_REFERENCIA = ['revisao', 'variante', 'linha', 'tipo_id', 'justificativa_variante'];
 
     /** Pesquisa o catálogo por marca, modelo, revisão e qualquer código (com ou sem hífen e espaços). */
     public function modelos(string $termo): array
@@ -108,7 +108,7 @@ class Trifase_equipamento_model extends CI_Model
         }
         $novo = [];
         foreach ($campos as $campo => $limite) {
-            $novo[$campo] = $this->texto($dados[$campo] ?? '', $limite, in_array($campo, ['marca', 'modelo'], true));
+            $novo[$campo] = $this->texto($dados[$campo] ?? '', $limite, $campo === 'marca');
         }
         $motivo = $this->texto($motivo, 2000, true);
         $hash = hash('sha256', json_encode([$osId, $novo, $versao, $motivo, $usuario], JSON_THROW_ON_ERROR));

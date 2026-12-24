@@ -1,6 +1,6 @@
 <?php
 require_once APPPATH . 'libraries/Trifase_identificacao.php';
-$camposCorrecao = ['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'itens_recebidos' => 'Itens recebidos e acessórios', 'estado_entrada' => 'Estado na entrada'];
+$camposCorrecao = ['marca' => 'Marca', 'modelo' => 'Código principal ou modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'itens_recebidos' => 'Itens recebidos e acessórios', 'estado_entrada' => 'Estado na entrada'];
 $valorDaCorrecao = static function (bool $presente, ?string $valor): string {
     if (! $presente) {
         return 'Não registrado';

@@ -1,4 +1,5 @@
 <?php
+require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
 $idGarantia = (int) $vinculoRetorno->os_id;
 $solucaoGarantia = $avaliacaoRetorno->solucao ?? '';
 $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], true);
@@ -10,7 +11,7 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
         $substitutaGarantia = json_decode($trocaGarantia->identificacao, true, 512, JSON_THROW_ON_ERROR); ?>
         <div class="mt-4 grid gap-3">
             <?= component('pill-status', ['label' => 'Troca executada', 'variant' => 'success']) ?>
-            <p class="break-words text-body-md text-text"><?= e('Substituta: ' . $substitutaGarantia['marca'] . ' · ' . $substitutaGarantia['modelo'] . ' · selo ' . $substitutaGarantia['selo'] . ' · série ' . $substitutaGarantia['serie'] . ' · IMEI ' . $substitutaGarantia['imei']) ?></p>
+            <p class="break-words text-body-md text-text"><?= e('Substituta: ' . trifaseEquipamentoNome((string) $substitutaGarantia['marca'], (string) $substitutaGarantia['modelo']) . ' · selo ' . $substitutaGarantia['selo'] . ' · série ' . $substitutaGarantia['serie'] . ' · IMEI ' . $substitutaGarantia['imei']) ?></p>
             <?php if ($verCustosRetorno) { ?><p class="text-body-md text-text"><?= e($trocaGarantia->custo_c === null ? 'Custo da substituta não informado.' : 'Custo interno da substituta: ' . dinheiro((int) $trocaGarantia->custo_c / 100)) ?></p><?php } ?>
             <p class="text-caption text-muted"><?= e($trocaGarantia->produto_id ? 'Uma unidade retirada do estoque.' : 'Unidade obtida fora do estoque; estoque preservado.') ?></p>
             <p class="text-caption text-muted"><?= e($trocaGarantia->destino_antiga === 'retida_assistencia' ? 'Unidade antiga retida na assistência.' : 'Unidade antiga devolvida ao cliente.') ?></p>
@@ -38,9 +39,9 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
             <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'O que foi recebido', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
             <p class="text-caption text-muted">Identifique a substituta com pelo menos um número de selo de garantia, série ou IMEI.</p>
             <?php foreach (['marca' => 'Marca', 'modelo' => 'Código principal ou modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI'] as $campoGarantia => $rotuloGarantia) { ?>
-                <?= component('input', ['name' => $campoGarantia, 'id' => 'garantia-' . $campoGarantia, 'label' => $rotuloGarantia, 'required' => in_array($campoGarantia, ['marca', 'modelo'], true), 'attrs' => ['maxlength' => $campoGarantia === 'modelo' ? 160 : 100]]) ?>
+                <?= component('input', ['name' => $campoGarantia, 'id' => 'garantia-' . $campoGarantia, 'label' => $rotuloGarantia, 'required' => $campoGarantia === 'marca', 'help' => $campoGarantia === 'modelo' ? 'Opcional. Sem código, a substituta continua identificada pelo selo, série ou IMEI.' : null, 'attrs' => ['maxlength' => $campoGarantia === 'modelo' ? 160 : 100]]) ?>
             <?php } ?>
-            <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'garantia', 'valoresCampos' => [], 'mostrarTipoCodigo' => true]); ?>
+            <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'garantia', 'valoresCampos' => []]); ?>
             <?= component('select', ['name' => 'destino_antiga', 'id' => 'garantia-destino', 'label' => 'Destino da unidade antiga', 'options' => ['retida_assistencia' => 'Retida na assistência', 'devolvida_cliente' => 'Devolvida ao cliente']]) ?>
             <?php if ($editarCustosRetorno) { ?><?= component('input', ['name' => 'custo_externo', 'id' => 'garantia-custo', 'label' => 'Custo interno da unidade externa (opcional)', 'help' => 'Use ponto decimal. Não cria despesa paga nem cobrança ao cliente.']) ?><?php } ?>
             <?= component('textarea', ['name' => 'motivo', 'id' => 'garantia-motivo-troca', 'label' => 'Motivo e conferência da substituição', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>

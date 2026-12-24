@@ -32,8 +32,8 @@ class Trifase_equipamentos extends MY_Controller
                     $dados[$campo] = (string) $modelo->$campo;
                 }
             }
-            $itens[] = ['id' => (int) $modelo->id, 'valor' => $modelo->marca . ' · ' . $modelo->modelo . ($modelo->revisao !== '' ? ' · ' . $modelo->revisao : ''),
-                'detalhe' => implode(' · ', array_filter([$modelo->tipo, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
+            $itens[] = ['id' => (int) $modelo->id, 'valor' => trifaseCatalogoRotulo($modelo),
+                'detalhe' => implode(' · ', array_filter([$modelo->tipo_rotulo, $modelo->variante !== '' ? 'Variante: ' . $modelo->variante : null, (int) $modelo->qtd_codigos > 1 ? (int) $modelo->qtd_codigos . ' códigos' : null])),
                 'marca' => $modelo->marca, 'modelo' => $modelo->modelo, 'tipo' => $modelo->tipo] + $dados;
         }
         return $this->json(200, $itens);
@@ -66,7 +66,7 @@ class Trifase_equipamentos extends MY_Controller
     {
         $itens = [];
         foreach ($this->equipamentos->unidades($cliente, $this->termo()) as $unidade) {
-            $itens[] = ['id' => (int) $unidade->id, 'valor' => $unidade->marca . ' · ' . $unidade->modelo,
+            $itens[] = ['id' => (int) $unidade->id, 'valor' => trifaseEquipamentoNome((string) $unidade->marca, (string) $unidade->modelo),
                 'detalhe' => implode(' · ', array_filter([$unidade->selo !== '' ? 'Selo ' . $unidade->selo : null,
                     $unidade->serie !== '' ? 'Série ' . $unidade->serie : null,
                     $unidade->imei !== '' ? 'IMEI ' . $unidade->imei : null, 'Unidade #' . (int) $unidade->id]))];

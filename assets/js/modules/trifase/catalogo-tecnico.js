@@ -1,6 +1,7 @@
-import { iniciarTecnico } from '../../lib/catalogo-referencia.js';
+import { iniciarCodigos, iniciarTecnico } from '../../lib/catalogo-referencia.js';
 
-/** Formulários do catálogo (cadastro individual e ficha): o tipo escolhido define os atributos exibidos. */
+/** Cadastro de equipamento ou placa e ficha: o tipo escolhido define os atributos exibidos; códigos adicionais sob demanda. */
 export default function iniciar(secao) {
     iniciarTecnico(secao);
+    iniciarCodigos(secao);
 }

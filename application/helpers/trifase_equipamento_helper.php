@@ -54,10 +54,40 @@ function trifaseCatalogoLike(string $texto): string
     return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $texto);
 }
 
-/** Tipos de código são estruturais (a pesquisa e a Tarefa 003 dependem deles); as classificações ficam no vocabulário. */
+/**
+ * Tipos de código. Os três primeiros (além do principal, que é interno) são os campos fixos do cadastro e, nessa ordem, definem o
+ * código principal (o usado no nome e no campo legado). "Não sei classificar" guarda um código cuja natureza é desconhecida.
+ */
 function trifaseCatalogoTiposCodigo(): array
 {
-    return ['principal' => 'Principal', 'pcb' => 'PCB', 'pn' => 'P/N', 'oem' => 'OEM', 'chassi' => 'Chassi', 'comercial' => 'Modelo comercial', 'outro' => 'Outro'];
+    return ['principal' => 'Principal', 'pn' => 'Part Number (P/N)', 'pcb' => 'PCB / Chassi', 'modelo_placa' => 'Código do modelo da placa', 'oem' => 'OEM',
+        'comercial' => 'Modelo comercial do aparelho', 'outro' => 'Não sei classificar'];
+}
+
+/** Os três campos fixos do cadastro, na ordem de prioridade do código principal. */
+function trifaseCatalogoCodigosFixos(): array
+{
+    return ['pn', 'pcb', 'modelo_placa'];
+}
+
+/** Nome curto da identificação ("Marca · código"); sem código, só a marca. Único ponto de montagem: as comparações com a descrição da OS usam este. */
+function trifaseEquipamentoNome(string $marca, string $modelo = ''): string
+{
+    $marca = trim($marca);
+    $modelo = trim($modelo);
+
+    return $modelo === '' ? $marca : $marca . ' · ' . $modelo;
+}
+
+/** Rótulo de uma referência do catálogo: com código, "Marca · código · revisão"; sem código, "Marca · linha · sem código · #id". */
+function trifaseCatalogoRotulo(object $m): string
+{
+    $revisao = trim((string) ($m->revisao ?? ''));
+    if (trim((string) $m->modelo) !== '') {
+        return trifaseEquipamentoNome((string) $m->marca, (string) $m->modelo) . ($revisao !== '' ? ' · ' . $revisao : '');
+    }
+
+    return implode(' · ', array_filter([trim((string) $m->marca), trim((string) ($m->linha ?? '')), $revisao, 'sem código · #' . (int) $m->id], static fn ($x) => $x !== ''));
 }
 
 function trifaseCatalogoEstados(): array
@@ -76,6 +106,12 @@ function trifaseCatalogoChave(string $tipo, string $marca, string $nome, string 
     }
 
     return hash('sha256', json_encode($partes, JSON_THROW_ON_ERROR));
+}
+
+/** Cadastro sem nenhum código: a chave é própria de cada registro, então dois cadastros sem código nunca são tratados como duplicados. */
+function trifaseCatalogoChaveSemCodigo(): string
+{
+    return hash('sha256', 'sem-codigo|' . bin2hex(random_bytes(16)));
 }
 
 /** Guarda contra duplicidade acidental: variantes legítimas se distinguem pela diferença explícita. */

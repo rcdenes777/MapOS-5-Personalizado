@@ -263,7 +263,7 @@ class Os extends MY_Controller
             $this->data['valores']['clientes_id'] = (string) $this->equipamentoNovaOs->cliente_id;
             $this->data['valores']['cliente'] = (string) ($cliente->nomeCliente ?? '');
             // Não transportar selo/IMEI para a descrição que a página pública já exibe.
-            $this->data['valores']['descricaoProduto'] = $this->equipamentoNovaOs->marca . ' · ' . $this->equipamentoNovaOs->modelo;
+            $this->data['valores']['descricaoProduto'] = trifaseEquipamentoNome((string) $this->equipamentoNovaOs->marca, (string) $this->equipamentoNovaOs->modelo);
         }
         $this->data['equipamentoDoFormulario'] = null;
         $this->data['identificacaoIndisponivel'] = false;
@@ -394,7 +394,7 @@ class Os extends MY_Controller
                 $this->equipamentos_os->vincular((int) $id, $entrada, (int) $this->usuarioLogado(), $operacao);
                 $identificacao = $this->equipamentos_os->porOs((int) $id);
                 if ($identificacao === null || ! $this->db->where('idOs', (int) $id)->update('os', [
-                    'descricaoProduto' => $identificacao->marca . ' · ' . $identificacao->modelo,
+                    'descricaoProduto' => trifaseEquipamentoNome((string) $identificacao->marca, (string) $identificacao->modelo),
                 ])) {
                     throw new RuntimeException('Não foi possível confirmar a descrição do equipamento.');
                 }

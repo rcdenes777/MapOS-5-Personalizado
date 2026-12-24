@@ -8,6 +8,8 @@ $ocultos = static function (string $acao, array $extra = []) use ($csrfNome, $cs
     }
 };
 $tiposDeDado = Trifase_catalogo_atributo_model::TIPOS_DADO;
+$secoes = ['tecnica' => 'Características técnicas', 'complementar' => 'Informações complementares'];
+$recebidos = ['outro' => 'Outro equipamento', 'placa' => 'Placa eletrônica', 'celular' => 'Celular'];
 ?>
 <div class="grid min-w-0 gap-5 py-4">
     <header>
@@ -24,9 +26,10 @@ $tiposDeDado = Trifase_catalogo_atributo_model::TIPOS_DADO;
             <?= component('input', ['name' => 'rotulo', 'id' => 'cfg-categoria-nome', 'label' => 'Nova categoria', 'required' => true, 'attrs' => ['maxlength' => 80]]) ?>
             <?= component('button', ['label' => 'Adicionar categoria', 'type' => 'submit', 'variant' => 'outline']) ?>
         </form>
-        <form method="post" action="<?= e($acaoTipos) ?>" <?= js_module('formulario/padrao') ?> class="mt-3 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <form method="post" action="<?= e($acaoTipos) ?>" <?= js_module('formulario/padrao') ?> class="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
             <?php $ocultos('tipo'); ?>
             <?= component('input', ['name' => 'rotulo', 'id' => 'cfg-tipo-nome', 'label' => 'Novo tipo de equipamento', 'required' => true, 'attrs' => ['maxlength' => 80]]) ?>
+            <?= component('select', ['name' => 'recebido', 'id' => 'cfg-tipo-recebido', 'label' => 'Costuma ser recebido como', 'options' => $recebidos, 'help' => 'Só classifica o item físico na OS (placa, celular ou outro).']) ?>
             <?= component('select', ['name' => 'categoria_chave', 'id' => 'cfg-tipo-categoria', 'label' => 'Categoria', 'required' => true, 'options' => ['' => 'Escolha'] + array_column(array_filter($linhasCategorias, static fn ($c) => (int) $c->ativo === 1), 'rotulo', 'chave')]) ?>
             <?= component('button', ['label' => 'Adicionar tipo', 'type' => 'submit', 'variant' => 'outline']) ?>
         </form>
@@ -57,15 +60,17 @@ $tiposDeDado = Trifase_catalogo_atributo_model::TIPOS_DADO;
                     $emUso = (int) ($usoAtributos[$idConfig] ?? 0) > 0; ?>
                     <li class="min-w-0 rounded-card border border-border p-3">
                         <p class="break-words text-body-md text-text"><?= e($definicaoConfig->rotulo . ' · ' . ($tiposDeDado[$definicaoConfig->tipo_dado] ?? $definicaoConfig->tipo_dado) . ($definicaoConfig->unidade ? ' (' . $definicaoConfig->unidade . ')' : '') . ((int) $definicaoConfig->ativo ? '' : ' · desativado')) ?></p>
-                        <p class="text-caption text-muted"><?= e(implode(' · ', array_filter([(int) $definicaoConfig->obrigatorio ? 'obrigatório' : 'opcional', (int) $definicaoConfig->filtravel ? 'aparece nos filtros' : null, $emUso ? $usoAtributos[$idConfig] . ' valores gravados' : 'sem valores']))) ?></p>
+                        <p class="text-caption text-muted"><?= e(implode(' · ', array_filter([$secoes[$definicaoConfig->grupo] ?? $definicaoConfig->grupo, (int) $definicaoConfig->multiplo ? 'admite vários valores' : null, (int) $definicaoConfig->obrigatorio ? 'obrigatório' : 'opcional', (int) $definicaoConfig->filtravel ? 'aparece nos filtros' : null, $emUso ? $usoAtributos[$idConfig] . ' valores gravados' : 'sem valores']))) ?></p>
                         <details class="mt-2"><summary class="cursor-pointer text-label-md text-text">Editar</summary>
                             <form method="post" action="<?= e($acaoTipos) ?>" <?= js_module('formulario/padrao') ?> class="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
                                 <?php $ocultos('atributo_editar', ['id' => $idConfig]); ?>
                                 <?= component('input', ['name' => 'rotulo', 'id' => 'cfg-atr-nome-' . $idConfig, 'label' => 'Nome', 'value' => $definicaoConfig->rotulo, 'required' => true, 'attrs' => ['maxlength' => 80]]) ?>
                                 <?= component('input', ['name' => 'ordem', 'id' => 'cfg-atr-ordem-' . $idConfig, 'label' => 'Ordem de apresentação', 'value' => (string) $definicaoConfig->ordem, 'attrs' => ['inputmode' => 'numeric', 'maxlength' => 7]]) ?>
+                                <?= component('select', ['name' => 'grupo', 'id' => 'cfg-atr-grupo-' . $idConfig, 'label' => 'Seção do formulário', 'selected' => $definicaoConfig->grupo, 'options' => $secoes]) ?>
                                 <?php if (! $emUso) { ?>
                                     <?= component('select', ['name' => 'tipo_dado', 'id' => 'cfg-atr-dado-' . $idConfig, 'label' => 'Tipo de dado', 'selected' => $definicaoConfig->tipo_dado, 'options' => $tiposDeDado]) ?>
                                     <?= component('input', ['name' => 'unidade', 'id' => 'cfg-atr-unidade-' . $idConfig, 'label' => 'Unidade (só para número)', 'value' => (string) $definicaoConfig->unidade, 'attrs' => ['maxlength' => 20]]) ?>
+                                    <?= component('checkbox', ['name' => 'multiplo', 'id' => 'cfg-atr-multiplo-' . $idConfig, 'label' => 'Admite vários valores (só listas)', 'checked' => (bool) $definicaoConfig->multiplo]) ?>
                                 <?php } else { ?>
                                     <p class="text-caption text-muted sm:col-span-2">Tipo de dado e unidade não mudam enquanto há valores gravados. Para outro formato, crie um atributo novo e desative este.</p>
                                 <?php } ?>
@@ -104,8 +109,10 @@ $tiposDeDado = Trifase_catalogo_atributo_model::TIPOS_DADO;
                 <?php $ocultos('atributo', ['tipo_id' => $tipoEscolhido]); ?>
                 <?= component('input', ['name' => 'rotulo', 'id' => 'cfg-novo-nome', 'label' => 'Novo atributo', 'required' => true, 'attrs' => ['maxlength' => 80]]) ?>
                 <?= component('select', ['name' => 'tipo_dado', 'id' => 'cfg-novo-dado', 'label' => 'Tipo de dado', 'options' => $tiposDeDado]) ?>
+                <?= component('select', ['name' => 'grupo', 'id' => 'cfg-novo-grupo', 'label' => 'Seção do formulário', 'options' => $secoes]) ?>
                 <?= component('input', ['name' => 'unidade', 'id' => 'cfg-novo-unidade', 'label' => 'Unidade de medida (só para número)', 'help' => 'Ex.: V, kW, BTU/h.', 'attrs' => ['maxlength' => 20]]) ?>
                 <div class="grid gap-2">
+                    <?= component('checkbox', ['name' => 'multiplo', 'id' => 'cfg-novo-multiplo', 'label' => 'Admite vários valores (só listas)']) ?>
                     <?= component('checkbox', ['name' => 'obrigatorio', 'id' => 'cfg-novo-obr', 'label' => 'Obrigatório no cadastro técnico completo']) ?>
                     <?= component('checkbox', ['name' => 'filtravel', 'id' => 'cfg-novo-fil', 'label' => 'Aparece nos filtros do catálogo']) ?>
                 </div>

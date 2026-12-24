@@ -1,16 +1,20 @@
 <?php
+require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
 /**
- * Atributos técnicos do tipo escolhido, como campos opcionais.
+ * Atributos do tipo escolhido, como campos opcionais.
  *
  * @var int|null            $tipoAtributos      tipo (id) ou null
- * @var array<int, string>  $valoresAtributos   atributo_id => valor digitado (lista: id da opção; sim/não: 1 ou 0)
+ * @var array<int, mixed>   $valoresAtributos   atributo_id => valor digitado (lista: id da opção, ou lista de ids se admite vários; sim/não: 1 ou 0)
  * @var string              $prefixoAtributos   nome base do campo (attr ou equipamento_attr)
  * @var string              $idAtributos        prefixo dos ids no HTML
+ * @var string|null         $grupoAtributos     'tecnica' | 'complementar' | null (todos)
  * @var bool                $leituraAtributos   mostrar sem permitir edição (referência existente escolhida na OS)
  * @var bool                $exigirAtributos    cadastro técnico completo: obrigatórios viram required
  */
 $tipoAtributos = isset($tipoAtributos) && $tipoAtributos ? (int) $tipoAtributos : null;
-$definicoesAtributos = $tipoAtributos === null ? [] : trifaseCatalogoAtributos($this->db)->definicoes($tipoAtributos, true);
+$grupoAtributos = isset($grupoAtributos) && in_array($grupoAtributos, ['tecnica', 'complementar'], true) ? $grupoAtributos : null;
+$definicoesAtributos = $tipoAtributos === null ? [] : array_values(array_filter(trifaseCatalogoAtributos($this->db)->definicoes($tipoAtributos, true),
+    static fn ($d) => $grupoAtributos === null || $d->grupo === $grupoAtributos));
 $prefixoAtributos = $prefixoAtributos ?? 'attr';
 $idAtributos = $idAtributos ?? 'attr';
 $leituraAtributos = ! empty($leituraAtributos);
@@ -20,14 +24,32 @@ $valoresAtributos = $valoresAtributos ?? [];
 <?php foreach ($definicoesAtributos as $definicaoAtributo) { ?>
     <?php
     $idDefinicao = (int) $definicaoAtributo->id;
-    $valorAtributo = is_scalar($valoresAtributos[$idDefinicao] ?? null) ? (string) $valoresAtributos[$idDefinicao] : '';
+    $valorBruto = $valoresAtributos[$idDefinicao] ?? '';
+    $valorAtributo = is_scalar($valorBruto) ? (string) $valorBruto : '';
+    $rotuloAtributo = $definicaoAtributo->rotulo . ($definicaoAtributo->unidade !== null && $definicaoAtributo->unidade !== '' ? ' (' . $definicaoAtributo->unidade . ')' : '');
     $baseAtributo = [
-        'name' => $prefixoAtributos . '[' . $idDefinicao . ']', 'id' => $idAtributos . '-' . $idDefinicao,
-        'label' => $definicaoAtributo->rotulo . ($definicaoAtributo->unidade !== null && $definicaoAtributo->unidade !== '' ? ' (' . $definicaoAtributo->unidade . ')' : ''),
+        'name' => $prefixoAtributos . '[' . $idDefinicao . ']', 'id' => $idAtributos . '-' . $idDefinicao, 'label' => $rotuloAtributo,
         'disabled' => $leituraAtributos, 'required' => $exigirAtributos && (int) $definicaoAtributo->obrigatorio === 1 && ! $leituraAtributos,
     ];
     ?>
-    <?php if ($definicaoAtributo->tipo_dado === 'lista') { ?>
+    <?php if ($definicaoAtributo->tipo_dado === 'lista' && (int) $definicaoAtributo->multiplo === 1) { ?>
+        <?php $marcadas = array_map('strval', is_array($valorBruto) ? $valorBruto : []); ?>
+        <fieldset class="min-w-0 sm:col-span-2" aria-describedby="<?= e($idAtributos . '-' . $idDefinicao . '-ajuda') ?>">
+            <legend class="text-label-md text-text"><?= e($rotuloAtributo) ?></legend>
+            <?php if (! $leituraAtributos) { ?><input type="hidden" name="<?= e($prefixoAtributos . '[' . $idDefinicao . '][]') ?>" value=""><?php } ?>
+            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                <?php foreach ($definicaoAtributo->opcoes as $opcaoAtributo) {
+                    $marcada = in_array((string) $opcaoAtributo->id, $marcadas, true);
+                    if ((int) $opcaoAtributo->ativo !== 1 && ! $marcada) {
+                        continue;
+                    } ?>
+                    <?= component('checkbox', ['name' => $prefixoAtributos . '[' . $idDefinicao . '][]', 'id' => $idAtributos . '-' . $idDefinicao . '-' . (int) $opcaoAtributo->id, 'value' => (string) $opcaoAtributo->id,
+                        'label' => $opcaoAtributo->rotulo . ((int) $opcaoAtributo->ativo === 1 ? '' : ' (desativada)'), 'checked' => $marcada, 'disabled' => $leituraAtributos]) ?>
+                <?php } ?>
+            </div>
+            <p id="<?= e($idAtributos . '-' . $idDefinicao . '-ajuda') ?>" class="mt-1 text-caption text-muted">Marque todas as que se aplicam. Marcar várias não comprova compatibilidade entre equipamentos.</p>
+        </fieldset>
+    <?php } elseif ($definicaoAtributo->tipo_dado === 'lista') { ?>
         <?php
         $opcoesAtributo = ['' => 'Não informado'];
         foreach ($definicaoAtributo->opcoes as $opcaoAtributo) {
@@ -45,6 +67,6 @@ $valoresAtributos = $valoresAtributos ?? [];
         <?= component('input', $baseAtributo + ['value' => $valorAtributo, 'attrs' => ['maxlength' => 255, 'autocomplete' => 'off']]) ?>
     <?php } ?>
 <?php } ?>
-<?php if ($tipoAtributos !== null && $definicoesAtributos === []) { ?>
-    <p class="text-caption text-muted sm:col-span-2">Este tipo ainda não tem atributos configurados.</p>
+<?php if ($tipoAtributos !== null && $definicoesAtributos === [] && $grupoAtributos !== 'complementar') { ?>
+    <p class="text-caption text-muted sm:col-span-2">Este tipo ainda não tem atributos nesta seção.</p>
 <?php } ?>

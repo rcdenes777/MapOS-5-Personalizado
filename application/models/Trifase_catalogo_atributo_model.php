@@ -477,8 +477,8 @@ class Trifase_catalogo_atributo_model extends CI_Model
             }
             $mudou = new DomainException('A configuração do atributo "' . $definicao->rotulo . '" mudou enquanto você preenchia. Recarregue a página e confira antes de salvar.');
             if ($passo['acao'] === 'apagar') {
-                // Esvaziar um atributo que passou a ser obrigatório (e ativo) não é permitido; o valor gravado fica como está.
-                if ((int) $definicao->obrigatorio === 1 && (int) $definicao->ativo === 1) {
+                // Esvaziar um atributo que passou a ser obrigatório, ou que foi desativado, não é permitido: o valor gravado fica como está.
+                if ((int) $definicao->obrigatorio === 1 || (int) $definicao->ativo !== 1) {
                     throw $mudou;
                 }
 

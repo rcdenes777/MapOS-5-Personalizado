@@ -1037,6 +1037,26 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertCount(2, $this->valor($id, $cap)->itens, 'Nada mudou.');
     }
 
+    public function testGravacaoPlanejadaParaLimparRecusaSeOAtributoFoiDesativadoMasLimpaQuandoAtivoEOpcional(): void
+    {
+        $fonte = $this->tipo('fonte_atx');
+        $pot = $this->atr('fonte_atx', 'potencia_nominal');
+        $id = $this->semCodigo('Desativa', 'fonte_atx');
+        $this->ar()->aplicar($id, $this->ar()->planejar($fonte, [(string) $pot => '650'], false), 7);
+        $plano = $this->ar()->planejar($fonte, [(string) $pot => ''], false, $this->ar()->valoresDoModelo($id));
+        $this->ar()->alternarAtributo($pot, false, 1);
+        try {
+            $this->ar()->aplicar($id, $plano, 7);
+            $this->fail('Apagou o valor de um atributo desativado.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('mudou enquanto', $e->getMessage());
+        }
+        $this->assertSame('650 W', $this->ar()->formatar($this->valor($id, $pot)), 'O valor de atributo desativado é preservado.');
+        $this->ar()->alternarAtributo($pot, true, 1);
+        $this->ar()->aplicar($id, $this->ar()->planejar($fonte, [(string) $pot => ''], false, $this->ar()->valoresDoModelo($id)), 7);
+        $this->assertNull($this->valor($id, $pot), 'Controle: ativo e opcional, a limpeza normal funciona.');
+    }
+
     public function testGravacaoPlanejadaParaLimparRecusaSeOAtributoPassouAObrigatorio(): void
     {
         $fonte = $this->tipo('fonte_atx');

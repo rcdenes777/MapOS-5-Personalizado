@@ -1,5 +1,6 @@
 <?php
 
+require_once APPPATH . 'controllers/Trifase_financeiro.php';
 require_once APPPATH . 'models/Trifase_financeiro_model.php';
 require_once APPPATH . 'models/Financeiro_model.php';
 require_once APPPATH . 'libraries/Trifase_financeiro_busca.php';
@@ -215,6 +216,83 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->recusa(fn () => $enviar($aba), 'mudou');
         $enviar($this->f->revisaoHistorico(26));
         $this->verificar(12000, 3000, 0, 'Parcialmente pago', 18000, 6000);
+    }
+
+    /** Outra aba grava entre duas leituras da tela: a página que não mostra a devolução não pode autorizar outra. */
+    public function testDevolucaoGravadaDuranteALeituraDaTelaNaoAutorizaRepeticao(): void
+    {
+        $this->cobrar();
+        foreach (['revisaoHistorico', 'resumo', 'historico', 'composicao', 'recebimentosDisponiveis'] as $ponto) {
+            $a = $this->receber($this->f->resumo(26)['saldo_c']);
+            $modelo = new class() extends Trifase_financeiro_model {
+                public string $ponto = '';
+                public ?Closure $intercalar = null;
+                private function depois(string $metodo, mixed $lido): mixed
+                {
+                    if ($metodo === $this->ponto && $this->intercalar !== null) {
+                        $acao = $this->intercalar;
+                        $this->intercalar = null;
+                        $acao();
+                    }
+                    return $lido;
+                }
+                public function revisaoHistorico(int $osId): int
+                {
+                    return $this->depois(__FUNCTION__, parent::revisaoHistorico($osId));
+                }
+                public function resumo(int $osId): array
+                {
+                    return $this->depois(__FUNCTION__, parent::resumo($osId));
+                }
+                public function historico(int $osId): array
+                {
+                    return $this->depois(__FUNCTION__, parent::historico($osId));
+                }
+                public function composicao(int $osId): array
+                {
+                    return $this->depois(__FUNCTION__, parent::composicao($osId));
+                }
+                public function recebimentosDisponiveis(int $osId): array
+                {
+                    return $this->depois(__FUNCTION__, parent::recebimentosDisponiveis($osId));
+                }
+            };
+            $modelo->db = $this->db;
+            $modelo->ponto = $ponto;
+            $modelo->intercalar = fn () => $this->devolver($a, 3000, false);
+            $c = new class() extends Trifase_financeiro {
+                public object $db;
+                public object $input;
+                public object $financeiro_os;
+                public $data = [];
+                public function __construct()
+                {
+                    $this->input = new class() {
+                        public function method($maiusculo = false)
+                        {
+                            return 'GET';
+                        }
+                        public function post($campo = null, $xss = null)
+                        {
+                            return null;
+                        }
+                    };
+                }
+                public function layout()
+                {
+                    return $this->data;
+                }
+            };
+            $c->db = $this->db;
+            $c->financeiro_os = $modelo;
+            $tela = $this->invokeMethod($c, 'tela', [$this->db->where('idOs', 26)->get('os')->row()]);
+            $this->assertNull($modelo->intercalar, $ponto);
+            $devolucao = $this->f->revisaoHistorico(26);
+            if (! in_array($devolucao, array_map('intval', array_column($tela['financeiroEventos'], 'id')), true)) {
+                $this->assertLessThan($devolucao, $tela['historicoRevisao'], $ponto);
+            }
+            $this->recusa(fn () => $this->f->devolver(26, $a, 3000, '2026-11-05', 'Pix', 'Sem conserto', false, $this->k(), 7, $tela['historicoRevisao']), 'mudou');
+        }
     }
 
     public function testDevolucaoRecusaDadosInvalidosEOutraOs(): void

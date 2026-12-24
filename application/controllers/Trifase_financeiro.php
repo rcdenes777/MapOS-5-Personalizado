@@ -376,6 +376,8 @@ class Trifase_financeiro extends MY_Controller
     private function tela(object $os, ?string $erro = null)
     {
         $gerida = trifaseFinanceiroOsGerida($this->db, (int) $os->idOs);
+        // Lida antes de tudo: nunca é mais nova que os valores exibidos; na dúvida, a gravação é recusada.
+        $this->data['historicoRevisao'] = $gerida ? $this->financeiro_os->revisaoHistorico((int) $os->idOs) : 0;
         $cancelamentoPendente = $this->db->table_exists('trifase_cancelamentos')
             ? $this->db->select('id, tipo, criado_em, retrato')->where('os_id', (int) $os->idOs)->where_in('tipo', ['solicitar', 'retirar', 'confirmar'])->order_by('id', 'desc')->get('trifase_cancelamentos', 1)->row()
             : null;
@@ -392,7 +394,6 @@ class Trifase_financeiro extends MY_Controller
         $this->data['financeiroEventos'] = $gerida ? $this->financeiro_os->historico((int) $os->idOs) : [];
         $this->data['financeiroComposicao'] = $gerida ? $this->financeiro_os->composicao((int) $os->idOs) : null;
         $this->data['financeiroDisponiveis'] = $gerida ? $this->financeiro_os->recebimentosDisponiveis((int) $os->idOs) : [];
-        $this->data['historicoRevisao'] = $gerida ? $this->financeiro_os->revisaoHistorico((int) $os->idOs) : 0;
         $this->data['devolucaoSemVinculo'] = $gerida && $this->financeiro_os->temDevolucaoSemVinculo((int) $os->idOs);
         $this->data['cobrancaOperacoes'] = $gerida && $os->status !== 'Cancelado' && $this->financeiro_os->operacoesDeCobrancaDisponiveis();
         $this->data['financeiroErro'] = $erro;

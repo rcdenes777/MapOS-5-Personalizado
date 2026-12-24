@@ -177,14 +177,14 @@ final class TrifaseGarantiaOperacoesTest extends MaposTestCase
     public function testTrocaPodeCriarASubstitutaComTipoEAtributosTecnicosOpcionaisEIdempotente(): void
     {
         $a = $this->avaliar('troca');
-        $tipo = (int) $this->db->where(['grupo' => 'tipo_equipamento', 'chave' => 'placa_ar_condicionado'])->get('trifase_catalogo_vocabulario')->row()->id;
-        $capacidade = (int) $this->db->where(['tipo_id' => $tipo, 'chave' => 'capacidade_btu'])->get('trifase_catalogo_atributos')->row()->id;
-        $dados = array_replace($this->troca(), ['marca' => 'Nova', 'modelo' => 'GAR-TEC-1', 'revisao' => 'V1', 'tipo_id' => (string) $tipo, 'atributos' => [(string) $capacidade => '18000']]);
+        $tipo = (int) $this->db->where(['grupo' => 'tipo_equipamento', 'chave' => 'fonte_atx'])->get('trifase_catalogo_vocabulario')->row()->id;
+        $capacidade = (int) $this->db->where(['tipo_id' => $tipo, 'chave' => 'potencia_nominal'])->get('trifase_catalogo_atributos')->row()->id;
+        $dados = array_replace($this->troca(), ['marca' => 'Nova', 'modelo' => 'GAR-TEC-1', 'revisao' => 'V1', 'tipo_id' => (string) $tipo, 'atributos' => [(string) $capacidade => '750']]);
         $evento = $this->g->trocar($this->id, $dados, $a, 7, $this->chave('troca'));
         $this->assertSame($evento, $this->g->trocar($this->id, $dados, $a, 7, $this->chave('troca')), 'Reenvio idempotente com atributos.');
         $modelo = $this->db->where('modelo', 'GAR-TEC-1')->get('trifase_equipamento_modelos')->row();
         $this->assertSame([$tipo, 'V1'], [(int) $modelo->tipo_id, $modelo->revisao]);
-        $this->assertEquals(18000, $this->db->where(['modelo_id' => $modelo->id, 'atributo_id' => $capacidade])->get('trifase_catalogo_valores')->row()->valor_numero);
+        $this->assertEquals(750, $this->db->where(['modelo_id' => $modelo->id, 'atributo_id' => $capacidade])->get('trifase_catalogo_valores')->row()->valor_numero);
         $this->assertSame(1, $this->db->where('modelo', 'GAR-TEC-1')->count_all_results('trifase_equipamento_modelos'));
     }
     public function testReferenciaRecusadaNaTrocaNaoDeixaResiduoNemBaixaEstoque(): void

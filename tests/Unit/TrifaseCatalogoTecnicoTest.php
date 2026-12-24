@@ -276,10 +276,25 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         return (int) $this->db->where(['atributo_id' => $atributo, 'chave' => $chave])->get('trifase_catalogo_opcoes')->row()->id;
     }
 
-    /** @return array{0: int, 1: int, 2: int, 3: int} tipo A (ar-condicionado), capacidade, aplicação, plataforma */
+    /** @var array{0: int, 1: int, 2: int, 3: int}|null */
+    private ?array $tipoClima = null;
+
+    /**
+     * Tipo "Placa eletrônica — Condensadora" mais dois atributos de teste que as sementes não trazem (número e texto filtráveis),
+     * criados pela própria API administrativa: [tipo, capacidade numérica, aplicação (semente), plataforma de texto].
+     *
+     * @return array{0: int, 1: int, 2: int, 3: int}
+     */
     private function arCondicionado(): array
     {
-        return [$this->tipo('placa_ar_condicionado'), $this->atr('placa_ar_condicionado', 'capacidade_btu'), $this->atr('placa_ar_condicionado', 'aplicacao'), $this->atr('placa_ar_condicionado', 'plataforma')];
+        if ($this->tipoClima === null) {
+            $tipo = $this->tipo('placa_condensadora');
+            $capacidade = $this->ar()->criarAtributo($tipo, ['rotulo' => 'Capacidade BTU', 'tipo_dado' => 'numero', 'unidade' => 'BTU/h', 'filtravel' => '1'], 1);
+            $plataforma = $this->ar()->criarAtributo($tipo, ['rotulo' => 'Plataforma', 'tipo_dado' => 'texto', 'filtravel' => '1'], 1);
+            $this->tipoClima = [$tipo, $capacidade, $this->atr('placa_condensadora', 'aplicacao'), $plataforma];
+        }
+
+        return $this->tipoClima;
     }
 
     private function nova(string $marca, string $codigo, int $tipo, array $atributos, array $extra = []): int
@@ -297,8 +312,8 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertCount(6, $this->ar()->categorias());
         $rotulos = array_map(static fn ($t) => $t->rotulo, $this->ar()->tipos());
         sort($rotulos);
-        $this->assertSame(['Fonte ATX', 'Inversor de frequência industrial', 'Inversor solar', 'Placa de ar-condicionado', 'Placa de notebook', 'Placa-mãe de computador'], $rotulos);
-        $this->assertCount(7, $this->ar()->definicoes($this->tipo('placa_ar_condicionado')));
+        $this->assertSame(['Ar-condicionado completo', 'Fonte ATX', 'Inversor de frequência', 'Inversor solar', 'Notebook', 'Placa eletrônica — Condensadora', 'Placa eletrônica — Evaporadora', 'Placa eletrônica — Outros', 'Placa-mãe de computador'], $rotulos);
+        $this->assertCount(8, $this->ar()->definicoes($this->tipo('placa_condensadora')));
         $this->assertSame(0, $this->db->where('obrigatorio', 1)->count_all_results('trifase_catalogo_atributos'), 'Nenhuma obrigatoriedade por padrão.');
         $this->assertSame(0, $this->db->count_all('trifase_catalogo_valores'), 'Nenhum valor é inventado.');
         $this->assertSame(0, $this->db->where('tipo_id IS NOT NULL', null, false)->count_all_results('trifase_equipamento_modelos'), 'Os modelos antigos não são classificados.');
@@ -371,7 +386,7 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         [$ar, $capacidade, $aplicacao, $plataforma] = $this->arCondicionado();
         $wifi = $this->ar()->criarAtributo($ar, ['rotulo' => 'Possui Wi-Fi', 'tipo_dado' => 'booleano'], 1);
         $potenciaFonte = $this->atr('fonte_atx', 'potencia_nominal');
-        $opcaoTecnologia = $this->opc($this->atr('placa_ar_condicionado', 'tecnologia'), 'inverter');
+        $opcaoTecnologia = $this->opc($this->atr('placa_condensadora', 'tecnologia'), 'inverter');
         $antes = [$this->db->count_all('trifase_equipamento_modelos'), $this->db->count_all('trifase_catalogo_valores')];
         $invalidos = [
             'texto em campo numérico' => [$capacidade => 'abc'],
@@ -395,7 +410,7 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
             }
         }
         $this->assertSame($antes, [$this->db->count_all('trifase_equipamento_modelos'), $this->db->count_all('trifase_catalogo_valores')], 'Entrada inválida não grava nem a referência.');
-        $id = $this->nova('Marca', 'VAL-OK', $ar, [$capacidade => '12000', $aplicacao => (string) $this->opc($aplicacao, 'condensadora'), $plataforma => ' Plataforma X ', $wifi => '0']);
+        $id = $this->nova('Marca', 'VAL-OK', $ar, [$capacidade => '12000', $aplicacao => (string) $this->opc($aplicacao, 'split_hi_wall'), $plataforma => ' Plataforma X ', $wifi => '0']);
         $capacidadeGravada = $this->db->where(['modelo_id' => $id, 'atributo_id' => $capacidade])->get('trifase_catalogo_valores')->row();
         $this->assertEquals(12000, $capacidadeGravada->valor_numero, 'Número é armazenado como número, não como texto.');
         $this->assertNull($capacidadeGravada->valor_texto);
@@ -472,8 +487,8 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertSame([$id], $this->ids('', ['tipo' => (string) $fonte, 'min' => [$capacidade => '99999']]), '...nem interferem nos filtros do tipo atual (atributo de outro tipo é ignorado).');
         $this->assertSame(['Potência nominal'], array_column($this->ar()->retrato($id, $fonte), 'rotulo'), 'O retrato da OS só leva os valores do tipo atual.');
         $historico = $this->db->where(['tipo' => 'modelo', 'recurso_id' => $id, 'operacao' => 'troca-confirmada-0001'])->get('trifase_cadastros_eventos')->row();
-        $this->assertSame('Placa de ar-condicionado', json_decode($historico->antes, true)['tipo']);
-        $this->assertArrayHasKey('Placa de ar-condicionado / Capacidade', json_decode($historico->antes, true)['atributos']);
+        $this->assertSame('Placa eletrônica — Condensadora', json_decode($historico->antes, true)['tipo']);
+        $this->assertArrayHasKey('Placa eletrônica — Condensadora / Capacidade BTU', json_decode($historico->antes, true)['atributos']);
         $this->assertSame('Fonte ATX', json_decode($historico->depois, true)['tipo']);
         $this->assertSame('750 W', json_decode($historico->depois, true)['atributos']['Fonte ATX / Potência nominal']);
         // Voltar ao tipo anterior também pede confirmação, e os valores reaparecem.
@@ -509,10 +524,10 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
     {
         [$ar, $capacidade, $aplicacao, $plataforma] = $this->arCondicionado();
         $wifi = $this->ar()->criarAtributo($ar, ['rotulo' => 'Possui Wi-Fi', 'tipo_dado' => 'booleano', 'filtravel' => '1'], 1);
-        $firmware = $this->atr('placa_ar_condicionado', 'firmware');
-        $evaporadora = (string) $this->opc($aplicacao, 'evaporadora');
+        $firmware = $this->atr('placa_condensadora', 'firmware');
+        $evaporadora = (string) $this->opc($aplicacao, 'cassete');
         $r1 = $this->nova('Gen', 'R1', $ar, [$capacidade => '9000', $aplicacao => $evaporadora, $plataforma => 'Platform ABC-1', $wifi => '1', $firmware => 'fw-x']);
-        $r2 = $this->nova('Gen', 'R2', $ar, [$capacidade => '12000', $aplicacao => (string) $this->opc($aplicacao, 'condensadora'), $plataforma => 'XYZ', $wifi => '0']);
+        $r2 = $this->nova('Gen', 'R2', $ar, [$capacidade => '12000', $aplicacao => (string) $this->opc($aplicacao, 'split_hi_wall'), $plataforma => 'XYZ', $wifi => '0']);
         $r3 = $this->nova('Gen', 'R3', $ar, [$capacidade => '18000', $aplicacao => $evaporadora, $plataforma => 'abc 1 beta']);
         $this->assertSame([$r2, $r3], $this->ids('', ['tipo' => (string) $ar, 'min' => [$capacidade => '10000']]), 'Comparação numérica: 9000 não é "maior" que 10000.');
         $this->assertSame([$r1, $r2], $this->ids('', ['tipo' => (string) $ar, 'max' => [$capacidade => '12000']]));
@@ -545,12 +560,12 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
     public function testAlterarDefinicoesNaoMudaORetratoDasOsAntigasEOsNaoAlteraOCadastroUniversal(): void
     {
         [$ar, $capacidade, $aplicacao] = $this->arCondicionado();
-        $evaporadora = $this->opc($aplicacao, 'evaporadora');
+        $evaporadora = $this->opc($aplicacao, 'cassete');
         $this->eq->vincular(1, $this->dados(['selo' => 'S-H', 'revisao' => 'V1', 'tipo_id' => (string) $ar, 'atributos' => [(string) $capacidade => '12000', (string) $aplicacao => (string) $evaporadora]]), 7, $this->chave());
         $os = $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row_array();
         $retrato = json_decode($os['referencia'], true);
-        $this->assertSame(['placa_ar_condicionado', 'climatizacao'], [$retrato['tipo']['chave'], $retrato['categoria']['chave']]);
-        $this->assertEquals(['Capacidade' => '12000 BTU/h', 'Aplicação' => 'Evaporadora'], array_column($retrato['atributos'], 'valor', 'rotulo'));
+        $this->assertSame(['placa_condensadora', 'climatizacao'], [$retrato['tipo']['chave'], $retrato['categoria']['chave']]);
+        $this->assertEquals(['Capacidade BTU' => '12000 BTU/h', 'Aplicação' => 'Cassete'], array_column($retrato['atributos'], 'valor', 'rotulo'));
         $modelo = $retrato['modelo_id'];
         // Definições e valores mudam depois.
         $this->ar()->editarAtributo($capacidade, ['rotulo' => 'Capacidade nominal', 'tipo_dado' => 'numero', 'unidade' => 'BTU/h'], 1);
@@ -559,7 +574,7 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->ar()->renomearVocabulo($ar, 'Placa de ar-condicionado (nova grafia)', 1);
         $this->cat->alterarTecnico($modelo, ['tipo_id' => (string) $ar, 'atributos' => [(string) $capacidade => '18000']], $this->cat->versao($modelo), 'Correção do catálogo', 7, $this->chave());
         $this->assertSame($os, $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row_array(), 'A OS antiga continua exatamente igual.');
-        $this->assertSame('12000 BTU/h', array_column(json_decode($this->eq->porOs(1)->referencia, true)['atributos'], 'valor', 'rotulo')['Capacidade']);
+        $this->assertSame('12000 BTU/h', array_column(json_decode($this->eq->porOs(1)->referencia, true)['atributos'], 'valor', 'rotulo')['Capacidade BTU']);
         // Em outra OS, escolher a referência existente e digitar atributos diferentes não altera o cadastro universal.
         $antes = [$this->db->count_all('trifase_equipamento_modelos'), $this->ar()->resumo($modelo)];
         $this->eq->vincular(2, $this->dados(['selo' => 'S-I', 'modelo_id' => (string) $modelo, 'atributos' => [(string) $capacidade => '99999']]), 8, $this->chave());
@@ -636,6 +651,263 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertCount(1, $r['equivalentes'], 'ABC-2 e ABC 2 (mesma revisão) são equivalentes por grafia.');
         $this->assertEqualsCanonicalizing([$a, (int) array_values(array_filter($antes, static fn ($m) => $m['modelo'] === 'ABC 2'))[0]['id']], $r['equivalentes'][0]);
         $this->assertSame($antes, $this->db->get('trifase_equipamento_modelos')->result_array(), 'A auditoria não altera nada.');
+    }
+
+    // ---- Refinamento: cadastro de equipamentos e placas ---------------------------------------------------
+
+    /** Tipo + marca, sem código nenhum. */
+    private function semCodigo(string $marca, string $tipoChave = 'placa_condensadora', array $extra = []): int
+    {
+        return $this->cat->criar(null, $marca, '', 7, ['tipo_id' => (string) $this->tipo($tipoChave), 'exigir_tipo' => true] + $extra)['id'];
+    }
+
+    public function testCadastroSoComTipoEMarcaSemNenhumCodigoEDoisSemCodigoNaoSaoDuplicados(): void
+    {
+        $a = $this->semCodigo('Samsung');
+        $b = $this->semCodigo('Samsung');
+        $this->assertNotSame($a, $b, 'Dois cadastros sem código nunca são considerados duplicados.');
+        $linha = $this->db->where('id', $a)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame(['', 'placa', $this->tipo('placa_condensadora')], [$linha->modelo, $linha->tipo, (int) $linha->tipo_id], 'O item recebido vem do tipo escolhido.');
+        $this->assertNull($linha->chave_identidade);
+        $this->assertSame(0, $this->db->where('modelo_id', $a)->count_all_results('trifase_catalogo_codigos'), 'Nenhum código inventado.');
+        $this->assertContains($a, $this->ids('Samsung'), 'Localizável pela marca.');
+        $this->assertContains($b, $this->ids('Samsung'));
+        $this->assertSame('Samsung · sem código · #' . $a, trifaseCatalogoRotulo($linha));
+        $this->assertSame([], $this->cat->auditar()['sem_principal'], 'Cadastro sem código não é divergência.');
+    }
+
+    public function testMarcaETipoSaoOsUnicosObrigatorios(): void
+    {
+        foreach ([['marca' => '', 'tipo' => true], ['marca' => 'LG', 'tipo' => false]] as $caso) {
+            try {
+                $this->cat->criar(null, $caso['marca'], '', 7, ['tipo_id' => $caso['tipo'] ? (string) $this->tipo('notebook') : '', 'exigir_tipo' => true]);
+                $this->fail('Aceitou cadastro sem ' . ($caso['tipo'] ? 'marca' : 'tipo'));
+            } catch (DomainException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        $this->assertSame(2, $this->db->count_all('trifase_equipamento_modelos'), 'Nada foi gravado pelas recusas.');
+    }
+
+    public function testComplementarCodigoDepoisTornaOPrimeiroOPrincipalSincronizaOLegadoENaoFunde(): void
+    {
+        $id = $this->semCodigo('LG');
+        $outro = $this->semCodigo('LG');
+        $v = $this->cat->versao($id);
+        $v = $this->cat->alterarCodigo($id, 'adicionar', ['tipo' => 'pn', 'valor' => 'EBR 7777-01', 'estado' => '', 'fonte' => ''], $v, 'Etiqueta lida', 7, $this->chave());
+        $linha = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame('EBR 7777-01', $linha->modelo, 'O primeiro código passa a ser o principal (campo legado).');
+        $this->assertNotNull($linha->chave_identidade);
+        $this->assertSame('EBR 7777-01', $this->db->where(['modelo_id' => $id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->valor);
+        $this->assertSame([$id], $this->ids('ebr7777'), 'Pesquisável sem hífen nem espaço.');
+        $this->assertSame([], $this->cat->auditar()['principal_diferente']);
+        // O segundo cadastro sem código recebe o mesmo código com outra grafia: recusa, sem fundir.
+        try {
+            $this->cat->alterarCodigo($outro, 'adicionar', ['tipo' => 'pn', 'valor' => 'ebr-7777-01', 'estado' => '', 'fonte' => ''], $this->cat->versao($outro), 'Mesma etiqueta', 7, $this->chave());
+            $this->fail('Aceitou código que cria equivalente.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$id], array_map(static fn ($m) => (int) $m->id, $e->parecidos));
+        }
+        $this->assertSame('', $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row()->modelo, 'O segundo continua sem código.');
+        $this->assertSame(0, $this->db->where('modelo_id', $outro)->count_all_results('trifase_catalogo_codigos'));
+    }
+
+    public function testTresCodigosFixosMaisAdicionaisTodosPesquisaveisEMultiplosDoMesmoTipo(): void
+    {
+        $id = $this->cat->criar(null, 'Samsung', '', 7, ['tipo_id' => (string) $this->tipo('placa_condensadora'), 'exigir_tipo' => true, 'codigos' => [
+            ['tipo' => 'pn', 'valor' => 'DB92-05593L'], ['tipo' => 'pcb', 'valor' => ''], ['tipo' => 'modelo_placa', 'valor' => 'AR09 Board 02'],
+            ['tipo' => 'pn', 'valor' => 'DB92-05593M'], ['tipo' => 'oem', 'valor' => '000123-AB'], ['tipo' => 'outro', 'valor' => 'ABC-0042'], ['tipo' => 'pn', 'valor' => 'db92 05593l'],
+        ]])['id'];
+        $tipos = array_count_values(array_map(static fn ($c) => $c->tipo, $this->cat->codigos($id)));
+        $this->assertEquals(['principal' => 1, 'pn' => 2, 'modelo_placa' => 1, 'oem' => 1, 'outro' => 1], $tipos, 'Dois P/N; o repetido com outra grafia é ignorado; vazio não grava.');
+        $this->assertSame('DB92-05593L', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->modelo, 'Principal: o primeiro entre P/N, PCB e modelo da placa.');
+        foreach (['DB92-05593L', 'db9205593m', 'ar09board02', '000123ab', 'ABC0042'] as $termo) {
+            $this->assertSame([$id], array_values(array_intersect($this->ids($termo), [$id])), "Pesquisa por $termo.");
+        }
+        $this->assertNotContains($id, $this->ids('XYZ999'));
+        $this->assertSame('ABC-0042', $this->db->where(['modelo_id' => $id, 'tipo' => 'outro'])->get('trifase_catalogo_codigos')->row()->valor, 'Texto original preservado.');
+    }
+
+    public function testCodigoPrincipalSemPnUsaOPrimeiroDosFixosNaOrdemPnPcbModeloPlaca(): void
+    {
+        $id = $this->cat->criar(null, 'Daikin', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'exigir_tipo' => true, 'codigos' => [['tipo' => 'modelo_placa', 'valor' => 'MP-1'], ['tipo' => 'pcb', 'valor' => 'PCB-9']]])['id'];
+        $this->assertSame('PCB-9', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->modelo);
+    }
+
+    public function testVarianteSoEExigidaQuandoHaDiferencaEOMotivoFicaSendoAJustificativa(): void
+    {
+        $a = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'revisao' => 'R1', 'codigos' => [['tipo' => 'pn', 'valor' => 'EBR 100']]])['id'];
+        try {
+            $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'revisao' => 'R1', 'codigos' => [['tipo' => 'pn', 'valor' => 'EBR-100']]]);
+            $this->fail('Equivalente aceito.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$a], array_map(static fn ($m) => (int) $m->id, $e->parecidos));
+        }
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('justificativa');
+        $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'revisao' => 'R1', 'variante' => 'Firmware 2.0', 'codigos' => [['tipo' => 'pn', 'valor' => 'EBR-100']]]);
+    }
+
+    public function testVarianteJustificadaCriaOutroCadastroSemFundir(): void
+    {
+        $a = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'codigos' => [['tipo' => 'pn', 'valor' => 'EBR 100']]])['id'];
+        $b = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('placa_evaporadora'), 'variante' => 'Firmware 2.0', 'motivo' => 'Mesma placa com firmware diferente',
+            'codigos' => [['tipo' => 'pn', 'valor' => 'EBR-100']]])['id'];
+        $this->assertNotSame($a, $b);
+        $this->assertSame(1, $this->db->where(['tipo' => 'modelo', 'recurso_id' => $b])->count_all_results('trifase_cadastros_eventos'), 'A justificativa fica no histórico.');
+    }
+
+    /** @return array{0: int, 1: int} tipo e atributo de capacidades (valores múltiplos) */
+    private function capacidades(): array
+    {
+        $tipo = $this->tipo('placa_condensadora');
+
+        return [$tipo, $this->atr('placa_condensadora', 'capacidades')];
+    }
+
+    public function testMultiplasCapacidadesSaoLinhasPorOpcaoComUnicidadeEOrdemEstavel(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $o = fn (string $k) => (string) $this->opc($cap, $k);
+        $id = $this->cat->criar(null, 'Samsung', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [$o('36000'), $o('9000'), '', $o('18000'), $o('9000')]]])['id'];
+        $linhas = $this->db->where(['modelo_id' => $id, 'atributo_id' => $cap])->get('trifase_catalogo_valores')->result();
+        $this->assertCount(3, $linhas, 'Uma linha por capacidade; repetida na entrada não duplica.');
+        $valor = $this->valor($id, $cap);
+        $this->assertSame('9.000, 18.000, 36.000', $this->ar()->formatar($valor), 'Mostra na ordem das opções, não na ordem de digitação.');
+        $this->assertEqualsCanonicalizing([$o('9000'), $o('18000'), $o('36000')], $this->ar()->valoresParaFormulario($id, $tipo)[$cap]);
+        // O banco impede a mesma capacidade duas vezes no mesmo cadastro.
+        $this->db->db_debug = false;
+        $this->assertFalse(@$this->db->insert('trifase_catalogo_valores', ['modelo_id' => $id, 'atributo_id' => $cap, 'opcao_id' => $this->opc($cap, '9000'), 'chave_valor' => (string) $this->opc($cap, '9000'), 'usuario_id' => 1, 'atualizado_em' => '2026-12-01 00:00:00']));
+    }
+
+    public function testAlterarConjuntoDeCapacidadesAcrescentaRetiraEPreservaOutrosValoresEHistorico(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $o = fn (string $k) => (string) $this->opc($cap, $k);
+        $aplicacao = $this->atr('placa_condensadora', 'aplicacao');
+        $id = $this->cat->criar(null, 'Samsung', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [$o('9000'), $o('12000')], (string) $aplicacao => (string) $this->opc($aplicacao, 'split_hi_wall')]])['id'];
+        $v = $this->cat->versao($id);
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [$o('12000'), $o('24000')]]], $v, 'Conferido na bancada', 7, $this->chave());
+        $this->assertSame('12.000, 24.000', $this->ar()->formatar($this->valor($id, $cap)));
+        $this->assertSame('Split Hi-Wall', $this->ar()->formatar($this->valor($id, $aplicacao)), 'Atributo não enviado permanece.');
+        $h = $this->db->where(['tipo' => 'modelo', 'recurso_id' => $id])->order_by('id', 'desc')->get('trifase_cadastros_eventos', 1)->row();
+        $this->assertSame('9.000, 12.000', json_decode($h->antes, true)['atributos']['Placa eletrônica — Condensadora / Capacidades (BTU/h)']);
+        $this->assertSame('12.000, 24.000', json_decode($h->depois, true)['atributos']['Placa eletrônica — Condensadora / Capacidades (BTU/h)']);
+        // Enviar o campo vazio limpa o conjunto; omitir o campo não mexe.
+        $v = $this->cat->versao($id);
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => ['']]], $v, 'Limpeza', 7, $this->chave());
+        $this->assertNull($this->valor($id, $cap));
+        $this->assertNotNull($this->valor($id, $aplicacao));
+    }
+
+    public function testCapacidadesInvalidasDesativadasOuDeOutroAtributoSaoRecusadas(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $outra = $this->opc($this->atr('placa_condensadora', 'tecnologia'), 'inverter');
+        foreach ([['999999'], [(string) $outra], ['abc'], ['1.5']] as $entrada) {
+            try {
+                $this->ar()->planejar($tipo, [(string) $cap => $entrada], false);
+                $this->fail('Aceitou ' . json_encode($entrada));
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('Capacidades', $e->getMessage());
+            }
+        }
+        $nova = $this->ar()->criarOpcao($cap, '72.000', 1);
+        $id = $this->cat->criar(null, 'Midea', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [(string) $nova]]])['id'];
+        $this->ar()->editarOpcao($nova, ['ativo' => '0'], 1);
+        $this->assertSame('72.000', $this->ar()->formatar($this->valor($id, $cap)), 'Opção desativada continua nos cadastros que já a usam.');
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('desativada');
+        $this->ar()->planejar($tipo, [(string) $cap => [(string) $nova]], false);
+    }
+
+    public function testListaDeCapacidadesEExtensivelEFiltroEncontraQualquerCapacidadeDoConjunto(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $nova = $this->ar()->criarOpcao($cap, '72.000', 1);
+        $a = $this->cat->criar(null, 'A', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [(string) $this->opc($cap, '9000'), (string) $this->opc($cap, '12000')]]])['id'];
+        $b = $this->cat->criar(null, 'B', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [(string) $nova]]])['id'];
+        $this->assertSame([$a], $this->ids('', ['tipo' => (string) $tipo, 'attr' => [$cap => (string) $this->opc($cap, '12000')]]), 'Filtra por qualquer capacidade do conjunto.');
+        $this->assertSame([$b], $this->ids('', ['tipo' => (string) $tipo, 'attr' => [$cap => (string) $nova]]), 'Opção criada depois já filtra.');
+    }
+
+    public function testValorUnicoNaoPodeVirarMultiploComValoresNemMultiploEmNaoLista(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $this->cat->criar(null, 'A', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [(string) $this->opc($cap, '9000')]]]);
+        try {
+            $this->ar()->editarAtributo($cap, ['multiplo' => '0'], 1);
+            $this->fail('Alternou o modo com valores gravados.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('valores gravados', $e->getMessage());
+        }
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('lista');
+        $this->ar()->criarAtributo($tipo, ['rotulo' => 'Peso', 'tipo_dado' => 'numero', 'multiplo' => '1'], 1);
+    }
+
+    public function testRetratoDaOsPreservaAsCapacidadesDaEpocaEMudancasPosterioresNaoAlteramAOs(): void
+    {
+        [$tipo, $cap] = $this->capacidades();
+        $o = fn (string $k) => (string) $this->opc($cap, $k);
+        $id = $this->cat->criar(null, 'Samsung', '', 7, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [$o('9000'), $o('12000')]], 'codigos' => [['tipo' => 'pn', 'valor' => 'RET-1']]])['id'];
+        $retrato = $this->cat->retrato($id);
+        $this->assertSame('9.000, 12.000', array_column($retrato['atributos'], 'valor', 'chave')['capacidades']);
+        $v = $this->cat->versao($id);
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $tipo, 'atributos' => [(string) $cap => [$o('60000')]]], $v, 'Correção', 7, $this->chave());
+        $this->assertSame('60.000', array_column($this->cat->retrato($id)['atributos'], 'valor', 'chave')['capacidades']);
+        $this->assertSame('9.000, 12.000', array_column($retrato['atributos'], 'valor', 'chave')['capacidades'], 'O retrato já tirado não muda.');
+    }
+
+    public function testObservacoesSaoOpcionaisGravadasNoCadastroEFicamNoHistorico(): void
+    {
+        $id = $this->cat->criar(null, 'LG', '', 7, ['tipo_id' => (string) $this->tipo('notebook'), 'observacoes' => '  Dobradiça trincada  ', 'exigir_tipo' => true])['id'];
+        $this->assertSame('Dobradiça trincada', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->observacoes);
+        $v = $this->cat->versao($id);
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $this->tipo('notebook'), 'atributos' => [], 'observacoes' => 'Bateria inchada'], $v, 'Nova observação', 7, $this->chave());
+        $h = $this->db->where(['tipo' => 'modelo', 'recurso_id' => $id])->order_by('id', 'desc')->get('trifase_cadastros_eventos', 1)->row();
+        $this->assertSame(['Dobradiça trincada', 'Bateria inchada'], [json_decode($h->antes, true)['observacoes'], json_decode($h->depois, true)['observacoes']]);
+        $v = $this->cat->versao($id);
+        $this->cat->alterarTecnico($id, ['tipo_id' => (string) $this->tipo('notebook'), 'atributos' => []], $v, 'Sem tocar nas observações', 7, $this->chave());
+        $this->assertSame('Bateria inchada', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->observacoes, 'Observações ausentes do envio não são apagadas.');
+    }
+
+    public function testEquipamentosDeOutrasCategoriasSoTemSeusAtributosENadaDeClimatizacao(): void
+    {
+        foreach (['notebook' => ['plataforma'], 'fonte_atx' => ['potencia_nominal', 'padrao'], 'inversor_solar' => ['potencia_nominal', 'mppt', 'tensao_saida', 'tensao_entrada_min', 'tensao_entrada_max'], 'inversor_frequencia' => ['potencia_nominal', 'corrente_nominal', 'fases', 'tensao_entrada_min', 'tensao_entrada_max'], 'placa_mae' => ['socket', 'chipset']] as $tipo => $esperados) {
+            $chaves = array_map(static fn ($d) => $d->chave, $this->ar()->definicoes($this->tipo($tipo)));
+            $this->assertEqualsCanonicalizing($esperados, $chaves, $tipo);
+            $this->assertSame([], array_intersect($chaves, ['capacidades', 'ciclo', 'aplicacao', 'funcao_placa']), "$tipo não tem campos de climatização.");
+        }
+        $clima = array_map(static fn ($d) => [$d->chave, $d->grupo], $this->ar()->definicoes($this->tipo('placa_evaporadora')));
+        $this->assertContains(['eeprom', 'complementar'], $clima);
+        $this->assertContains(['firmware', 'complementar'], $clima);
+        $this->assertContains(['capacidades', 'tecnica'], $clima);
+    }
+
+    public function testTipoSemCodigoAlteradoNaFichaNaoRecriaChaveEPermiteCompletarOCodigoPeloCadastro(): void
+    {
+        $id = $this->semCodigo('Elgin');
+        $v = $this->cad->atual('modelo', $id)['versao'];
+        $this->cad->alterar('modelo', $id, ['tipo' => '', 'marca' => 'Elgin Brasil', 'modelo' => '', 'revisao' => '', 'variante' => '', 'linha' => 'Eco'], $v, 'Marca completa', 7, $this->chave());
+        $linha = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame(['Elgin Brasil', 'Eco', 'placa', ''], [$linha->marca, $linha->linha, $linha->tipo, $linha->modelo], 'O item recebido não é perdido ao salvar a ficha.');
+        $this->assertNull($linha->chave_identidade);
+        $v = $this->cad->atual('modelo', $id)['versao'];
+        $this->cad->alterar('modelo', $id, ['tipo' => '', 'marca' => 'Elgin Brasil', 'modelo' => 'ARC 14', 'revisao' => '', 'variante' => '', 'linha' => 'Eco'], $v, 'Código lido', 7, $this->chave());
+        $this->assertSame('ARC 14', $this->db->where(['modelo_id' => $id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->valor);
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('principal');
+        $v = $this->cad->atual('modelo', $id)['versao'];
+        $this->cad->alterar('modelo', $id, ['tipo' => '', 'marca' => 'Elgin Brasil', 'modelo' => '', 'revisao' => '', 'variante' => '', 'linha' => 'Eco'], $v, 'Apagando', 7, $this->chave());
+    }
+
+    public function testAuditoriaNaoApontaCadastrosSemCodigoNemOsAntigosSemTipo(): void
+    {
+        $this->semCodigo('Qualquer');
+        $r = $this->cat->auditar();
+        $this->assertSame([[], [], [], [], [], []], [$r['sem_principal'], $r['principal_multiplo'], $r['principal_diferente'], $r['chave_divergente'], $r['identidade_ausente'], $r['identidade_divergente']]);
+        $this->assertSame([], $r['equivalentes']);
     }
 
     public function testAuditoriaExigeUmUnicoPrincipalERegravarRepara(): void

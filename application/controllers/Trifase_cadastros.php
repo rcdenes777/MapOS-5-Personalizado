@@ -405,11 +405,11 @@ class Trifase_cadastros extends MY_Controller
             if (! $podeEditar) {
                 show_error('Sem permissão para alterar este cadastro.', 403);
             }
+            $dados = [];
             try {
                 if ($this->input->post('confirmar') !== '1') {
                     throw new DomainException('Confirme a alteração e a preservação do histórico.');
                 }
-                $dados = [];
                 foreach ($campos as $campo) {
                     $dados[$campo] = $this->input->post($campo) ?? '';
                 }
@@ -428,11 +428,11 @@ class Trifase_cadastros extends MY_Controller
             } catch (Trifase_catalogo_duplicidade $e) {
                 $erro = $e->getMessage();
                 $parecidos = $e->parecidos;
-                $valores = $tipo === 'modelo' && isset($dados) ? array_merge($valores, array_diff_key($dados, ['tipo' => 1])) : $valores;
+                $valores = $tipo === 'modelo' ? array_merge($valores, array_diff_key($dados, ['tipo' => 1])) : $valores;
                 $this->output->set_status_header(422);
             } catch (DomainException $e) {
                 $erro = $e->getMessage();
-                $valores = $tipo === 'modelo' && isset($dados) ? array_merge($valores, array_diff_key($dados, ['tipo' => 1])) : $valores;
+                $valores = $tipo === 'modelo' ? array_merge($valores, array_diff_key($dados, ['tipo' => 1])) : $valores;
                 $this->output->set_status_header(422);
             } catch (RuntimeException $e) {
                 $erro = 'Não foi possível confirmar a gravação. Recarregue antes de tentar novamente.';

@@ -23,13 +23,13 @@ final class LayoutTest extends MaposTestCase
     public function testCatalogoTecnicoSoApareceComAFlagDeCadastrosLigada(): void
     {
         $menu = fn () => self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vOs']), 'Mapos', 'index'));
-        $this->assertContains('Catálogo técnico', $menu());
+        $this->assertContains('Cadastro de equipamentos e placas', $menu());
         $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'false';
-        $this->assertNotContains('Catálogo técnico', $menu(), 'Com a flag desligada a rota é 404; o link não pode aparecer.');
+        $this->assertNotContains('Cadastro de equipamentos e placas', $menu(), 'Com a flag desligada a rota é 404; o link não pode aparecer.');
         unset($_ENV['TRIFASE_CADASTROS_ENABLED']);
-        $this->assertNotContains('Catálogo técnico', $menu());
+        $this->assertNotContains('Cadastro de equipamentos e placas', $menu());
         $_ENV['TRIFASE_CADASTROS_ENABLED'] = 'true';
-        $this->assertNotContains('Catálogo técnico', self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vCliente']), 'Mapos', 'index')), 'Sem vOs o item não aparece.');
+        $this->assertNotContains('Cadastro de equipamentos e placas', self::rotulos(layoutMenuVisivel(layoutMenu(), $this->permite(['vCliente']), 'Mapos', 'index')), 'Sem vOs o item não aparece.');
     }
 
     private static ?array $mapa = null;
@@ -197,7 +197,7 @@ final class LayoutTest extends MaposTestCase
                 $esperado[] = 'Financeiro das OS';
             }
             if (in_array('vOs', $conjunto, true)) {
-                $esperado[] = 'Catálogo técnico';
+                $esperado[] = 'Cadastro de equipamentos e placas';
             }
             $menu = layoutMenuVisivel(layoutMenu(), $this->permite($conjunto), 'Mapos', 'index');
             $principais = array_values(array_filter(self::rotulos($menu), fn ($r) => ! str_contains($r, ' > ')));

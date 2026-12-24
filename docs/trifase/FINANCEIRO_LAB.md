@@ -75,6 +75,8 @@ Permissões conferidas no servidor e no mapa de rotas:
 | Formalizar | vOs + vLancamento + eOs + aLancamento |
 | Receber | vOs + vLancamento + aLancamento |
 | Estornar | vOs + vLancamento + estornarRecebimento |
+| Registrar devolução ao cliente | vOs + vLancamento + aLancamento + estornarRecebimento |
+| Cancelar cobrança | vOs + vLancamento + cancelarCobranca |
 | Dados técnicos, conclusão e andamento | vOs + eOs |
 | Conciliar legado | vOs + vLancamento + eOs + eLancamento |
 
@@ -110,8 +112,8 @@ filtrar projeções e calcular garantia. Não é um plugin independente de vers�
 na atualização upstream, revisar esses pontos e repetir a suíte. Preservar o
 APP_ENCRYPTION_KEY e armazenamento, pois protegem links e arquivos existentes.
 
-Sem ajuste do total após faturar, desfaturamento, cancelamento financeiro, estorno
-parcial, reembolso bancário, juros, excedente ou fechamento de caixa. Gateways reais,
+Consulte também [Cancelamento de cobrança e estornos](CANCELAMENTO_COBRANCA_ESTORNOS.md).
+Sem ajuste do total após faturar, desfaturamento, reembolso bancário automático, juros, excedente ou fechamento de caixa. Gateways reais,
 importação de pagamentos antigos e adoção em produção continuam fora da entrega.
 Rollback de código isolado é insuficiente após novos recebimentos; conciliar antes
 ou restaurar arquivos e banco do mesmo ponto, sem perder operações posteriores.

@@ -81,11 +81,7 @@ class Trifase_financeiro extends MY_Controller
         }
         $os = $this->postOrdem($id);
         return $this->executar($os, function () use ($os) {
-            $valor = valorDecimal($this->texto('valor'));
-            if ($valor === null || ! preg_match('/\A[0-9]+(?:\.[0-9]{1,2})?\z/', $valor) || strlen($valor) > 12) {
-                throw new DomainException('Informe um valor positivo com até dois centavos.');
-            }
-            $this->financeiro_os->receber((int) $os->idOs, financeiroCentavos($valor), $this->texto('data'), $this->texto('forma'), $this->texto('operacao'), $this->usuario());
+            $this->financeiro_os->receber((int) $os->idOs, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('operacao'), $this->usuario());
         }, 'Recebimento registrado.');
     }
 
@@ -102,8 +98,52 @@ class Trifase_financeiro extends MY_Controller
             if ($evento === false) {
                 throw new DomainException('Recebimento inválido.');
             }
-            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario());
+            $valor = $this->texto('valor') === '' ? null : $this->centavos('valor');
+            $this->financeiro_os->estornar((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('data'), $this->texto('operacao'), $this->usuario(), $valor);
         }, 'Registro estornado. O saldo foi recomposto; nenhum reembolso bancário foi executado.');
+    }
+
+    /** Dinheiro já devolvido ao cliente; o MapOS não executa a transferência. */
+    public function devolver($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'vLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'aLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'estornarRecebimento')) {
+            show_error('Você não tem permissão para esta operação.', 403);
+        }
+        $destino = $this->texto('destino');
+        if ($destino === 'cancelar') {
+            $this->exigirCancelarCobranca();
+        }
+        $os = $this->postOrdem($id);
+        return $this->executar($os, function () use ($os, $destino) {
+            $evento = filter_var($this->texto('evento_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($evento === false) {
+                throw new DomainException('Selecione o recebimento devolvido.');
+            }
+            if (! in_array($destino, ['manter', 'cancelar'], true)) {
+                throw new DomainException('Escolha se a cobrança será mantida ou cancelada após a devolução.');
+            }
+            $this->financeiro_os->devolver((int) $os->idOs, $evento, $this->centavos('valor'), $this->texto('data'), $this->texto('forma'), $this->texto('motivo'), $destino === 'cancelar', $this->texto('operacao'), $this->usuario());
+        }, $destino === 'cancelar' ? 'Devolução registrada e saldo da cobrança cancelado.' : 'Devolução registrada. O saldo voltou a ser devido pelo cliente.');
+    }
+
+    public function cancelar_cobranca($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'vLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'cancelarCobranca')) {
+            show_error('Você não tem permissão para cancelar cobranças.', 403);
+        }
+        $os = $this->postOrdem($id);
+        return $this->executar($os, function () use ($os) {
+            $saldo = filter_var($this->texto('saldo_conferido'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($saldo === false) {
+                throw new DomainException('Recarregue a página e confira o saldo antes de cancelar.');
+            }
+            $this->financeiro_os->cancelarCobranca((int) $os->idOs, $saldo, $this->texto('motivo'), $this->texto('operacao'), $this->usuario());
+        }, 'Cobrança cancelada. O valor original e o andamento do serviço foram preservados.');
     }
 
     public function retificar($id = null)
@@ -254,6 +294,23 @@ class Trifase_financeiro extends MY_Controller
         return is_scalar($valor) ? trim((string) $valor) : '';
     }
 
+    /** Exigência adicional da devolução com cancelamento; o mapa de rotas só expressa a parte fixa. */
+    private function exigirCancelarCobranca(): void
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'cancelarCobranca')) {
+            show_error('Você não tem permissão para cancelar cobranças.', 403);
+        }
+    }
+
+    private function centavos(string $campo): int
+    {
+        $valor = valorDecimal($this->texto($campo));
+        if ($valor === null || ! preg_match('/\A[0-9]+(?:\.[0-9]{1,2})?\z/', $valor) || strlen($valor) > 12) {
+            throw new DomainException('Informe um valor positivo com até dois centavos.');
+        }
+        return financeiroCentavos($valor);
+    }
+
     private function executar(object $os, callable $acao, string $mensagem)
     {
         try {
@@ -313,6 +370,10 @@ class Trifase_financeiro extends MY_Controller
         $this->data['totalConfirmadoCancelamento'] = $retratoCancelamento['acerto']['total_final_c'] ?? null;
         $this->data['financeiroResumo'] = $gerida ? $this->financeiro_os->resumo((int) $os->idOs) : null;
         $this->data['financeiroEventos'] = $gerida ? $this->financeiro_os->historico((int) $os->idOs) : [];
+        $this->data['financeiroComposicao'] = $gerida ? $this->financeiro_os->composicao((int) $os->idOs) : null;
+        $this->data['financeiroDisponiveis'] = $gerida ? $this->financeiro_os->recebimentosDisponiveis((int) $os->idOs) : [];
+        $this->data['devolucaoSemVinculo'] = $gerida && $this->financeiro_os->temDevolucaoSemVinculo((int) $os->idOs);
+        $this->data['cobrancaOperacoes'] = $gerida && $os->status !== 'Cancelado' && $this->financeiro_os->operacoesDeCobrancaDisponiveis();
         $this->data['financeiroErro'] = $erro;
         $this->data['financeiroChave'] = $this->input->method(true) === 'POST' && $this->texto('operacao') !== '' ? $this->texto('operacao') : bin2hex(random_bytes(16));
         $this->data['financeiroValores'] = ['valor' => $this->texto('valor'), 'data' => $this->texto('data') ?: date('Y-m-d'), 'forma' => $this->texto('forma') ?: 'Pix'];

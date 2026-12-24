@@ -11,6 +11,7 @@ final class Trifase_financeiro_busca
         'anterior' => 'Faturamento anterior',
         'reembolsada' => 'Reembolsada',
         'encerrada_garantia' => 'Encerrada por garantia',
+        'cobranca_cancelada' => 'Cobrança cancelada',
         'cancelamento_pendente' => 'Cancelamentos pendentes',
     ];
 
@@ -46,13 +47,13 @@ final class Trifase_financeiro_busca
             return;
         }
         // Mesma aritmética inteira de resumos()/trifaseGarantiaResumo():
-        // recebimentos menos estornos e reembolsos; obrigação menos créditos ativos.
-        $eventos = "(SELECT os_id, SUM(CASE WHEN tipo = 'receber' THEN valor_c WHEN tipo = 'estornar' THEN -valor_c ELSE 0 END) AS recebido_c, SUM(CASE WHEN tipo = 'devolver' THEN valor_c ELSE 0 END) AS devolvido_c FROM trifase_financeiro_eventos GROUP BY os_id)";
+        // recebimentos menos estornos e reembolsos; obrigação menos créditos ativos e saldo cancelado.
+        $eventos = "(SELECT os_id, SUM(CASE WHEN tipo = 'receber' THEN valor_c WHEN tipo = 'estornar' THEN -valor_c ELSE 0 END) AS recebido_c, SUM(CASE WHEN tipo = 'devolver' THEN valor_c ELSE 0 END) AS devolvido_c, SUM(CASE WHEN tipo = 'cancelar' THEN valor_c ELSE 0 END) AS cancelado_c FROM trifase_financeiro_eventos GROUP BY os_id)";
         $creditos = $db->table_exists('trifase_garantia_reembolsos')
             ? '(SELECT origem_id, SUM(valor_c) AS reembolsado_c, SUM(credito_c) AS credito_c FROM trifase_garantia_reembolsos WHERE cancelado_id IS NULL GROUP BY origem_id)'
             : '(SELECT NULL AS origem_id, 0 AS reembolsado_c, 0 AS credito_c)';
         $vencimento = isset($filtros['vencimento_de']) || isset($filtros['vencimento_ate']) ? ', o.vencimento' : '';
-        $projecao = '(SELECT o.os_id' . $vencimento . ', o.bruto_c - o.desconto_c - COALESCE(c.credito_c, 0) AS total_c,'
+        $projecao = '(SELECT o.os_id' . $vencimento . ', o.bruto_c - o.desconto_c - COALESCE(c.credito_c, 0) - COALESCE(e.cancelado_c, 0) AS total_c, COALESCE(e.cancelado_c, 0) AS cancelado_c,'
             . ' COALESCE(e.recebido_c, 0) - COALESCE(e.devolvido_c, 0) - COALESCE(c.reembolsado_c, 0) AS recebido_c,'
             . ' COALESCE(c.credito_c, 0) AS credito_c, COALESCE(e.devolvido_c, 0) + COALESCE(c.reembolsado_c, 0) AS reembolsado_c'
             . ' FROM trifase_financeiro_obrigacoes o LEFT JOIN ' . $eventos . ' e ON e.os_id = o.os_id'
@@ -60,6 +61,7 @@ final class Trifase_financeiro_busca
         $db->join($projecao, 'tf_os_financeiro.os_id = os.idOs', 'left', false);
         if (isset(self::OPCOES[$filtros['financeiro'] ?? '']) && $filtros['financeiro'] !== 'cancelamento_pendente') {
             $situacao = "CASE WHEN tf_os_financeiro.os_id IS NULL THEN CASE WHEN COALESCE(os.faturado, 0) = 1 THEN 'anterior' ELSE 'nao_faturada' END"
+                . " WHEN tf_os_financeiro.cancelado_c > 0 AND tf_os_financeiro.recebido_c = tf_os_financeiro.total_c THEN 'cobranca_cancelada'"
                 . " WHEN tf_os_financeiro.total_c = 0 AND tf_os_financeiro.credito_c > 0 THEN CASE WHEN tf_os_financeiro.reembolsado_c > 0 THEN 'reembolsada' ELSE 'encerrada_garantia' END"
                 . " WHEN tf_os_financeiro.recebido_c = tf_os_financeiro.total_c THEN 'quitada'"
                 . " WHEN tf_os_financeiro.recebido_c = 0 THEN 'pendente' ELSE 'parcial' END";

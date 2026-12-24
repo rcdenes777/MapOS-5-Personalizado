@@ -1,0 +1,294 @@
+<?php
+
+require_once APPPATH . 'models/Trifase_financeiro_model.php';
+require_once APPPATH . 'models/Financeiro_model.php';
+require_once APPPATH . 'libraries/Trifase_financeiro_busca.php';
+require_once APPPATH . 'database/migrations/20261031120000_trifase_financeiro_lab.php';
+require_once APPPATH . 'database/migrations/20261224010000_trifase_cancelar_cobranca_estorno.php';
+require_once BASEPATH . 'database/DB_forge.php';
+require_once BASEPATH . 'database/drivers/sqlite3/sqlite3_forge.php';
+
+final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
+{
+    private Trifase_financeiro_model $f;
+    private Financeiro_model $n;
+    private int $chave = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->db->query('CREATE TABLE os (idOs INTEGER PRIMARY KEY, status TEXT, faturado INTEGER DEFAULT 0, lancamento INTEGER, clientes_id INTEGER)');
+        $this->db->query('CREATE TABLE lancamentos (idLancamentos INTEGER PRIMARY KEY AUTOINCREMENT, descricao TEXT, valor DECIMAL, desconto DECIMAL, valor_desconto DECIMAL, tipo_desconto TEXT, data_vencimento TEXT, data_pagamento TEXT, baixado INTEGER, clientes_id INTEGER, cliente_fornecedor TEXT, forma_pgto TEXT, tipo TEXT, usuarios_id INTEGER)');
+        $this->db->query('CREATE TABLE trifase_garantia_retornos (os_id INTEGER, origem_id INTEGER)');
+        $this->db->query('CREATE TABLE permissoes (idPermissao INTEGER PRIMARY KEY, situacao INTEGER, permissoes TEXT)');
+        $this->db->insert('permissoes', ['idPermissao' => 1, 'situacao' => 1, 'permissoes' => '{"vOs":1}']);
+        $this->db->insert('permissoes', ['idPermissao' => 2, 'situacao' => 1, 'permissoes' => '{"vOs":1}']);
+        foreach ([26 => 'Finalizado', 29 => 'Finalizado'] as $id => $status) {
+            $this->db->insert('os', ['idOs' => $id, 'status' => $status, 'clientes_id' => 1]);
+        }
+        $this->db->insert('trifase_garantia_retornos', ['os_id' => 29, 'origem_id' => 26]);
+        $m = new class() extends Migration_trifase_financeiro_lab {
+            public object $dbforge;
+        };
+        $m->db = $this->db;
+        $m->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $m->up();
+        $this->f = new Trifase_financeiro_model();
+        $this->f->db = $this->db;
+        $this->n = new Financeiro_model();
+        $this->n->db = $this->db;
+    }
+
+    private function migrar(): void
+    {
+        $m = new class() extends Migration_trifase_cancelar_cobranca_estorno {
+            public object $dbforge;
+            public object $load;
+        };
+        $m->db = $this->db;
+        $m->dbforge = new CI_DB_sqlite3_forge($this->db);
+        $m->load = new class() {
+            public function helper($nomes): void
+            {
+                foreach ((array) $nomes as $nome) {
+                    require_once APPPATH . 'helpers/' . $nome . '_helper.php';
+                }
+            }
+        };
+        $m->up();
+        $m->up();
+    }
+
+    private function cobrar(int $desconto = 0): void
+    {
+        $this->migrar();
+        $this->f->formalizar(26, 15000 + $desconto, $desconto, '2026-11-15', 7);
+    }
+
+    private function k(): string
+    {
+        return 'operacao-ficticia-' . ++$this->chave;
+    }
+
+    private function receber(int $valor): int
+    {
+        return $this->f->receber(26, $valor, '2026-11-01', 'Pix', $this->k(), 7)['evento_id'];
+    }
+
+    private function devolver(int $evento, int $valor, bool $cancelar, ?string $chave = null): array
+    {
+        return $this->f->devolver(26, $evento, $valor, '2026-11-05', 'Pix', 'Sem conserto', $cancelar, $chave ?? $this->k(), 7);
+    }
+
+    /** Confere o módulo, o caixa nativo e a listagem com a mesma verdade. */
+    private function verificar(int $recebido, int $saldo, int $cancelado, string $situacao, int $entradas, int $saidas): void
+    {
+        $r = $this->f->resumo(26);
+        $this->assertSame([$recebido, $saldo, $situacao], [$r['recebido_c'], $r['saldo_c'], $r['situacao']]);
+        $this->assertSame($r, $this->f->resumos([26])[26]);
+        $c = $this->f->composicao(26);
+        $this->assertSame([15000, $cancelado], [$c['acordado_c'], $c['cancelado_c']]);
+        $this->assertSame($saldo, $c['acordado_c'] - $c['cancelado_c'] - $c['recebido_c']);
+        $this->assertSame($recebido, $c['recebimentos_c'] - $c['estornado_c']);
+        $t = $this->n->totais([], '2026-11-20');
+        $this->assertEqualsWithDelta($entradas / 100, $t['receitas_pagas'], 0.001);
+        $this->assertEqualsWithDelta($saldo / 100, $t['receitas_pendentes'], 0.001);
+        $v = $this->n->visaoGeral();
+        $this->assertEqualsWithDelta(($entradas - $saidas) / 100, $v['saldo_realizado'], 0.001);
+        $this->assertEqualsWithDelta($saldo / 100, $v['a_receber'], 0.001);
+        $this->assertSame('Finalizado', $this->db->where('idOs', 26)->get('os')->row()->status);
+        $this->assertSame(26, (int) $this->db->where('os_id', 29)->get('trifase_garantia_retornos')->row()->origem_id);
+    }
+
+    private function recusa(callable $acao, string $trecho): void
+    {
+        $antes = [$this->db->get('trifase_financeiro_eventos')->result_array(), $this->db->get('lancamentos')->result_array(), $this->db->get('trifase_financeiro_projecoes')->result_array()];
+        try {
+            $acao();
+        } catch (DomainException $e) {
+            $this->assertStringContainsString($trecho, $e->getMessage());
+            $this->assertSame($antes, [$this->db->get('trifase_financeiro_eventos')->result_array(), $this->db->get('lancamentos')->result_array(), $this->db->get('trifase_financeiro_projecoes')->result_array()]);
+            return;
+        }
+        $this->fail('Operação aceita: ' . $trecho);
+    }
+
+    public function testCancelaCobrancaSemPagamentoPreservandoValorHistoricoERetorno(): void
+    {
+        $this->cobrar();
+        $this->verificar(0, 15000, 0, 'Pendente', 0, 0);
+        $chave = $this->k();
+        $r = $this->f->cancelarCobranca(26, 15000, 'Retorno 29 sem conserto', $chave, 7);
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 0, 0);
+        $this->assertSame(1, $this->db->count_all('lancamentos'));
+        $e = $this->db->get('trifase_financeiro_eventos')->row();
+        $this->assertSame(['cancelar', 15000, 'Retorno 29 sem conserto', 7], [$e->tipo, (int) $e->valor_c, $e->motivo, (int) $e->usuario_id]);
+        $this->assertMatchesRegularExpression('/\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\z/', $e->criado_em);
+        $this->assertSame($r, $this->f->cancelarCobranca(26, 15000, 'Retorno 29 sem conserto', $chave, 7));
+        $this->recusa(fn () => $this->f->cancelarCobranca(26, 15000, 'De novo', $this->k(), 7), 'Não há saldo');
+        $this->recusa(fn () => $this->receber(100), 'excede saldo');
+        $this->assertSame('Cobrança cancelada', $this->f->resumoCliente(26)['situacao']);
+    }
+
+    public function testCancelamentoExigeJustificativaSaldoConferidoENenhumPagamento(): void
+    {
+        $this->cobrar();
+        $this->recusa(fn () => $this->f->cancelarCobranca(26, 15000, '  ', $this->k(), 7), 'justificativa');
+        $this->recusa(fn () => $this->f->cancelarCobranca(26, 14000, 'x', $this->k(), 7), 'saldo mudou');
+        $this->receber(5000);
+        $this->recusa(fn () => $this->f->cancelarCobranca(26, 10000, 'x', $this->k(), 7), 'Há valor recebido');
+        $this->receber(10000);
+        $this->recusa(fn () => $this->f->cancelarCobranca(26, 1, 'x', $this->k(), 7), 'Há valor recebido');
+        $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+    }
+
+    public function testDevolucaoIntegralMantemOuCancelaACobranca(): void
+    {
+        $this->cobrar(1001);
+        $a = $this->receber(15000);
+        $this->devolver($a, 15000, false);
+        $this->verificar(0, 15000, 0, 'Pendente', 15000, 15000);
+        $b = $this->receber(15000);
+        $this->verificar(15000, 0, 0, 'Quitado', 30000, 15000);
+        $this->devolver($b, 15000, true);
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 30000, 30000);
+        $this->assertSame(['receber', 'devolver', 'receber', 'devolver', 'cancelar'], array_column($this->f->historico(26), 'tipo'));
+        $this->assertSame([], $this->f->recebimentosDisponiveis(26));
+    }
+
+    public function testPagamentoParcialDevolvidoComCancelamentoDoSaldo(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(5000);
+        $chave = $this->k();
+        $r = $this->devolver($a, 5000, true, $chave);
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 5000, 5000);
+        $this->assertSame($r, $this->devolver($a, 5000, true, $chave));
+        $this->assertSame(3, $this->db->count_all('trifase_financeiro_eventos'));
+        $this->recusa(fn () => $this->devolver($a, 5000, true), 'supera o disponível');
+        $this->recusa(fn () => $this->f->devolver(26, $a, 4000, '2026-11-05', 'Pix', 'Sem conserto', true, $chave, 7), 'outros dados');
+    }
+
+    public function testEstornosParciaisEmMultiplosRecebimentosRespeitamODisponivel(): void
+    {
+        $this->cobrar(1001);
+        $a = $this->receber(10000);
+        $b = $this->receber(5000);
+        $this->devolver($a, 3000, false);
+        $this->verificar(12000, 3000, 0, 'Parcialmente pago', 15000, 3000);
+        $this->f->estornar(26, $a, 'Digitado a mais', '2026-11-06', $this->k(), 7, 2000);
+        $this->verificar(10000, 5000, 0, 'Parcialmente pago', 13000, 3000);
+        $this->assertSame([$a => 5000, $b => 5000], $this->f->recebimentosDisponiveis(26));
+        $this->recusa(fn () => $this->devolver($a, 5001, false), 'supera o disponível');
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-06', $this->k(), 7, 5001), 'supera o disponível');
+        $this->f->estornar(26, $a, 'Restante errado', '2026-11-07', $this->k(), 7);
+        $this->verificar(5000, 10000, 0, 'Parcialmente pago', 8000, 3000);
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-07', $this->k(), 7), 'supera o disponível');
+        $this->f->estornar(26, $b, 'Todo errado', '2026-11-07', $this->k(), 7);
+        $this->verificar(0, 15000, 0, 'Pendente', 3000, 3000);
+        $this->receber(15000);
+        $this->verificar(15000, 0, 0, 'Quitado', 18000, 3000);
+        $this->assertEqualsWithDelta(10.01, $this->n->visaoGeral()['descontos'], 0.001);
+        $this->assertSame(['corrigido_c' => 7000, 'devolvido_c' => 3000], array_intersect_key($this->f->recibo(26, $a), ['corrigido_c' => 0, 'devolvido_c' => 0]));
+    }
+
+    public function testDevolucaoParcialComCancelamentoMantemOQueFicouRecebido(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $this->devolver($a, 5000, true);
+        $this->verificar(10000, 0, 5000, 'Saldo cancelado', 15000, 5000);
+    }
+
+    public function testDevolucaoRecusaDadosInvalidosEOutraOs(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $this->f->formalizar(29, 1000, 0, '2026-11-15', 7);
+        $tentar = fn (int $os, int $valor, string $data, string $forma, string $motivo) => fn () => $this->f->devolver($os, $a, $valor, $data, $forma, $motivo, false, $this->k(), 7);
+        $this->recusa($tentar(29, 1000, '2026-11-05', 'Pix', 'x'), 'inexistente nesta OS');
+        $this->recusa($tentar(26, 1000, '2026-10-31', 'Pix', 'x'), 'anterior ao recebimento');
+        $this->recusa($tentar(26, 1000, date('Y-m-d', strtotime('+2 days')), 'Pix', 'x'), 'até hoje');
+        $this->recusa($tentar(26, 1000, '2026-11-05', 'Cheque', 'x'), 'forma da devolução');
+        $this->recusa($tentar(26, 0, '2026-11-05', 'Pix', 'x'), 'valor');
+        $this->recusa($tentar(26, 1000, '2026-11-05', 'Pix', ''), 'justificativa');
+    }
+
+    public function testFalhaNoCancelamentoDesfazADevolucaoInteira(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $this->db->query("CREATE TRIGGER falhar BEFORE INSERT ON trifase_financeiro_eventos WHEN NEW.tipo = 'cancelar' BEGIN SELECT RAISE(ABORT, 'falha simulada'); END");
+        try {
+            $this->db->db_debug = false;
+            @$this->devolver($a, 15000, true);
+            $this->fail('Não simulou falha.');
+        } catch (RuntimeException $e) {
+            $this->verificar(15000, 0, 0, 'Quitado', 15000, 0);
+            $this->assertSame(1, $this->db->count_all('trifase_financeiro_eventos'));
+        }
+    }
+
+    public function testRegistrosAnterioresAMigracaoContinuamValidos(): void
+    {
+        $this->f->formalizar(26, 15000, 0, '2026-11-15', 7);
+        $a = $this->receber(5000);
+        $b = $this->receber(4000);
+        $this->f->estornar(26, $b, 'Antigo', '2026-11-02', $this->k(), 7);
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-02', $this->k(), 7, 100), 'integral');
+        $this->recusa(fn () => $this->devolver($a, 5000, true), 'Atualize o banco');
+        $antes = $this->f->resumo(26);
+        $this->migrar();
+        $this->assertSame($antes, $this->f->resumo(26));
+        $this->assertSame([$a => 5000], $this->f->recebimentosDisponiveis(26));
+        $this->devolver($a, 5000, true);
+        $this->verificar(0, 0, 15000, 'Cobrança cancelada', 5000, 5000);
+    }
+
+    public function testDevolucaoAntigaSemVinculoContinuaBloqueandoCorrecaoELimitandoDevolucao(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(15000);
+        $this->db->insert('trifase_financeiro_eventos', ['os_id' => 26, 'tipo' => 'devolver', 'valor_c' => 9000, 'desconto_c' => 0, 'data_evento' => '2026-11-02', 'forma' => 'Pix', 'usuario_id' => 7, 'operacao' => 'antiga-sem-vinculo', 'payload_hash' => 'x']);
+        $this->recusa(fn () => $this->f->estornar(26, $a, 'x', '2026-11-03', $this->k(), 7), 'Há devolução');
+        $this->recusa(fn () => $this->devolver($a, 6001, false), 'supera o disponível');
+        $this->devolver($a, 6000, true);
+        $this->assertSame([0, 0], [$this->f->resumo(26)['recebido_c'], $this->f->resumo(26)['saldo_c']]);
+    }
+
+    public function testOsCanceladaNaoUsaEstasOperacoes(): void
+    {
+        $this->cobrar();
+        $a = $this->receber(5000);
+        $this->db->where('idOs', 26)->update('os', ['status' => 'Cancelado']);
+        $this->recusa(fn () => $this->devolver($a, 5000, true), 'OS cancelada');
+    }
+
+    public function testMigracaoConcedePermissaoSomenteAAdministracao(): void
+    {
+        $this->migrar();
+        $p = array_column($this->db->order_by('idPermissao')->get('permissoes')->result_array(), 'permissoes');
+        $this->assertSame(['vOs' => 1, 'cancelarCobranca' => 1], json_decode($p[0], true));
+        $this->assertSame(['vOs' => 1], json_decode($p[1], true));
+    }
+
+    public function testFiltrosNaoTratamCobrancaCanceladaComoPagaNemPendente(): void
+    {
+        $_ENV['TRIFASE_FINANCEIRO_ENABLED'] = 'true';
+        try {
+            $this->cobrar();
+            $this->f->cancelarCobranca(26, 15000, 'x', $this->k(), 7);
+            $contar = function (array $filtro): int {
+                $this->db->from('os');
+                Trifase_financeiro_busca::aplicar($this->db, $filtro);
+                return $this->db->where('os.idOs', 26)->count_all_results();
+            };
+            $this->assertSame([0, 0, 0, 1, 0, 1], array_map($contar, [
+                ['financeiro' => 'quitada'], ['financeiro' => 'pendente'], ['saldo' => 'pendente'],
+                ['financeiro' => 'cobranca_cancelada'], ['pendencia' => 'receber'], ['pendencia' => 'nenhuma'],
+            ]));
+        } finally {
+            unset($_ENV['TRIFASE_FINANCEIRO_ENABLED']);
+        }
+    }
+}

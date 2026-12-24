@@ -168,7 +168,7 @@ class Financeiro extends MY_Controller
         if (is_string($situacao)) {
             $situacao = $mapaAntigo[$situacao] ?? $situacao;
         }
-        $historico = ($entrada['historico'] ?? '') === '1' || in_array($situacao, ['nenhuma', 'quitada', 'reembolsada', 'encerrada_garantia'], true);
+        $historico = ($entrada['historico'] ?? '') === '1' || in_array($situacao, ['nenhuma', 'quitada', 'reembolsada', 'encerrada_garantia', 'cobranca_cancelada'], true);
         $pendencia = $historico ? 'nenhuma' : (in_array($situacao, ['receber', 'devolver', 'cancelamento', 'nao_apurado'], true) ? $situacao : 'todas');
         if (! $historico && $situacao === '' && ($entrada['saldo'] ?? '') === 'pendente') {
             $pendencia = 'receber';

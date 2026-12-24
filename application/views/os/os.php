@@ -125,7 +125,7 @@ if ($trifase_ui_piloto ?? false) {
                         if ($f === null) {
                             return (int) $o->faturado === 1 ? 'Faturamento anterior' : 'Não faturada';
                         }
-                        return component('pill-status', ['label' => $f['situacao'], 'variant' => $f['saldo_c'] === 0 ? 'success' : 'warning']);
+                        return component('pill-status', ['label' => $f['situacao'], 'variant' => $f['saldo_c'] !== 0 ? 'warning' : (($f['cancelado_c'] ?? 0) > 0 ? 'neutral' : 'success')]);
                     }];
                     $adaptadas[] = ['label' => 'Acerto financeiro', 'align' => 'right', 'render' => static function ($o) use ($listaFinanceiro, $mapaCancelamentosPendentes) {
                         if (isset($mapaCancelamentosPendentes[(int) $o->idOs])) {

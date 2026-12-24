@@ -195,20 +195,6 @@ $verValoresEmailOs = $verValoresEmailOs ?? true; ?>
                     </td>
                 </tr>
             <?php } ?>
-
-            <?php if ($result->observacoes) { ?>
-                <tr class="heading">
-                    <td colspan="4">
-                        <b>Observações</b>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="justify" colspan="4">
-                        <?= printSafeHtml($result->observacoes) ?>
-                    </td>
-                </tr>
-            <?php } ?>
-
             <?php if ($result->laudoTecnico) { ?>
                 <tr class="heading">
                     <td colspan="4">

@@ -70,6 +70,9 @@ class ClientOsController extends REST_Controller
 
         $data['pix_key'] = $this->CI->db->get_where('configuracoes', ['config' => 'pix_key'])->row_object()->valor;
         $data['result'] = $this->os_model->getById($osId);
+        if (! empty($data['result'])) {
+            $data['result'] = osSemCamposInternos($data['result']);  // resposta ao cliente: sem anotações internas
+        }
         if (empty($data['result'])) {
             $this->response([
                 'status' => false,

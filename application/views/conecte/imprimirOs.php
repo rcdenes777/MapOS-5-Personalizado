@@ -112,16 +112,6 @@ $totalProdutos = 0;
                         </div>
                     </div>
                 <?php endif; ?>
-
-                <?php if ($result->observacoes) : ?>
-                    <div class="doc-subtitulo">OBSERVAÇÕES</div>
-                    <div class="doc-dados">
-                        <div>
-                            <?= printSafeHtml($result->observacoes) ?>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
                 <?php if ($result->laudoTecnico) : ?>
                     <div class="doc-subtitulo">PARECER TÉCNICO</div>
                     <div class="doc-dados">

@@ -80,13 +80,7 @@ if (!empty($result->cidade) || !empty($result->estado) || !empty($result->cep)) 
                         <tr>
                             <td colspan="5"><b>Defeito Apresentado: </b><?php echo printSafeHtml($result->defeito) ?></td>
                         </tr>
-                    <?php } ?>
-                    <?php if ($result->observacoes != null) { ?>
-                        <tr>
-                            <td colspan="5"><b>Observações: </b><?php echo printSafeHtml($result->observacoes) ?></td>
-                        </tr>
-                    <?php } ?>
-                    <?php if ($result->status != 'Aberto') { ?>
+                    <?php } ?>                    <?php if ($result->status != 'Aberto') { ?>
                         <?php if ($result->laudoTecnico != null) { ?>
                             <tr>
                                 <td colspan="5"><b>Laudo Técnico: </b><?php echo printSafeHtml($result->laudoTecnico) ?></td>
@@ -274,13 +268,7 @@ if (!empty($result->cidade) || !empty($result->estado) || !empty($result->cep)) 
                         <tr>
                             <td colspan="5"><b>Defeito Apresentado: </b><?php echo printSafeHtml($result->defeito) ?></td>
                         </tr>
-                    <?php } ?>
-                    <?php if ($result->observacoes != null) { ?>
-                        <tr>
-                            <td colspan="5"><b>Observações: </b><?php echo printSafeHtml($result->observacoes) ?></td>
-                        </tr>
-                    <?php } ?>
-                    <?php if ($result->status != 'Aberto') { ?>
+                    <?php } ?>                    <?php if ($result->status != 'Aberto') { ?>
                         <?php if ($result->laudoTecnico != null) { ?>
                             <tr>
                                 <td colspan="5"><b>Laudo Técnico: </b><?php echo printSafeHtml($result->laudoTecnico) ?></td>

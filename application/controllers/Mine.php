@@ -944,7 +944,7 @@ class Mine extends CI_Controller
             redirect('mine/os');
         }
 
-        return $os;
+        return osSemCamposInternos($os);
     }
 
     /** Venda do cliente logado; as demais recebem a mesma mensagem. */
@@ -1287,7 +1287,8 @@ class Mine extends CI_Controller
 
         $this->load->model('mapos_model');
         $this->load->model('os_model');
-        $dados['result'] = $this->os_model->getById($idOs);
+        $os = $this->os_model->getById($idOs);
+        $dados['result'] = $os === null ? $os : osSemCamposInternos($os);  // o e-mail vai ao cliente: sem anotações internas
         if (! isset($dados['result']->email)) {
             return false;
         }

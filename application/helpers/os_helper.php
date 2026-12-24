@@ -127,6 +127,43 @@ if (! defined('OS_CAMPOS_TEXTO')) {
     define('OS_CAMPOS_TEXTO', ['descricaoProduto', 'defeito', 'observacoes', 'laudoTecnico']);
 }
 
+if (! defined('OS_CAMPOS_INTERNOS')) {
+    // Anotações da assistência: nunca saem para o cliente (portal, link público, impressões e e-mail dele, API do cliente).
+    define('OS_CAMPOS_INTERNOS', ['observacoes']);
+}
+
+if (! function_exists('osSemCamposInternos')) {
+    /**
+     * Cópia da OS (objeto ou lista de objetos/arrays) sem as anotações internas. A remoção é feita no servidor, antes de a linha
+     * chegar a qualquer view ou resposta destinada ao cliente; as views também não as imprimem (defesa em profundidade).
+     *
+     * @template T of object|array
+     *
+     * @param T $os
+     *
+     * @return T
+     */
+    function osSemCamposInternos(object|array $os): object|array
+    {
+        if (is_array($os)) {
+            if (array_is_list($os)) {
+                return array_map(static fn ($linha) => is_object($linha) || is_array($linha) ? osSemCamposInternos($linha) : $linha, $os);
+            }
+            foreach (OS_CAMPOS_INTERNOS as $campo) {
+                unset($os[$campo]);
+            }
+
+            return $os;
+        }
+        $copia = clone $os;
+        foreach (OS_CAMPOS_INTERNOS as $campo) {
+            unset($copia->{$campo});
+        }
+
+        return $copia;
+    }
+}
+
 if (! function_exists('osTextoParaEdicao')) {
     /**
      * Texto de um campo livre da OS para a textarea do formulário: as quebras

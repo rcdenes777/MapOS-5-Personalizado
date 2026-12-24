@@ -1022,6 +1022,7 @@ class Os extends MY_Controller
         $this->data['imprimirAnexo'] = isset($_ENV['IMPRIMIR_ANEXOS']) ? (filter_var($_ENV['IMPRIMIR_ANEXOS'] ?? false, FILTER_VALIDATE_BOOLEAN)) : false;
 
         $this->data = array_merge($this->data, $this->dadosDaImpressao((int) $this->uri->segment(3)));
+        $this->data['result'] = osSemCamposInternos($this->data['result']);  // impressão entregue ao cliente
         $this->load->view('os/imprimirOs', $this->data);
     }
 
@@ -1055,6 +1056,7 @@ class Os extends MY_Controller
         $this->data['chaveFormatada'] = $this->formatarChave($this->data['configuration']['pix_key']);
 
         $this->data = array_merge($this->data, $this->dadosDaImpressao((int) $this->uri->segment(3)));
+        $this->data['result'] = osSemCamposInternos($this->data['result']);  // cupom entregue ao cliente
         $this->load->view('os/imprimirOsTermica', $this->data);
     }
 
@@ -2134,7 +2136,8 @@ class Os extends MY_Controller
         $dados = [];
 
         $this->load->model('mapos_model');
-        $dados['result'] = $this->os_model->getById($idOs);
+        $os = $this->os_model->getById($idOs);
+        $dados['result'] = $os === null ? $os : osSemCamposInternos($os);  // o e-mail vai ao cliente: sem anotações internas
         if (! isset($dados['result']->email)) {
             return false;
         }

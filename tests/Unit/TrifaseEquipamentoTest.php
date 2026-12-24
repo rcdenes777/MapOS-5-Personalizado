@@ -29,7 +29,7 @@ final class TrifaseEquipamentoTest extends MaposTestCase
         $this->migrarCatalogoTecnico();
         $this->modelo = new Trifase_equipamento_model();
         $this->modelo->db = $this->db;
-        }
+    }
 
     public function testCorrecaoPreservaOriginalUnidadeEOutrasOsEImpedeConflito(): void
     {

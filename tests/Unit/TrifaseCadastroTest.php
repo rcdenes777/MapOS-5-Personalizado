@@ -17,6 +17,9 @@ final class TrifaseCadastroTest extends MaposTestCase
         $this->db->query('CREATE TABLE trifase_equipamentos (id INTEGER PRIMARY KEY, modelo_id INTEGER, cliente_id INTEGER, selo TEXT, selo_chave TEXT UNIQUE, serie TEXT, imei TEXT)');
         $this->db->query("INSERT INTO trifase_equipamentos VALUES (1, 1, 1, 'SEL1', 'a', '', '')");
         $this->db->query("INSERT INTO trifase_equipamentos VALUES (2, 1, 2, 'SEL2', 'b', '', '')");
+        $this->db->query('ALTER TABLE trifase_equipamento_modelos ADD COLUMN usuario_id INTEGER DEFAULT 0');
+        $this->db->query('CREATE TABLE trifase_os_equipamentos (os_id INTEGER PRIMARY KEY)');
+        $this->migrarCatalogoTecnico();
         $m = new class() extends Migration_trifase_cadastros {
             public object $dbforge;
         };
@@ -26,9 +29,6 @@ final class TrifaseCadastroTest extends MaposTestCase
         $m->up();
         $this->modelo = new Trifase_cadastro_model();
         $this->modelo->db = $this->db;
-            $this->db->query('ALTER TABLE trifase_equipamento_modelos ADD COLUMN usuario_id INTEGER DEFAULT 0');
-        $this->db->query('CREATE TABLE trifase_os_equipamentos (os_id INTEGER PRIMARY KEY)');
-        $this->migrarCatalogoTecnico();
     }
     public function testClassificacaoPrivadaIdempotenteComHistoricoEConflito(): void
     {

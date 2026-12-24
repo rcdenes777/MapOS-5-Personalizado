@@ -71,7 +71,8 @@ class Trifase_catalogo_model extends CI_Model
         if ($chave === '' || strlen($chave) > 40) {
             throw new DomainException('Use um nome com letras ou números e até 40 caracteres.');
         }
-        if (! $this->gravar('trifase_catalogo_vocabulario', ['grupo' => $grupo, 'chave' => $chave, 'rotulo' => $rotulo, 'categoria_chave' => $categoria, 'ativo' => 1, 'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s')])) {
+        if ($this->db->where(['grupo' => $grupo, 'chave' => $chave])->count_all_results('trifase_catalogo_vocabulario') > 0
+            || ! $this->gravar('trifase_catalogo_vocabulario', ['grupo' => $grupo, 'chave' => $chave, 'rotulo' => $rotulo, 'categoria_chave' => $categoria, 'ativo' => 1, 'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s')])) {
             throw new DomainException('Este item já existe na lista.');
         }
     }
@@ -178,6 +179,11 @@ class Trifase_catalogo_model extends CI_Model
 
     private function incluirCodigo(int $modeloId, string $tipo, string $valor, ?string $estado, ?string $fonte, int $usuario): bool
     {
+        // A conferência prévia evita o erro de banco no caso comum; o índice único cobre a disputa simultânea.
+        if ($this->db->where(['modelo_id' => $modeloId, 'tipo' => $tipo, 'busca' => trifaseCatalogoBusca($valor)])->count_all_results('trifase_catalogo_codigos') > 0) {
+            return false;
+        }
+
         return $this->gravar('trifase_catalogo_codigos', ['modelo_id' => $modeloId, 'tipo' => $tipo, 'valor' => $valor, 'busca' => trifaseCatalogoBusca($valor),
             'estado' => $estado, 'fonte' => $fonte, 'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s')]);
     }

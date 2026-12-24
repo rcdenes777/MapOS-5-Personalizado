@@ -63,7 +63,7 @@ final class TrifaseGarantiaOperacoesTest extends MaposTestCase
         $this->f->receber(1, 20000, date('Y-m-d'), 'Pix', $this->chave('recebimento'), 7);
         $this->id = $this->modelo->criar(1, ['defeito'=>'Falha retornou','itens_recebidos'=>'Placa','estado_entrada'=>'Conferida'], 7, $this->chave('retorno'));
 
-        }
+    }
     private function chave(string $s): string
     {
         return str_pad($s, 24, '_');

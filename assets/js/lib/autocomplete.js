@@ -98,6 +98,11 @@ export function iniciarAutocomplete(wrapper, { buscar = getPadrao, atraso = 250,
     if (!campo || !oculto || !wrapper.dataset.autocomplete) {
         return null;
     }
+    // Mais de um módulo de página pode varrer a mesma região: ligar duas vezes criaria duas listas sobre o mesmo campo.
+    if (wrapper.dataset.autocompleteIniciado === '1') {
+        return null;
+    }
+    wrapper.dataset.autocompleteIniciado = '1';
 
     const livre = wrapper.dataset.autocompleteLivre !== undefined;
     const listarAoAbrir = wrapper.dataset.autocompleteListar !== 'false';

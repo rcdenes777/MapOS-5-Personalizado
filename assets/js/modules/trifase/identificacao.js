@@ -252,8 +252,10 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         atualizarResumoDoNovo();
     });
 
+    let tipoCriado = null;
     tipoWrapper?.addEventListener('autocomplete-escolha', (evento) => {
-        recebido = evento.detail?.dados?.recebido ?? evento.detail?.item?.recebido ?? recebido;
+        const item = evento.detail?.item;
+        recebido = evento.detail?.dados?.recebido ?? (tipoCriado && item && tipoCriado.id === String(item.id) ? tipoCriado.recebido : recebido);
         atualizarImei();
     });
     tipoId?.addEventListener('change', () => {
@@ -407,6 +409,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
                 const resposta = await post(formulario2.action, new FormData(formulario2));
                 dialogo.close();
                 mostrarToast({ variante: 'success', mensagem: tipoForm === 'categoria' ? 'Categoria adicionada.' : 'Tipo de equipamento adicionado.' });
+                if (tipoForm === 'tipo') tipoCriado = { id: String(resposta.item.id), recebido: resposta.item.recebido ?? '' };
                 wrapper.dispatchEvent(new CustomEvent('autocomplete-novo-criado', { bubbles: true, detail: { item: resposta.item } }));
             } catch (erro) {
                 mostrarErroDoCampo(campoRotulo, erro?.corpo?.message ?? 'Não foi possível cadastrar agora. Tente de novo.', doc);

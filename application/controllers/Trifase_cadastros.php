@@ -309,8 +309,10 @@ class Trifase_cadastros extends MY_Controller
             show_error('Sem permissão para consultar equipamentos.', 403);
         }
         $this->soLeitura();
-        $itens = array_map(static fn ($c) => ['id' => (int) $c->id, 'valor' => $c->rotulo, 'detalhe' => '', 'chave' => $c->chave],
-            $this->catalogoModelo()->atributos()->categoriasParaBusca($this->termoDeBusca()));
+        $itens = array_map(
+            static fn ($c) => ['id' => (int) $c->id, 'valor' => $c->rotulo, 'detalhe' => '', 'chave' => $c->chave],
+            $this->catalogoModelo()->atributos()->categoriasParaBusca($this->termoDeBusca())
+        );
 
         return $this->responderJson(200, $itens);
     }
@@ -323,8 +325,10 @@ class Trifase_cadastros extends MY_Controller
         }
         $this->soLeitura();
         $categoria = filter_var($this->input->get('categoria_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $itens = $categoria === false ? [] : array_map(static fn ($t) => ['id' => (int) $t->id, 'valor' => $t->rotulo, 'detalhe' => '', 'recebido' => $t->recebido],
-            $this->catalogoModelo()->atributos()->tiposParaBusca($categoria, $this->termoDeBusca()));
+        $itens = $categoria === false ? [] : array_map(
+            static fn ($t) => ['id' => (int) $t->id, 'valor' => $t->rotulo, 'detalhe' => '', 'recebido' => $t->recebido],
+            $this->catalogoModelo()->atributos()->tiposParaBusca($categoria, $this->termoDeBusca())
+        );
 
         return $this->responderJson(200, $itens);
     }

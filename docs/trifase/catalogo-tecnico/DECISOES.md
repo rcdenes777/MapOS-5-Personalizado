@@ -51,3 +51,10 @@ O parecer técnico não é autorização de merge nem de implantação.
 ### Parecer do Sol sobre o refinamento, em `c1956472` (24/12/2026): CONFERE COM RESSALVAS
 Sem bloqueante nem importante aberto depois de quatro rodadas. Corrigido nas rodadas: tipo legado e chaves acompanham a troca de tipo; configuração de atributo e gravação de valores serializadas por trava e revalidadas (modo único/múltiplo, tipo de dado, unidade, opções novas, obrigatoriedade e atributo desativado); variante alcançável; reuso explícito no cadastro direto; busca por `#número`; vínculo com cadastro sem código; migration sem identidade para cadastro sem código.
 Ressalvas aceitas: valores técnicos pertencem ao tipo de origem (Condensadora→Evaporadora não leva os valores, que ficam guardados); na troca em garantia os erros seguem como texto simples (Voltar do navegador); primeira criação simultânea sob REPEATABLE READ pode exigir reenvio limpo; capacidades são caixas de marcar, não pílulas. Parecer técnico não autoriza merge nem implantação.
+
+## Refinamento da OS (24/12/2026, autorizado pelo proprietário; detalhes em REFINAMENTO_OS.md)
+- Abertura da OS em cinco blocos; Categoria e Tipo são os primeiros campos da identificação, com cadastro rápido por quem já administra tipos (`cSistema`), sem migration e sem mexer na tela "Tipos e atributos".
+- O bloco "Equipamento e serviço" foi substituído por "Análise técnica" (laudo público e observações internas). `os.observacoes` passa a ser **interno**: removido de portal, e-mail, impressões ao cliente e API do cliente, no servidor. Dados e colunas preservados.
+- Edição do cadastro geral pela OS reaproveita as operações e proteções do cadastro geral numa transação única, com motivo e histórico; os retratos das OS anteriores não mudam.
+- IMEI condicionado ao tipo (`recebido = celular`); nenhum atributo ou dado foi apagado (a "função da placa" só deixa de ser repetida na OS).
+- Uma única implementação de identificação para Nova OS, OS existente e troca em garantia; fallback simples sem rotas do catálogo quando o módulo está desligado.

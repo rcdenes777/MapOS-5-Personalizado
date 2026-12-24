@@ -69,11 +69,10 @@ class ClientOsController extends REST_Controller
         $osId = (int) $id;
 
         $data['pix_key'] = $this->CI->db->get_where('configuracoes', ['config' => 'pix_key'])->row_object()->valor;
-        $data['result'] = $this->os_model->getById($osId);
-        if (! empty($data['result'])) {
-            $data['result'] = osSemCamposInternos($data['result']);  // resposta ao cliente: sem anotações internas
-        }
-        if (empty($data['result'])) {
+        $osDoCliente = $this->os_model->getById($osId);
+        // Resposta ao cliente: sem as anotações internas da assistência.
+        $data['result'] = is_object($osDoCliente) ? osSemCamposInternos($osDoCliente) : null;
+        if (! is_object($data['result'])) {
             $this->response([
                 'status' => false,
                 'message' => 'Ordem de serviço não encontrada'

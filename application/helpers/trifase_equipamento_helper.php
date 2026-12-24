@@ -60,7 +60,7 @@ function trifaseCatalogoLike(string $texto): string
  */
 function trifaseCatalogoTiposCodigo(): array
 {
-    return ['principal' => 'Principal', 'pn' => 'Part Number (P/N)', 'pcb' => 'PCB / Chassi', 'modelo_placa' => 'Código do modelo da placa', 'oem' => 'OEM',
+    return ['principal' => 'Principal', 'pn' => 'Part Number (P/N)', 'pcb' => 'Código PCB / Chassi', 'modelo_placa' => 'Código do modelo da placa', 'oem' => 'OEM',
         'comercial' => 'Modelo comercial do aparelho', 'outro' => 'Não sei classificar'];
 }
 

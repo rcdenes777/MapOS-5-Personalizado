@@ -29,13 +29,8 @@ $catalogoCompleto = trifaseCatalogoTecnicoDisponivel($this->db ?? null);
     <h2 id="secao-identificacao" class="text-heading-sm text-text">Identificação do equipamento</h2>
     <p class="mt-2 text-caption text-muted">Escolha a categoria e o tipo, e depois selecione um equipamento já cadastrado ou cadastre um novo. O que já existe no sistema não precisa ser digitado de novo.</p>
     <?php if (! $catalogoCompleto) { ?>
-        <?php // Módulo de cadastros desligado: identificação simples (marca, código opcional e tipo do item), sem categoria nem informações técnicas. ?>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="equipamento_modo" value="novo"><input type="hidden" name="equipamento_origem_cadastro" value="simples">
-            <?= component('input', ['name' => 'equipamento_marca', 'id' => 'simples-marca', 'label' => 'Marca', 'value' => (string) ($entradaNovaOs['marca'] ?? ''), 'required' => true, 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
-            <?= component('input', ['name' => 'equipamento_modelo', 'id' => 'simples-modelo', 'label' => 'Código ou modelo', 'value' => (string) ($entradaNovaOs['modelo'] ?? ''), 'help' => 'Opcional.', 'attrs' => ['maxlength' => 160, 'autocomplete' => 'off']]) ?>
-            <?= component('select', ['name' => 'equipamento_tipo', 'id' => 'simples-tipo', 'label' => 'Tipo de item', 'selected' => (string) ($entradaNovaOs['tipo'] ?? 'placa') ?: 'placa', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
-        </div>
+        <?php // Módulo de cadastros desligado: identificação simples (marca, código opcional e tipo do item), sem categoria nem informações técnicas.?>
+        <div class="mt-4"><?php $this->load->view('trifase/identificacao-simples', ['simplesPrefixo' => 'equipamento_', 'simplesId' => 'nova-os-simples', 'simplesValores' => $valoresIdent + ['modelo' => (string) ($entradaNovaOs['modelo'] ?? ''), 'tipo' => (string) ($entradaNovaOs['tipo'] ?? '')], 'simplesAbrirVariante' => stripos($errosIdent, 'equivalente') !== false || stripos($errosIdent, 'variante') !== false]); ?></div>
     <?php } else { ?>
     <div class="mt-4">
         <?php $this->load->view('trifase/identificacao-equipamento', [

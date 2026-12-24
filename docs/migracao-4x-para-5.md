@@ -489,3 +489,6 @@ de manutenção. Preserve a coluna de retificação e os eventos gravados em cas
 de reversão. Após uso da retificação, uma versão anterior pode exibir um saldo
 sem oferecer recebimento. Em caso de regressão, suspenda gravações e reconcilie
 os eventos pós-atualização antes de voltar código ou restaurar backup.
+
+## Observações da OS agora são internas
+O campo **Observações** da OS passou a se chamar **Observações técnicas — internas** e não é mais enviado ao cliente: deixou de aparecer no portal, no e-mail, nas impressões entregues ao cliente e na API do cliente. O **Laudo técnico — público** continua visível. Nenhum dado foi alterado; nenhuma ação é necessária. Quem usava "Observações" para escrever algo que o cliente deve ler deve passar o texto para o laudo técnico.

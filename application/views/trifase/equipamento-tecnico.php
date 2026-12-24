@@ -101,26 +101,42 @@ $linhaTexto = static function (string $rotulo, string $valor) {
     <?php if ($modo === 'leitura') { ?>
         <dl class="grid min-w-0 gap-3 sm:grid-cols-2">
             <?php $linhaTexto('Marca', $marca); ?>
-            <?php if ($aplicacaoDefinicao !== null) { $linhaTexto($aplicacaoDefinicao->rotulo, $formatado($aplicacaoDefinicao)); } ?>
+            <?php if ($aplicacaoDefinicao !== null) {
+                $linhaTexto($aplicacaoDefinicao->rotulo, $formatado($aplicacaoDefinicao));
+            } ?>
             <?php $linhaTexto('Linha / Família', $linha); ?>
             <div class="min-w-0 sm:col-span-2">
                 <dt class="text-caption text-muted">Códigos de identificação</dt>
                 <dd class="mt-1 grid min-w-0 gap-2 sm:grid-cols-3">
-                    <?php $mostrados = 0; foreach (trifaseCatalogoCodigosFixos() as $tipoCodigo) { foreach ($codigosPorTipo[$tipoCodigo] ?? [] as $codigo) { ++$mostrados; ?>
+                    <?php $mostrados = 0;
+        foreach (trifaseCatalogoCodigosFixos() as $tipoCodigo) {
+            foreach ($codigosPorTipo[$tipoCodigo] ?? [] as $codigo) {
+                ++$mostrados; ?>
                         <div class="min-w-0"><span class="text-caption text-muted"><?= e($tiposCodigo[$tipoCodigo]) ?></span><p class="break-words text-body-md text-text"><?= e($codigo->valor) ?></p></div>
-                    <?php } } ?>
-                    <?php foreach ($codigosPorTipo as $tipoCodigo => $lista) { if (in_array($tipoCodigo, ['principal', ...trifaseCatalogoCodigosFixos()], true)) { continue; } foreach ($lista as $codigo) { ++$mostrados; ?>
+                    <?php }
+            } ?>
+                    <?php foreach ($codigosPorTipo as $tipoCodigo => $lista) {
+                        if (in_array($tipoCodigo, ['principal', ...trifaseCatalogoCodigosFixos()], true)) {
+                            continue;
+                        } foreach ($lista as $codigo) {
+                            ++$mostrados; ?>
                         <div class="min-w-0"><span class="text-caption text-muted"><?= e($tiposCodigo[$tipoCodigo] ?? $tipoCodigo) ?></span><p class="break-words text-body-md text-text"><?= e($codigo->valor) ?></p></div>
-                    <?php } } ?>
-                    <?php if ($principalSemClasse !== '') { ++$mostrados; ?>
+                    <?php }
+                        } ?>
+                    <?php if ($principalSemClasse !== '') {
+                        ++$mostrados; ?>
                         <div class="min-w-0"><span class="text-caption text-muted">Código principal</span><p class="break-words text-body-md text-text"><?= e($principalSemClasse) ?></p></div>
                     <?php } ?>
                     <?php if ($mostrados === 0) { ?><p class="text-body-md text-muted sm:col-span-3">Nenhum código cadastrado. Use "Editar cadastro" para acrescentar.</p><?php } ?>
                 </dd>
             </div>
-            <?php foreach ($demais as $definicao) { $linhaTexto($definicao->rotulo . ($definicao->unidade ? ' (' . $definicao->unidade . ')' : ''), $formatado($definicao)); } ?>
+            <?php foreach ($demais as $definicao) {
+                $linhaTexto($definicao->rotulo . ($definicao->unidade ? ' (' . $definicao->unidade . ')' : ''), $formatado($definicao));
+            } ?>
             <?php $linhaTexto('Revisão', $revisao); ?>
-            <?php foreach ($complementares as $definicao) { $linhaTexto($definicao->rotulo, $formatado($definicao)); } ?>
+            <?php foreach ($complementares as $definicao) {
+                $linhaTexto($definicao->rotulo, $formatado($definicao));
+            } ?>
             <?php $linhaTexto('Observações técnicas do cadastro', $observacoes); ?>
         </dl>
     <?php } else { ?>

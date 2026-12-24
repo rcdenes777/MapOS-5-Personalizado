@@ -1258,7 +1258,10 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $ordem = ['Categoria e tipo', 'Marca', 'Aplicação', 'Linha / Família', 'Códigos de identificação', 'Capacidades (BTU/h)', 'Revisão', 'Observações técnicas do cadastro'];
         $posicoes = array_map(static fn ($r) => strpos($html, $r), $ordem);
         $this->assertNotContains(false, $posicoes, 'Todos os itens aparecem.');
-        $this->assertSame($posicoes, (function ($p) { sort($p); return $p; })($posicoes), 'Na ordem: contexto, marca, aplicação, linha, códigos, características, revisão, observações.');
+        $this->assertSame($posicoes, (function ($p) {
+            sort($p);
+            return $p;
+        })($posicoes), 'Na ordem: contexto, marca, aplicação, linha, códigos, características, revisão, observações.');
         $this->assertStringContainsString('9.000, 12.000', $html);
         $this->assertStringContainsString('Part Number (P/N)', $html);
         $this->assertStringContainsString('Não sei classificar', $html);

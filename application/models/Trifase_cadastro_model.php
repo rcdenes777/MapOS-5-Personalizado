@@ -113,8 +113,15 @@ class Trifase_cadastro_model extends CI_Model
                 $principalAtual = $principal;
             }
             if ($marca !== (string) $atual->marca || $linha !== (string) $atual->linha || $revisao !== (string) $atual->revisao || $principalAtual !== trim((string) $atual->modelo)) {
-                $this->alterar('modelo', $id, ['tipo' => '', 'marca' => $marca, 'modelo' => $principalAtual, 'revisao' => $revisao, 'variante' => (string) $atual->variante, 'linha' => $linha],
-                    $catalogo->versao($id), $motivo, $usuario, $op());
+                $this->alterar(
+                    'modelo',
+                    $id,
+                    ['tipo' => '', 'marca' => $marca, 'modelo' => $principalAtual, 'revisao' => $revisao, 'variante' => (string) $atual->variante, 'linha' => $linha],
+                    $catalogo->versao($id),
+                    $motivo,
+                    $usuario,
+                    $op()
+                );
                 $alterou = true;
             }
             // Correção de um código errado: o antigo principal, guardado automaticamente como "anterior", sai da pesquisa (continua no histórico).
@@ -127,8 +134,14 @@ class Trifase_cadastro_model extends CI_Model
             $mudaObservacoes = $observacoes !== null && $observacoes !== trim((string) $atual->observacoes);
             $plano = $tipoId === null || $atributos === [] ? [] : $catalogo->atributos()->planejar($tipoId, $atributos, false, $catalogo->atributos()->valoresDoModelo($id));
             if ($plano !== [] || $mudaObservacoes) {
-                $catalogo->alterarTecnico($id, ['tipo_id' => $tipoId === null ? '' : (string) $tipoId, 'atributos' => $atributos] + ($mudaObservacoes ? ['observacoes' => $observacoes] : []),
-                    $catalogo->versao($id), $motivo, $usuario, $op());
+                $catalogo->alterarTecnico(
+                    $id,
+                    ['tipo_id' => $tipoId === null ? '' : (string) $tipoId, 'atributos' => $atributos] + ($mudaObservacoes ? ['observacoes' => $observacoes] : []),
+                    $catalogo->versao($id),
+                    $motivo,
+                    $usuario,
+                    $op()
+                );
                 $alterou = true;
             }
             $this->confirmar();

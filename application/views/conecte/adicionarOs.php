@@ -51,9 +51,9 @@ $texto = static fn (string $nome, array $props) => [
                 'placeholder' => 'Ex.: não liga depois que caiu café no teclado',
             ])) ?>
             <?= component('textarea', $texto('observacoes', [
-                'label' => 'Observações',
+                'label' => 'Observações para a assistência',
                 'rows' => 3,
-                'help' => 'Acessórios que vão junto, melhor horário para contato…',
+                'help' => 'Acessórios que vão junto, melhor horário para contato… Somente a assistência vê este campo.',
             ])) ?>
         </section>
 

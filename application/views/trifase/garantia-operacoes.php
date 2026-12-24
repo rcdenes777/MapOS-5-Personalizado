@@ -40,10 +40,7 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
                     'identPodeAdicionar' => $podeConfigurarTiposGarantia ?? false, 'identPodeEditar' => $podeEditarCadastroGarantia ?? false, 'identAbrirVariante' => false,
                 ]); ?>
             <?php } else { ?>
-                <input type="hidden" name="origem_cadastro" value="simples"><input type="hidden" name="modo" value="novo">
-                <?= component('select', ['name' => 'tipo', 'id' => 'garantia-tipo', 'label' => 'Tipo de item', 'options' => ['placa' => 'Placa', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
-                <?= component('input', ['name' => 'marca', 'id' => 'garantia-marca', 'label' => 'Marca', 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
-                <?= component('input', ['name' => 'modelo', 'id' => 'garantia-modelo', 'label' => 'Código ou modelo', 'help' => 'Opcional. Sem código, a substituta continua identificada pelo selo, série ou IMEI.', 'attrs' => ['maxlength' => 160]]) ?>
+                <?php $this->load->view('trifase/identificacao-simples', ['simplesPrefixo' => '', 'simplesId' => 'garantia', 'simplesValores' => []]); ?>
             <?php } ?>
             <p class="text-caption text-muted">Identifique a substituta com pelo menos um número de selo de garantia, série ou IMEI.</p>
             <?php foreach (['selo' => 'Número do selo de garantia', 'serie' => 'Número de série'] as $campoGarantia => $rotuloGarantia) { ?>
@@ -101,4 +98,6 @@ $ativaGarantia = ! in_array($retornoOs->status, ['Finalizado', 'Cancelado'], tru
         <?php } ?>
     <?php } ?>
 </section>
-<?php if (isset($catalogoGarantia) && $catalogoGarantia) { $this->load->view('trifase/identificacao-modais', ['identPodeAdicionar' => $podeConfigurarTiposGarantia ?? false, 'identPodeEditar' => $podeEditarCadastroGarantia ?? false]); } ?>
+<?php if (isset($catalogoGarantia) && $catalogoGarantia) {
+    $this->load->view('trifase/identificacao-modais', ['identPodeAdicionar' => $podeConfigurarTiposGarantia ?? false, 'identPodeEditar' => $podeEditarCadastroGarantia ?? false]);
+} ?>

@@ -3,7 +3,6 @@
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'helpers/trifase_cadastro_helper.php';
 require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
-require_once APPPATH . 'models/Trifase_catalogo_model.php';
 
 class Trifase_cadastros extends MY_Controller
 {
@@ -14,6 +13,7 @@ class Trifase_cadastros extends MY_Controller
             show_404('', false);
         }
         $this->load->model('Trifase_cadastro_model', 'cadastros');
+        $this->load->model('Trifase_catalogo_model', 'catalogo_tecnico');
         $this->output->set_header('Cache-Control: private, no-store');
     }
 

@@ -140,11 +140,20 @@ class Trifase_catalogo_model extends CI_Model
         $identidade = trifaseCatalogoIdentidade($tipo, $marca, $nome, $revisao, $variante);
         $tentativa = 0;
         while (true) {
-            $existente = $this->db->where('chave', $chave)->get('trifase_equipamento_modelos', 1)->row();
+            // Após uma colisão, a releitura precisa ver o que o outro processo acabou de confirmar: a leitura simples
+            // de uma transação em REPEATABLE READ não enxerga. Só então a leitura trava (a linha existe, sem trava de intervalo).
+            $sufixo = $tentativa > 0 && $this->db->dbdriver === 'mysqli' ? ' FOR SHARE' : '';
+            $existente = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave = ? LIMIT 1' . $sufixo, [$chave])->row();
             if ($existente) {
                 return ['id' => (int) $existente->id, 'novo' => false];
             }
-            $parecidos = $this->db->where('chave_identidade', $identidade)->get('trifase_equipamento_modelos')->result();
+            $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?' . $sufixo, [$identidade])->result();
+            // Outro processo gravou esta mesma referência entre as duas consultas: é reaproveitamento, não equivalência.
+            foreach ($parecidos as $parecido) {
+                if ($parecido->chave === $chave) {
+                    return ['id' => (int) $parecido->id, 'novo' => false];
+                }
+            }
             if ($parecidos !== []) {
                 throw new Trifase_catalogo_duplicidade($parecidos, 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
             }

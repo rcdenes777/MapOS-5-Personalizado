@@ -223,6 +223,23 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->cat->criar('placa', 'TCL', 'A010453 V1.5', 7, ['variante' => 'FIRMWARE-2.1', 'motivo' => 'repetida']);
     }
 
+    public function testReferenciaGravadaEmParaleloEntreAsConsultasEReaproveitadaENaoRecusada(): void
+    {
+        // Simula o outro processo: a segunda consulta (identidade) já vê a linha que a primeira (chave) não via.
+        $primeira = $this->cat->criar('placa', 'Paralelo', 'PX-1', 7, ['revisao' => 'A']);
+        $this->assertTrue($primeira['novo']);
+        $mesma = $this->db->where('id', $primeira['id'])->get('trifase_equipamento_modelos')->row();
+        $this->db->where('id', $primeira['id'])->update('trifase_equipamento_modelos', ['chave' => 'divergente']);
+        try {
+            $this->cat->criar('placa', 'Paralelo', 'px-1', 7, ['revisao' => 'A']);
+            $this->fail('Equivalente com chave diferente deveria ser barrado.');
+        } catch (Trifase_catalogo_duplicidade $e) {
+            $this->assertSame([$primeira['id']], array_map(static fn ($p) => (int) $p->id, $e->parecidos));
+        }
+        $this->db->where('id', $primeira['id'])->update('trifase_equipamento_modelos', ['chave' => $mesma->chave]);
+        $this->assertSame(['id' => $primeira['id'], 'novo' => false], $this->cat->criar('placa', 'Paralelo', 'PX-1', 7, ['revisao' => 'A']));
+    }
+
     public function testBancoImpedeDuplicidadeAcidentalMesmoSemPassarPelaAplicacao(): void
     {
         $identidade = $this->db->where('id', 1)->get('trifase_equipamento_modelos')->row()->chave_identidade;

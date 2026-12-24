@@ -131,3 +131,16 @@ Decisões de negócio que dependem do proprietário:
 4. **Plataforma eletrônica, firmware e EEPROM:** ficam como atributos de texto livre na T002, sem gestão detalhada, e a plataforma vira entidade relacionada na Tarefa 003.
 5. **Tensões e faixas:** guardar mínimo e máximo como atributos numéricos separados (como "tensão de entrada mín. e máx.") ou como texto; nesta etapa, sem tipo de dado "faixa".
 6. **Sementes:** só "Placa de ar-condicionado" com atributos, os demais tipos sem atributos até o administrador criá-los.
+
+## 10. Ponto exato de retomada
+
+**Suspensa em 24/12/2026. Só retomar com autorização do proprietário.** Base `95bc6df` (produção e `v5-trifase`); a branch não foi mesclada e nada foi implantado.
+
+1. Aprovação da arquitetura acima e das seis decisões do item 9. Sem ela, nenhuma linha do complemento deve ser escrita.
+2. Reproduzir o defeito aberto: abrir `trifase_cadastros/catalogo` no laboratório (erro `CI_Model not found`; correção tentada em `Trifase_cadastros::__construct`, não confirmada). Em seguida, executar o roteiro de navegador até o fim.
+3. Reescrever a migration `20261225010000` (ela nunca foi aplicada em produção; reconferir isso antes) conforme o item 4.
+4. Seguir as fases do item 8.
+
+Material local fora do repositório, em `testes/tarefa-002/`: `lab.sh` (laboratório MySQL com dados fictícios), `mysql.php` (provas de concorrência e leitura do backup restaurado), `navegador.py`, `ensaio.sh` e `catalogo-foto.php` (ensaio da migration em cópia do backup, sem rede), `run.sh` (PHP offline em contêiner) e um pacote de segurança da branch. O ensaio com backup exige restaurar o backup criptografado de produção em uma cópia temporária e apagá-la depois. Nenhum backup, banco ou credencial está no repositório.
+
+Estado verificado antes de suspender: 2.482 testes sem falhas, PHPStan limpo, escape sem novos itens, MySQL 7/7. Pendências: defeito acima, 40 verificações de navegador a executar, proposta de classificação dos 17 modelos e revisão independente do Sol.

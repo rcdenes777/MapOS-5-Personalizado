@@ -51,7 +51,7 @@ Outro efeito, observado no teste: o código antigo, ao editar uma referência **
 
 Recomendação: **não voltar ao código anterior depois que as novas funções foram usadas**; corrigir para a frente. Se for inevitável:
 1. Durante o período com o código anterior, **bloqueie tudo que cria ou edita referências**: o catálogo (cadastro, ficha, códigos), a identificação da OS, a Nova OS e a troca em garantia (as três criam referências).
-2. Antes de reabrir com o código novo, rode a auditoria somente leitura, que usa o mesmo normalizador do sistema (as consultas SQL acima não conseguem recalcular as chaves): `php index.php tools catalogoAuditar`. Ela lista, por id, referências sem código principal, código principal diferente do campo legado (comparado byte a byte), chave e identidade divergentes ou ausentes, e grupos de referências equivalentes. Sai com código 1 se houver qualquer divergência e **não altera nada**.
+2. Antes de reabrir com o código novo, rode a auditoria somente leitura, que usa o mesmo normalizador do sistema (as consultas SQL acima não conseguem recalcular as chaves): `php index.php tools catalogoAuditar`. Ela lista, por id, referências sem código principal ou com **mais de um** (exige decisão manual: o sistema nunca remove), código principal diferente do campo legado (comparado byte a byte, inclusive a coluna de busca), chave e identidade divergentes ou ausentes, e grupos de referências equivalentes. Sai com código 1 se houver qualquer divergência e **não altera nada**.
 3. Corrija cada referência listada salvando de novo a identificação na ficha (com motivo): isso recalcula o código principal e as duas chaves, sem fundir nada. Equivalentes são decisão do proprietário.
 4. Repita a auditoria até sair limpa e só então reabra a gravação.
 

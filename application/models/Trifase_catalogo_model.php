@@ -163,14 +163,14 @@ class Trifase_catalogo_model extends CI_Model
      * Auditoria somente leitura, com o normalizador real: confere cada referência com o que o código atual calcularia.
      * Serve depois de um período com o código anterior (que não mantém código principal, chaves nem revisão) e como rotina.
      *
-     * @return array{referencias: int, sem_principal: list<int>, principal_diferente: list<int>, chave_divergente: list<int>, identidade_ausente: list<int>, identidade_divergente: list<int>, equivalentes: list<list<int>>}
+     * @return array{referencias: int, sem_principal: list<int>, principal_multiplo: list<int>, principal_diferente: list<int>, chave_divergente: list<int>, identidade_ausente: list<int>, identidade_divergente: list<int>, equivalentes: list<list<int>>}
      */
     public function auditar(): array
     {
-        $saida = ['referencias' => 0, 'sem_principal' => [], 'principal_diferente' => [], 'chave_divergente' => [], 'identidade_ausente' => [], 'identidade_divergente' => [], 'equivalentes' => []];
+        $saida = ['referencias' => 0, 'sem_principal' => [], 'principal_multiplo' => [], 'principal_diferente' => [], 'chave_divergente' => [], 'identidade_ausente' => [], 'identidade_divergente' => [], 'equivalentes' => []];
         $principais = [];
         foreach ($this->db->where('tipo', 'principal')->get('trifase_catalogo_codigos')->result() as $codigo) {
-            $principais[(int) $codigo->modelo_id] = $codigo;
+            $principais[(int) $codigo->modelo_id][] = $codigo;
         }
         $grupos = [];
         foreach ($this->db->order_by('id')->get('trifase_equipamento_modelos')->result() as $m) {
@@ -178,9 +178,12 @@ class Trifase_catalogo_model extends CI_Model
             ++$saida['referencias'];
             $identidade = trifaseCatalogoIdentidade($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante);
             $grupos[$identidade][] = $id;
+            // Exatamente um código principal por referência; mais de um é relatado (nada é removido: decisão manual).
             if (! isset($principais[$id])) {
                 $saida['sem_principal'][] = $id;
-            } elseif ($principais[$id]->valor !== $m->modelo || $principais[$id]->busca !== trifaseCatalogoBusca($m->modelo)) {
+            } elseif (count($principais[$id]) > 1) {
+                $saida['principal_multiplo'][] = $id;
+            } elseif ($principais[$id][0]->valor !== $m->modelo || $principais[$id][0]->busca !== trifaseCatalogoBusca($m->modelo)) {
                 $saida['principal_diferente'][] = $id;
             }
             if ($m->chave !== trifaseCatalogoChave($m->tipo, $m->marca, $m->modelo, (string) $m->revisao, (string) $m->variante)) {
@@ -402,13 +405,14 @@ class Trifase_catalogo_model extends CI_Model
 
             return;
         }
-        if ($principal->valor === $novo) {
+        // Regravar com o mesmo valor também repara a busca desatualizada (ex.: edição pelo código anterior ou normalizador antigo).
+        if ($principal->valor === $novo && $principal->busca === trifaseCatalogoBusca($novo)) {
             return;
         }
         if (! $this->db->where('id', (int) $principal->id)->update('trifase_catalogo_codigos', ['valor' => $novo, 'busca' => trifaseCatalogoBusca($novo)])) {
             throw new RuntimeException('Não foi possível sincronizar o código principal.');
         }
-        if (trifaseCatalogoBusca($principal->valor) !== '' && trifaseCatalogoBusca($principal->valor) !== trifaseCatalogoBusca($novo)) {
+        if ($principal->valor !== $novo && trifaseCatalogoBusca($principal->valor) !== '' && trifaseCatalogoBusca($principal->valor) !== trifaseCatalogoBusca($novo)) {
             $this->incluirCodigo($modeloId, 'outro', $principal->valor, null, 'Código principal anterior', $usuario);
         }
     }

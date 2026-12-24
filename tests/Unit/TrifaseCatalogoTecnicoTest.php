@@ -638,6 +638,27 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertSame($antes, $this->db->get('trifase_equipamento_modelos')->result_array(), 'A auditoria não altera nada.');
     }
 
+    public function testAuditoriaExigeUmUnicoPrincipalERegravarRepara(): void
+    {
+        $id = $this->cat->criar('placa', 'Aud2', 'REP-1', 7)['id'];
+        $outro = $this->cat->criar('placa', 'Aud2', 'REP-2', 7)['id'];
+        // Principal com valor correto e busca desatualizada (ex.: normalizador antigo).
+        $this->db->where(['modelo_id' => $id, 'tipo' => 'principal'])->update('trifase_catalogo_codigos', ['busca' => 'VELHA']);
+        // Dois principais (só por SQL manual; o esquema permite por causa da coluna busca): o último igual ao campo legado não pode esconder o primeiro.
+        $this->db->insert('trifase_catalogo_codigos', ['modelo_id' => $outro, 'tipo' => 'principal', 'valor' => 'REP-2-B', 'busca' => 'REP2B', 'usuario_id' => 1, 'criado_em' => '2026-12-24 10:00:00']);
+        $r = $this->cat->auditar();
+        $this->assertContains($id, $r['principal_diferente'], 'Busca desatualizada é detectada.');
+        $this->assertContains($outro, $r['principal_multiplo'], 'Mais de um principal é relatado.');
+        $this->assertSame(2, $this->db->where(['modelo_id' => $outro, 'tipo' => 'principal'])->count_all_results('trifase_catalogo_codigos'), 'Nada é removido pela auditoria.');
+        // O "salvar de novo" do roteiro (mesmos dados, com motivo) repara o principal da primeira.
+        $dados = ['tipo' => 'placa', 'marca' => 'Aud2', 'modelo' => 'REP-1', 'revisao' => '', 'variante' => '', 'linha' => ''];
+        $this->cad->alterar('modelo', $id, $dados, $this->cad->atual('modelo', $id)['versao'], 'Reconciliação após retorno', 7, $this->chave());
+        $r = $this->cat->auditar();
+        $this->assertNotContains($id, $r['principal_diferente'], 'Detectar, regravar e auditar de novo: limpo.');
+        $this->assertSame('REP1', $this->db->where(['modelo_id' => $id, 'tipo' => 'principal'])->get('trifase_catalogo_codigos')->row()->busca);
+        $this->assertContains($outro, $r['principal_multiplo'], 'O principal duplicado continua exigindo decisão manual.');
+    }
+
     public function testReenvioDeOsGravadaPeloCodigoAnteriorContinuaReconhecidoENaoAceitaPayloadAlterado(): void
     {
         $dados = $this->dados(['selo' => 'S-LEG', 'serie' => 'SER-LEG']);

@@ -127,7 +127,7 @@ class Trifase_catalogo_model extends CI_Model
             if (! $gravada || $gravada->chave !== $linha['chave']) {
                 $parecidos = $this->db->query('SELECT * FROM trifase_equipamento_modelos WHERE chave_identidade = ?', [$linha['chave_identidade']])->result();
                 // A linha travada é a que colidiu: sempre informa o conflito, mesmo que a leitura comum não a enxergue.
-                throw new Trifase_catalogo_duplicidade($parecidos !== [] ? $parecidos : array_values(array_filter([$gravada])), 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
+                throw new Trifase_catalogo_duplicidade($parecidos !== [] ? $parecidos : ($gravada ? [$gravada] : []), 'Já existe uma referência equivalente. Selecione-a na busca; se esta for outra variante, informe a diferença e a justificativa.');
             }
 
             // A leitura travada enxerga a linha que o outro processo acabou de confirmar; as leituras comuns seguintes da transação

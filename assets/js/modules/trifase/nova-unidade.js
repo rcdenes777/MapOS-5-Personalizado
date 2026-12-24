@@ -1,10 +1,11 @@
-import { preencherDados, valoresIdentidade, CAMPOS_IDENTIDADE } from '../../lib/catalogo-referencia.js';
+import { preencherDados, valoresIdentidade, iniciarTecnico, CAMPOS_IDENTIDADE } from '../../lib/catalogo-referencia.js';
 
 /** Catálogo e identificação física da unidade que só será criada ao salvar a OS. */
 export default function iniciarNovaUnidade(secao, atualizarDescricao) {
     const busca = secao.querySelector('[data-nova-os-modelo-busca]');
     if (!busca) return;
     const campo = (nome) => secao.querySelector(`[name=equipamento_${nome}]`);
+    const tecnico = iniciarTecnico(secao);
     const id = campo('modelo_id'), marca = campo('marca'), modelo = campo('modelo'), tipo = campo('tipo');
     const valoresAtuais = () => [tipo.value, marca.value.trim(), modelo.value.trim(), ...valoresIdentidade(campo)].join("\u0000");
     let valoresCatalogo = id.value ? valoresAtuais() : '';
@@ -13,6 +14,7 @@ export default function iniciarNovaUnidade(secao, atualizarDescricao) {
         if (id.value !== '' && valoresAtuais() !== valoresCatalogo) {
             id.value = '';
             valoresCatalogo = '';
+            tecnico?.liberar();
         }
     };
     busca.addEventListener('autocomplete-escolha', (evento) => {
@@ -22,6 +24,7 @@ export default function iniciarNovaUnidade(secao, atualizarDescricao) {
         modelo.value = dados.modelo;
         tipo.value = dados.tipo;
         preencherDados(campo, dados);
+        tecnico?.escolher(dados);
         valoresCatalogo = valoresAtuais();
         descrever();
     });
@@ -32,6 +35,7 @@ export default function iniciarNovaUnidade(secao, atualizarDescricao) {
     secao.querySelector('[data-nova-os-modelo-limpar]').addEventListener('click', () => {
         id.value = '';
         valoresCatalogo = '';
+        tecnico?.limpar();
         const input = busca.querySelector('input:not([type=hidden])');
         input.value = '';
         input.dispatchEvent(new Event('input', { bubbles: true }));

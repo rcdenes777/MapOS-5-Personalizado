@@ -41,7 +41,7 @@ class Trifase_cadastros extends MY_Controller
         return $this->formulario('unidade', $id);
     }
 
-    /** Lista pesquisável: marca, modelo, revisão e qualquer código, com filtros por classificação. */
+    /** Lista pesquisável: marca, modelo, revisão e qualquer código, com filtros por categoria, tipo e atributos do tipo. */
     public function catalogo()
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {
@@ -55,28 +55,41 @@ class Trifase_cadastros extends MY_Controller
         $termo = is_string($termo) ? mb_substr(trim($termo), 0, 100) : '';
         $inicio = max(0, (int) $this->input->get('inicio'));
         $filtros = [];
-        foreach (array_merge(['marca'], array_keys(Trifase_catalogo_model::GRUPOS)) as $campo) {
+        foreach (['marca', 'categoria', 'tipo'] as $campo) {
             $valor = $this->input->get($campo);
             if (is_string($valor) && $valor !== '' && mb_strlen($valor) <= 100) {
                 $filtros[$campo] = $valor;
             }
         }
+        $links = [];
+        foreach (['attr', 'min', 'max'] as $grupo) {
+            $valores = $this->input->get($grupo);
+            foreach (is_array($valores) ? $valores : [] as $id => $valor) {
+                if (ctype_digit((string) $id) && is_string($valor) && $valor !== '' && mb_strlen($valor) <= 60) {
+                    $filtros[$grupo][(int) $id] = $valor;
+                    $links[$grupo . '[' . (int) $id . ']'] = $valor;
+                }
+            }
+        }
         $busca = $catalogo->buscar($termo, $filtros, 25, $inicio);
+        $tipoFiltrado = filter_var($filtros['tipo'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $this->data['modelosCatalogo'] = $busca['linhas'];
         $this->data['pesquisaCatalogo'] = $termo;
         $this->data['filtrosCatalogo'] = $filtros;
         $this->data['marcasCatalogo'] = $catalogo->marcas();
-        $this->data['opcoesCatalogo'] = trifaseCatalogoOpcoes($this->db, true);
+        $this->data['categoriasCatalogo'] = $catalogo->atributos()->categorias();
+        $this->data['tiposCatalogo'] = array_column($catalogo->atributos()->tipos(), 'rotulo', 'id');
+        $this->data['definicoesFiltro'] = $tipoFiltrado === false ? [] : array_values(array_filter($catalogo->atributos()->definicoes($tipoFiltrado), static fn ($d) => (int) $d->filtravel === 1));
         $this->data['totalCatalogo'] = $busca['total'];
         $this->data['podeCriarCatalogo'] = $this->permite('eOs');
         $this->data['podeListasCatalogo'] = $this->permite('cSistema');
-        $this->data['paginacaoCatalogo'] = $this->paginacao(site_url('trifase_cadastros/catalogo'), $busca['total'], $inicio, 'inicio', ['pesquisa' => $termo] + $filtros);
+        $this->data['paginacaoCatalogo'] = $this->paginacao(site_url('trifase_cadastros/catalogo'), $busca['total'], $inicio, 'inicio', ['pesquisa' => $termo] + array_filter(array_intersect_key($filtros, array_flip(['marca', 'categoria', 'tipo']))) + $links);
         $this->data['view'] = 'trifase/catalogo';
 
         return $this->layout();
     }
 
-    /** Cadastro individual de referência; o duplicado acidental é bloqueado e a variante exige justificativa. */
+    /** Cadastro técnico completo: o duplicado acidental é bloqueado, a variante exige justificativa e os atributos obrigatórios valem. */
     public function novo()
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
@@ -86,9 +99,10 @@ class Trifase_cadastros extends MY_Controller
         if (! in_array($this->input->method(true), ['GET', 'HEAD', 'POST'], true)) {
             show_error('Método não permitido.', 405);
         }
-        $campos = ['tipo', 'marca', 'modelo', 'codigo_tipo', 'revisao', 'variante', 'linha', 'categoria', 'tipo_equipamento', 'tecnologia', 'aplicacao', 'funcao_placa', 'justificativa_variante'];
+        $campos = ['tipo', 'marca', 'modelo', 'codigo_tipo', 'revisao', 'variante', 'linha', 'tipo_id', 'justificativa_variante'];
         $valores = array_fill_keys($campos, '');
         $valores['tipo'] = 'placa';
+        $valores['atributos'] = [];
         $erro = null;
         $parecidos = [];
         if ($this->input->method(true) === 'POST') {
@@ -96,10 +110,11 @@ class Trifase_cadastros extends MY_Controller
                 $v = $this->input->post($campo);
                 $valores[$campo] = is_string($v) ? $v : '';
             }
+            $valores['atributos'] = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
             $catalogo = $this->catalogoModelo();
             $this->db->trans_begin();
             try {
-                $extra = array_diff_key($valores, array_flip(['tipo', 'marca', 'modelo', 'justificativa_variante'])) + ['motivo' => $valores['justificativa_variante']];
+                $extra = array_diff_key($valores, array_flip(['tipo', 'marca', 'modelo', 'justificativa_variante'])) + ['motivo' => $valores['justificativa_variante'], 'exigir_obrigatorios' => true];
                 $r = $catalogo->criar($valores['tipo'], $valores['marca'], $valores['modelo'], (int) $this->session->userdata('id_admin'), $extra);
                 if (! $this->db->trans_status() || ! $this->db->trans_commit()) {
                     throw new RuntimeException('Não foi possível confirmar.');
@@ -168,30 +183,128 @@ class Trifase_cadastros extends MY_Controller
         return redirect('trifase_cadastros/modelo/' . $id);
     }
 
-    /** Listas de categoria, tipo, tecnologia, aplicação e função da placa: novas opções sem alterar o código. */
-    public function vocabulario()
+    /** Tipo e atributos técnicos da referência, com versão, motivo, confirmação de troca e histórico. */
+    public function tecnico($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            show_error('Sem permissão para alterar dados técnicos.', 403);
+        }
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Use o formulário da ficha.', 405);
+        }
+        $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false || ! $this->db->where('id', $id)->count_all_results('trifase_equipamento_modelos')) {
+            show_404('', false);
+        }
+        $post = fn (string $campo): string => is_string($this->input->post($campo)) ? $this->input->post($campo) : '';
+        $atributos = is_array($this->input->post('attr')) ? $this->input->post('attr') : [];
+        try {
+            $versao = filter_var($this->input->post('versao'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($versao === false || $post('confirmar') !== '1') {
+                throw new DomainException('Confira o motivo, a confirmação e a versão. Recarregue a página.');
+            }
+            $this->catalogoModelo()->alterarTecnico($id, ['tipo_id' => $post('tipo_id'), 'atributos' => $atributos, 'confirmar_troca' => $post('confirmar_troca')],
+                $versao, $post('motivo'), (int) $this->session->userdata('id_admin'), $post('operacao'));
+            $this->session->set_flashdata('success', 'Dados técnicos registrados no histórico. As OS anteriores não foram alteradas.');
+        } catch (DomainException $e) {
+            $this->session->set_flashdata('error', $e->getMessage());
+            $this->session->set_flashdata('tecnico_rascunho', ['tipo_id' => $post('tipo_id'), 'attr' => $atributos, 'motivo' => $post('motivo')]);
+        } catch (RuntimeException $e) {
+            $this->session->set_flashdata('error', 'Não foi possível confirmar a alteração. Recarregue antes de tentar novamente.');
+        }
+
+        return redirect('trifase_cadastros/modelo/' . $id);
+    }
+
+    /** Campos dos atributos de um tipo (HTML já escapado), para o formulário trocar de tipo sem recarregar a página. */
+    public function campos()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {
+            show_error('Sem permissão para consultar equipamentos.', 403);
+        }
+        if (! in_array($this->input->method(true), ['GET', 'HEAD'], true)) {
+            show_error('Método não permitido.', 405);
+        }
+        $atributos = $this->catalogoModelo()->atributos();
+        $tipo = filter_var($this->input->get('tipo_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $tipo = $tipo !== false && $atributos->tipo($tipo) ? $tipo : null;
+        $prefixo = $this->input->get('prefixo');
+        $base = $this->input->get('id_base');
+        $modelo = filter_var($this->input->get('modelo_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $html = $this->load->view('trifase/catalogo-atributos', [
+            'tipoAtributos' => $tipo,
+            'valoresAtributos' => $tipo !== null && $modelo !== false ? $atributos->valoresParaFormulario($modelo, $tipo) : [],
+            'prefixoAtributos' => in_array($prefixo, ['attr', 'equipamento_attr'], true) ? $prefixo : 'attr',
+            'idAtributos' => is_string($base) && preg_match('/\A[a-z0-9_-]{1,40}\z/', $base) ? $base : 'attr',
+            'leituraAtributos' => $this->input->get('leitura') === '1',
+            'exigirAtributos' => $this->input->get('exigir') === '1',
+        ], true);
+
+        return $this->output->set_status_header(200)->set_content_type('application/json', 'utf-8')->set_output(json_encode(['html' => $html], JSON_THROW_ON_ERROR));
+    }
+
+    /** "Tipos e atributos": cadastro de categorias, tipos, atributos e opções sem alterar o código-fonte. */
+    public function tipos()
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
             || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'cSistema')) {
-            show_error('Sem permissão para alterar as listas do catálogo.', 403);
+            show_error('Sem permissão para configurar tipos e atributos.', 403);
         }
         if (! in_array($this->input->method(true), ['GET', 'HEAD', 'POST'], true)) {
             show_error('Método não permitido.', 405);
         }
-        $catalogo = $this->catalogoModelo();
+        $atributos = $this->catalogoModelo()->atributos();
+        $tipoEscolhido = filter_var($this->input->get('tipo'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $erro = null;
         if ($this->input->method(true) === 'POST') {
             try {
                 $usuario = (int) $this->session->userdata('id_admin');
-                if ($this->input->post('acao') === 'alternar') {
-                    $catalogo->alternarVocabulo((int) $this->input->post('id'), $this->input->post('ativo') === '1');
-                } else {
-                    $categoria = $this->input->post('categoria_chave');
-                    $catalogo->adicionarVocabulo((string) $this->input->post('grupo'), (string) $this->input->post('rotulo'), is_string($categoria) ? $categoria : null, $usuario);
+                $texto = fn (string $campo): string => is_string($this->input->post($campo)) ? $this->input->post($campo) : '';
+                $numero = fn (string $campo): int => (int) filter_var($this->input->post($campo), FILTER_VALIDATE_INT, ['options' => ['default' => 0]]);
+                $dadosAtributo = fn (): array => ['rotulo' => $texto('rotulo'), 'unidade' => $texto('unidade'), 'obrigatorio' => $this->input->post('obrigatorio'),
+                    'filtravel' => $this->input->post('filtravel'), 'ordem' => $texto('ordem')];
+                switch ($texto('acao')) {
+                    case 'categoria':
+                        $atributos->adicionarCategoria($texto('rotulo'), $usuario);
+                        break;
+                    case 'tipo':
+                        $tipoEscolhido = $atributos->adicionarTipo($texto('rotulo'), $texto('categoria_chave'), $usuario);
+                        break;
+                    case 'vocabulo_renomear':
+                        $atributos->renomearVocabulo($numero('id'), $texto('rotulo'), $usuario);
+                        break;
+                    case 'vocabulo_alternar':
+                        $atributos->alternarVocabulo($numero('id'), $texto('ativo') === '1', $usuario);
+                        break;
+                    case 'atributo':
+                        $atributos->criarAtributo($numero('tipo_id'), $dadosAtributo() + ['tipo_dado' => $texto('tipo_dado')], $usuario);
+                        break;
+                    case 'atributo_editar':
+                        $dados = $dadosAtributo();
+                        if ($this->input->post('tipo_dado') !== null) {
+                            $dados += ['tipo_dado' => $texto('tipo_dado')];
+                        }
+                        $atributos->editarAtributo($numero('id'), $dados, $usuario);
+                        break;
+                    case 'atributo_alternar':
+                        $atributos->alternarAtributo($numero('id'), $texto('ativo') === '1', $usuario);
+                        break;
+                    case 'opcao':
+                        $atributos->criarOpcao($numero('atributo_id'), $texto('rotulo'), $usuario);
+                        break;
+                    case 'opcao_editar':
+                        $atributos->editarOpcao($numero('id'), ['rotulo' => $texto('rotulo'), 'ordem' => $texto('ordem')], $usuario);
+                        break;
+                    case 'opcao_alternar':
+                        $atributos->editarOpcao($numero('id'), ['ativo' => $texto('ativo') === '1' ? 1 : 0], $usuario);
+                        break;
+                    default:
+                        throw new DomainException('Ação inválida.');
                 }
-                $this->session->set_flashdata('success', 'Lista atualizada. Referências e OS existentes não foram alteradas.');
+                $this->session->set_flashdata('success', 'Configuração registrada. Referências e OS existentes não foram alteradas.');
 
-                return redirect('trifase_cadastros/vocabulario');
+                return redirect('trifase_cadastros/tipos' . ($tipoEscolhido ? '?tipo=' . (int) $tipoEscolhido : ''));
             } catch (DomainException $e) {
                 $erro = $e->getMessage();
                 $this->output->set_status_header(422);
@@ -200,10 +313,16 @@ class Trifase_cadastros extends MY_Controller
                 $this->output->set_status_header(500);
             }
         }
-        $this->data['itensVocabulario'] = $catalogo->vocabularioCompleto();
-        $this->data['categoriasVocabulario'] = $catalogo->vocabulario('categoria', null, false);
-        $this->data['erroVocabulario'] = $erro;
-        $this->data['view'] = 'trifase/catalogo-vocabulario';
+        $tipos = $atributos->tipos(false);
+        $this->data['categoriasTipos'] = $atributos->categorias(false);
+        $this->data['linhasCategorias'] = $this->db->where('grupo', 'categoria')->order_by('rotulo')->get('trifase_catalogo_vocabulario')->result();
+        $this->data['tiposConfig'] = $tipos;
+        $this->data['tipoEscolhido'] = $tipoEscolhido !== false && $atributos->tipo($tipoEscolhido) ? (int) $tipoEscolhido : null;
+        $this->data['definicoesConfig'] = $this->data['tipoEscolhido'] === null ? [] : $atributos->definicoes($this->data['tipoEscolhido'], false);
+        $this->data['usoAtributos'] = $this->data['definicoesConfig'] === [] ? [] : array_column($this->db->select('atributo_id, COUNT(*) AS n')->where_in('atributo_id', array_map(static fn ($d) => (int) $d->id, $this->data['definicoesConfig']))
+            ->group_by('atributo_id')->get('trifase_catalogo_valores')->result_array(), 'n', 'atributo_id');
+        $this->data['erroTipos'] = $erro;
+        $this->data['view'] = 'trifase/catalogo-tipos';
 
         return $this->layout();
     }
@@ -292,7 +411,16 @@ class Trifase_cadastros extends MY_Controller
             $catalogo = $this->catalogoModelo();
             $this->data['codigosModelo'] = $catalogo->codigos($id);
             $this->data['versaoCodigos'] = $catalogo->versao($id);
-            $this->data['opcoesCatalogo'] = trifaseCatalogoOpcoes($this->db);
+            $rascunho = $this->session->flashdata('tecnico_rascunho');
+            $rascunho = is_array($rascunho) ? $rascunho : [];
+            $atributosModelo = $catalogo->atributos();
+            $tipoAtual = $registro->tipo_id === null ? null : (int) $registro->tipo_id;
+            $this->data['tipoTecnico'] = isset($rascunho['tipo_id']) ? (string) $rascunho['tipo_id'] : (string) ($tipoAtual ?? '');
+            $this->data['valoresTecnico'] = is_array($rascunho['attr'] ?? null) ? $rascunho['attr'] : ($tipoAtual === null ? [] : $atributosModelo->valoresParaFormulario($id, $tipoAtual));
+            $this->data['motivoTecnico'] = is_string($rascunho['motivo'] ?? null) ? $rascunho['motivo'] : '';
+            $this->data['preservadosModelo'] = array_values(array_filter($atributosModelo->valoresDoModelo($id), static fn ($v) => $tipoAtual === null || (int) $v->tipo_id !== $tipoAtual || (int) $v->ativo_atributo !== 1));
+            $this->data['atributosModelo'] = $atributosModelo;
+            $this->data['tipoAtualModelo'] = $tipoAtual;
             $this->data['unidadesModelo'] = $this->db->where('modelo_id', $id)->count_all_results('trifase_equipamentos');
         }
         $this->data['view'] = 'trifase/cadastro';

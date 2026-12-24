@@ -76,26 +76,34 @@ function trifaseCatalogoIdentidade(string $tipo, string $marca, string $nome, st
 }
 
 /**
- * Listas editáveis do catálogo (categoria, tipo, tecnologia, aplicação, função da placa) para os formulários.
+ * Tipos de equipamento ativos para o seletor, agrupados pela categoria no rótulo. Um tipo inativo só aparece se já for o escolhido.
  *
- * @return array<string, array<string, string>> grupo => [chave => rótulo, com a categoria quando restrita]
+ * @return array<int, string> id => "Categoria · Tipo"
  */
-function trifaseCatalogoOpcoes(?object $db, bool $todas = false): array
+function trifaseCatalogoTipos(?object $db, ?int $incluir = null): array
 {
-    $saida = array_fill_keys(['categoria', 'tipo_equipamento', 'tecnologia', 'aplicacao', 'funcao_placa'], []);
     if ($db === null || ! $db->table_exists('trifase_catalogo_vocabulario')) {
-        return $saida;
+        return [];
     }
-    $categorias = [];
-    foreach ($db->order_by('rotulo')->get('trifase_catalogo_vocabulario')->result() as $linha) {
-        if ($linha->grupo === 'categoria') {
-            $categorias[$linha->chave] = $linha->rotulo;
+    $linhas = $db->select('t.id, t.rotulo, t.ativo, c.rotulo AS categoria')->from('trifase_catalogo_vocabulario t')
+        ->join('trifase_catalogo_vocabulario c', "c.grupo = 'categoria' AND c.chave = t.categoria_chave", 'left')
+        ->where('t.grupo', 'tipo_equipamento')->order_by('c.rotulo')->order_by('t.rotulo')->get()->result();
+    $saida = [];
+    foreach ($linhas as $linha) {
+        if ((int) $linha->ativo === 1 || (int) $linha->id === $incluir) {
+            $saida[(int) $linha->id] = ($linha->categoria !== null ? $linha->categoria . ' · ' : '') . $linha->rotulo . ((int) $linha->ativo === 1 ? '' : ' (desativado)');
         }
-        if (! $todas && ! (int) $linha->ativo) {
-            continue;
-        }
-        $saida[$linha->grupo][$linha->chave] = $linha->rotulo . ($linha->categoria_chave !== null ? ' · ' . ($categorias[$linha->categoria_chave] ?? $linha->categoria_chave) : '');
     }
 
     return $saida;
+}
+
+/** Modelo de atributos criado sob demanda: helpers são incluídos antes de CI_Model existir, então o require fica aqui dentro. */
+function trifaseCatalogoAtributos(object $db): Trifase_catalogo_atributo_model
+{
+    require_once APPPATH . 'models/Trifase_catalogo_atributo_model.php';
+    $modelo = new Trifase_catalogo_atributo_model();
+    $modelo->db = $db;
+
+    return $modelo;
 }

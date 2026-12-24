@@ -343,6 +343,28 @@ class Trifase_catalogo_atributo_model extends CI_Model
         }
     }
 
+    /**
+     * Valores do tipo informado, no formato dos campos do formulário (lista: id da opção; sim/não: 1 ou 0; número: canônico).
+     *
+     * @return array<int, string>
+     */
+    public function valoresParaFormulario(int $modeloId, int $tipoId): array
+    {
+        $saida = [];
+        foreach ($this->valoresDoModelo($modeloId) as $id => $valor) {
+            if ((int) $valor->tipo_id === $tipoId) {
+                $saida[$id] = match ($valor->tipo_dado) {
+                    'numero' => $this->decimal((string) $valor->valor_numero),
+                    'lista' => (string) $valor->opcao_id,
+                    'booleano' => (string) (int) $valor->valor_booleano,
+                    default => (string) $valor->valor_texto,
+                };
+            }
+        }
+
+        return $saida;
+    }
+
     /** "Tipo / Atributo: valor" de todos os valores, para o histórico antes/depois. */
     public function resumo(int $modeloId): array
     {

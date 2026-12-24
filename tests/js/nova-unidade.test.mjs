@@ -12,7 +12,7 @@ function tela() {
     const busca = new Campo(), limpar = new Campo(), input = new Campo();
     busca.querySelector = () => input;
     const descricoes = [];
-    iniciar({ querySelector: (s) => s === '[data-nova-os-modelo-busca]' ? busca : s === '[data-nova-os-modelo-limpar]' ? limpar : campos[s.match(/equipamento_(.+)\]/)[1]] }, (v) => descricoes.push(v));
+    iniciar({ querySelector: (s) => s === '[data-nova-os-modelo-busca]' ? busca : s === '[data-nova-os-modelo-limpar]' ? limpar : (campos[s.match(/equipamento_(.+)\]/)?.[1]] ?? null) }, (v) => descricoes.push(v));
     return { campos, busca, limpar, descricoes, input };
 }
 test('nova unidade: selo, série e IMEI são opcionais na entrada', () => {

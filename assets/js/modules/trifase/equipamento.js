@@ -1,4 +1,4 @@
-import { preencherDados, valoresIdentidade, CAMPOS_IDENTIDADE } from '../../lib/catalogo-referencia.js';
+import { preencherDados, valoresIdentidade, iniciarTecnico, CAMPOS_IDENTIDADE } from '../../lib/catalogo-referencia.js';
 
 /** O autocomplete escolhe o catálogo; a unidade continua sendo cadastrada separadamente. */
 export default function iniciar(secao) {
@@ -10,12 +10,14 @@ export default function iniciar(secao) {
     const tipo = form.elements.namedItem('tipo');
     const id = form.elements.namedItem('modelo_id');
     const obter = (nome) => form.elements.namedItem(nome);
+    const tecnico = iniciarTecnico(form);
     const valoresAtuais = () => [tipo.value, marca.value.trim(), modelo.value.trim(), ...valoresIdentidade(obter)].join("\u0000");
     let valoresCatalogo = id.value ? valoresAtuais() : '';
     const desanexar = () => {
         if (id.value !== '' && valoresAtuais() !== valoresCatalogo) {
             id.value = '';
             valoresCatalogo = '';
+            tecnico?.liberar();
         }
     };
     busca.addEventListener('autocomplete-escolha', (evento) => {
@@ -25,6 +27,7 @@ export default function iniciar(secao) {
         modelo.value = dados.modelo;
         tipo.value = dados.tipo;
         preencherDados(obter, dados);
+        tecnico?.escolher(dados);
         valoresCatalogo = valoresAtuais();
     });
     marca.addEventListener('input', desanexar);
@@ -35,6 +38,7 @@ export default function iniciar(secao) {
         id.value = '';
         valoresCatalogo = '';
         busca.querySelector('input:not([type=hidden])').value = '';
+        tecnico?.limpar();
         marca.focus();
     });
 }

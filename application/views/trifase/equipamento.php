@@ -25,8 +25,11 @@ $idEquipamentoOs = (int) $os->idOs;
                 <?php foreach (['revisao' => 'Revisão', 'variante' => 'Variante', 'linha' => 'Linha ou família'] as $campoReferencia => $rotuloReferencia) { ?>
                     <?php if (is_string($referenciaOs[$campoReferencia] ?? null) && $referenciaOs[$campoReferencia] !== '') { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]) ?></dd></div><?php } ?>
                 <?php } ?>
-                <?php foreach (['categoria' => 'Categoria', 'tipo_equipamento' => 'Tipo de equipamento', 'tecnologia' => 'Tecnologia', 'aplicacao' => 'Aplicação', 'funcao_placa' => 'Função da placa'] as $campoReferencia => $rotuloReferencia) { ?>
+                <?php foreach (['categoria' => 'Categoria', 'tipo' => 'Tipo de equipamento'] as $campoReferencia => $rotuloReferencia) { ?>
                     <?php if (is_array($referenciaOs[$campoReferencia] ?? null) && is_string($referenciaOs[$campoReferencia]['rotulo'] ?? null)) { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]['rotulo']) ?></dd></div><?php } ?>
+                <?php } ?>
+                <?php foreach (is_array($referenciaOs['atributos'] ?? null) ? $referenciaOs['atributos'] : [] as $atributoReferencia) { ?>
+                    <?php if (is_array($atributoReferencia) && is_string($atributoReferencia['rotulo'] ?? null) && is_string($atributoReferencia['valor'] ?? null)) { ?><div><dt><?= e($atributoReferencia['rotulo']) ?></dt><dd><?= e($atributoReferencia['valor']) ?></dd></div><?php } ?>
                 <?php } ?>
                 <?php $codigosReferencia = array_filter(is_array($referenciaOs['codigos'] ?? null) ? $referenciaOs['codigos'] : [], static fn ($c) => is_array($c) && is_string($c['valor'] ?? null) && ($c['tipo'] ?? '') !== 'principal'); ?>
                 <?php if ($codigosReferencia !== []) { ?><div><dt>Códigos da referência</dt><dd class="whitespace-pre-wrap break-words"><?= e(implode("\n", array_map(static fn ($c) => (trifaseCatalogoTiposCodigo()[$c['tipo'] ?? ''] ?? 'Outro') . ': ' . $c['valor'], $codigosReferencia))) ?></dd></div><?php } ?>

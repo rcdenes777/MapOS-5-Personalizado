@@ -1,4 +1,8 @@
 <?php
+/** Valores do histórico podem ser listas (atributos): vira "rótulo: valor" por linha. */
+$textoHistorico = static fn (mixed $valor): string => is_array($valor)
+    ? implode("\n", array_map(static fn ($chave, $item) => is_int($chave) ? (string) $item : $chave . ': ' . (is_array($item) ? implode(', ', $item) : (string) $item), array_keys($valor), $valor)) ?: '(nenhum)'
+    : (string) $valor;
 $rotulosCadastro = ['selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'marca' => 'Marca', 'modelo' => 'Modelo'];
 $voltarCadastro = match ($tipoCadastro) {
     'cliente' => 'clientes/visualizar/' . $idCadastro, 'modelo' => 'trifase_cadastros/catalogo', 'unidade' => 'trifase_equipamentos/visualizar/' . $idCadastro
@@ -21,7 +25,9 @@ $voltarCadastro = match ($tipoCadastro) {
                 <?= component('select', ['name' => 'tipo', 'label' => 'O que é', 'selected' => $valoresCadastro['tipo'], 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>
                 <?= component('input', ['name' => 'marca', 'label' => 'Marca', 'value' => $valoresCadastro['marca'], 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
                 <?= component('input', ['name' => 'modelo', 'label' => 'Código principal ou modelo', 'value' => $valoresCadastro['modelo'], 'required' => true, 'help' => 'Ao trocar o código principal, o anterior continua pesquisável como código "Outro".', 'attrs' => ['maxlength' => 160]]) ?>
-                <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'ficha', 'valoresCampos' => $valoresCadastro, 'opcoesCampos' => $opcoesCatalogo, 'abertoCampos' => true]); ?>
+                <?= component('input', ['name' => 'revisao', 'label' => 'Revisão', 'value' => (string) $valoresCadastro['revisao'], 'help' => 'Revisões diferentes são referências diferentes.', 'attrs' => ['maxlength' => 40]]) ?>
+                <?= component('input', ['name' => 'linha', 'label' => 'Linha ou família', 'value' => (string) $valoresCadastro['linha'], 'attrs' => ['maxlength' => 100]]) ?>
+                <?= component('input', ['name' => 'variante', 'label' => 'Diferença desta variante', 'value' => (string) $valoresCadastro['variante'], 'help' => 'Somente quando já existe uma placa com o mesmo código e revisão, mas com firmware, EEPROM, parâmetros ou aplicação diferentes.', 'attrs' => ['maxlength' => 100]]) ?>
             <?php } else { ?>
                 <?php foreach ($valoresCadastro as $campoCadastro => $valorCadastro) {
                     if ($campoCadastro === 'tipo') {
@@ -82,6 +88,35 @@ $voltarCadastro = match ($tipoCadastro) {
             <?php } ?>
         </section>
     <?php } ?>
+    <?php if ($tipoCadastro === 'modelo') { ?>
+        <section class="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-6" aria-labelledby="ficha-tecnico" <?= js_module('trifase/catalogo-tecnico') ?>>
+            <h2 id="ficha-tecnico" class="text-heading-sm text-text">Dados técnicos</h2>
+            <p class="mt-1 text-caption text-muted">Tipo de equipamento e atributos do tipo. Alterar aqui muda o catálogo para as próximas OS; as OS anteriores guardam os dados da época.</p>
+            <form method="post" action="<?= e(site_url('trifase_cadastros/tecnico/' . $idCadastro)) ?>" class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2" <?= js_module('formulario/padrao') ?>>
+                <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
+                <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                <?php $this->load->view('trifase/catalogo-tecnico', ['prefixoTecnico' => '', 'idTecnico' => 'ficha', 'tipoTecnico' => $tipoTecnico, 'valoresTecnico' => $valoresTecnico, 'leituraTecnico' => ! $podeEditarCadastro, 'exigirTecnico' => false]); ?>
+                <?php if ($podeEditarCadastro) { ?>
+                    <div class="grid min-w-0 gap-3 sm:col-span-2">
+                        <?= component('input', ['name' => 'motivo', 'id' => 'tecnico-motivo', 'label' => 'Motivo da alteração', 'value' => $motivoTecnico, 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
+                        <?= component('checkbox', ['name' => 'confirmar_troca', 'id' => 'tecnico-troca', 'value' => '1', 'label' => 'Estou trocando o tipo: os valores do tipo atual ficam guardados, sem apagar, e deixam de aparecer aqui.', 'help' => 'Marque somente se trocar o tipo de equipamento.']) ?>
+                        <?= component('checkbox', ['name' => 'confirmar', 'id' => 'tecnico-confirma', 'value' => '1', 'label' => 'Conferi os dados e confirmo o registro com histórico.', 'required' => true]) ?>
+                        <div><?= component('button', ['label' => 'Salvar dados técnicos', 'type' => 'submit']) ?></div>
+                    </div>
+                <?php } ?>
+            </form>
+            <?php if ($preservadosModelo !== []) { ?>
+                <div class="mt-4">
+                    <h3 class="text-label-md text-text">Valores guardados que não aparecem no formulário</h3>
+                    <ul class="mt-2 grid gap-1">
+                        <?php foreach ($preservadosModelo as $preservado) { ?>
+                            <li class="break-words text-caption text-muted"><?= e($preservado->tipo_rotulo . ' / ' . $preservado->rotulo . ': ' . $atributosModelo->formatar($preservado) . ((int) $preservado->ativo_atributo !== 1 ? ' · atributo desativado' : ' · de outro tipo')) ?></li>
+                        <?php } ?>
+                    </ul>
+                </div>
+            <?php } ?>
+        </section>
+    <?php } ?>
     <details class="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-6">
         <summary class="text-heading-sm text-text">Histórico das alterações</summary>
         <ol class="mt-4 grid min-w-0 gap-4">
@@ -91,7 +126,7 @@ $voltarCadastro = match ($tipoCadastro) {
                     <?php foreach (['antes' => 'Antes', 'depois' => 'Depois'] as $ladoCadastro => $nomeLadoCadastro) { ?>
                         <h3 class="mt-2 text-label-md text-text"><?= e($nomeLadoCadastro) ?></h3>
                         <?php foreach (json_decode($eventoCadastro->$ladoCadastro, true) as $campoCadastro => $valorCadastro) { ?>
-                            <p class="whitespace-pre-wrap break-words text-body-md text-text"><?= e(($campoCadastro === 'categoria' ? 'Categoria: ' . (trifaseCategoriasClientes()[$valorCadastro] ?? $valorCadastro) : ucfirst($campoCadastro) . ': ' . $valorCadastro)) ?></p>
+                            <p class="whitespace-pre-wrap break-words text-body-md text-text"><?= e(($campoCadastro === 'categoria' && is_string($valorCadastro) ? 'Categoria: ' . (trifaseCategoriasClientes()[$valorCadastro] ?? $valorCadastro) : ucfirst((string) $campoCadastro) . ': ' . $textoHistorico($valorCadastro))) ?></p>
                         <?php } ?>
                     <?php } ?>
                     <p class="mt-2 whitespace-pre-wrap break-words text-body-md text-muted"><?= e('Motivo: ' . $eventoCadastro->motivo) ?></p>

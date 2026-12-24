@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CAMPOS_DADOS, CAMPOS_IDENTIDADE, preencherDados, valoresIdentidade } from '../../assets/js/lib/catalogo-referencia.js';
+import { CAMPOS_DADOS, CAMPOS_IDENTIDADE, iniciarTecnico, preencherDados, valoresIdentidade } from '../../assets/js/lib/catalogo-referencia.js';
 
 const formulario = (valores) => {
     const campos = Object.fromEntries(CAMPOS_DADOS.map((nome) => [nome, { value: valores[nome] ?? 'antigo' }]));
@@ -10,10 +10,10 @@ const formulario = (valores) => {
 
 test('catálogo: escolher uma referência preenche os dados técnicos e limpa o que ela não tem', () => {
     const obter = formulario({});
-    preencherDados(obter, { revisao: 'V1.5', categoria: 'climatizacao' });
+    preencherDados(obter, { revisao: 'V1.5', linha: 'Elite' });
     assert.equal(obter('revisao').value, 'V1.5');
-    assert.equal(obter('categoria').value, 'climatizacao');
-    assert.equal(obter('tecnologia').value, '', 'campo ausente na referência não herda valor anterior');
+    assert.equal(obter('linha').value, 'Elite');
+    assert.equal(obter('variante').value, '', 'campo ausente na referência não herda valor anterior');
 });
 
 test('catálogo: revisão e variante compõem a identidade que desanexa a referência escolhida', () => {
@@ -21,4 +21,73 @@ test('catálogo: revisão e variante compõem a identidade que desanexa a refer�
     const obter = formulario({ revisao: ' V2 ', variante: '' });
     assert.deepEqual(valoresIdentidade(obter), ['V2', '']);
     assert.deepEqual(valoresIdentidade(() => null), ['', '']);
+});
+
+function blocoTecnico() {
+    const tipo = Object.assign(new EventTarget(), { value: '', disabled: false });
+    const alvo = { innerHTML: '', textContent: '' };
+    const raiz = { dataset: { url: '/campos', prefixo: 'attr', idBase: 'novo-attr', exigir: '0' }, querySelector: (seletor) => (seletor === 'select' ? tipo : alvo) };
+    const chamadas = [];
+    return { tipo, alvo, chamadas, escopo: { querySelector: () => raiz }, responder: (fn) => { globalThis.fetch = async (url) => { chamadas.push(new URL(url, 'http://x')); return fn(url); }; } };
+}
+const resposta = (html) => ({ ok: true, headers: { get: () => 'application/json' }, json: async () => ({ html }) });
+globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
+
+test('catálogo técnico: trocar o tipo pede ao servidor os campos daquele tipo', async () => {
+    const b = blocoTecnico();
+    b.responder(() => resposta('<p>campos</p>'));
+    iniciarTecnico(b.escopo);
+    b.tipo.value = '7';
+    b.tipo.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(b.chamadas.at(-1).searchParams.get('tipo_id'), '7');
+    assert.equal(b.chamadas.at(-1).searchParams.get('leitura'), '0');
+    assert.equal(b.alvo.innerHTML, '<p>campos</p>');
+});
+
+test('catálogo técnico: referência escolhida fica em leitura, e editar o código a libera mantendo o que estava na tela', async () => {
+    const b = blocoTecnico();
+    b.responder(() => resposta('x'));
+    const tecnico = iniciarTecnico(b.escopo);
+    await tecnico.escolher({ id: 42, tipo_id: 7 });
+    assert.equal(b.tipo.disabled, true, 'select desabilitado não é enviado: a OS não altera o cadastro universal');
+    assert.equal(b.chamadas.at(-1).searchParams.get('modelo_id'), '42');
+    assert.equal(b.chamadas.at(-1).searchParams.get('leitura'), '1');
+    await tecnico.liberar();
+    assert.equal(b.tipo.disabled, false);
+    assert.equal(b.chamadas.at(-1).searchParams.get('modelo_id'), '42', 'a nova referência parte dos valores que o usuário via');
+    assert.equal(b.chamadas.at(-1).searchParams.get('leitura'), '0');
+    const antes = b.chamadas.length;
+    assert.equal(tecnico.liberar(), null, 'liberar sem referência escolhida não faz nada');
+    assert.equal(b.chamadas.length, antes);
+    await tecnico.limpar();
+    assert.equal(b.tipo.value, '');
+    assert.equal(b.chamadas.at(-1).searchParams.get('modelo_id'), '');
+});
+
+test('catálogo técnico: resposta atrasada de um tipo anterior não sobrescreve a mais nova', async () => {
+    const b = blocoTecnico();
+    const pendentes = [];
+    globalThis.fetch = async () => new Promise((resolver) => pendentes.push(resolver));
+    iniciarTecnico(b.escopo);
+    b.tipo.value = '1'; b.tipo.dispatchEvent(new Event('change'));
+    b.tipo.value = '2'; b.tipo.dispatchEvent(new Event('change'));
+    pendentes[1](resposta('tipo 2'));
+    await new Promise((r) => setTimeout(r, 5));
+    pendentes[0](resposta('tipo 1'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(b.alvo.innerHTML, 'tipo 2');
+});
+
+test('catálogo técnico: falha ao carregar avisa em vez de deixar campos antigos', async () => {
+    const b = blocoTecnico();
+    b.responder(() => ({ ok: false, status: 500, headers: { get: () => 'text/plain' }, text: async () => 'erro' }));
+    iniciarTecnico(b.escopo);
+    b.tipo.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 5));
+    assert.match(b.alvo.textContent, /Não foi possível carregar/);
+});
+
+test('catálogo técnico: sem o bloco na tela, nada é iniciado', () => {
+    assert.equal(iniciarTecnico({ querySelector: () => null }), null);
 });

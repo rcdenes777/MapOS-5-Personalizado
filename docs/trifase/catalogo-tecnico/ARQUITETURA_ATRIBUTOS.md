@@ -1,6 +1,6 @@
 # Atributos técnicos por tipo de equipamento — proposta de arquitetura
 
-**Status: PROPOSTA, aguardando aprovação do proprietário.** Nada deste documento foi implementado.
+**Status: APROVADA em 24/12/2026 e IMPLEMENTADA** (branch `feat/tarefa-002-catalogo-tecnico`). O texto abaixo é a proposta original, preservada; o item 11 registra o que foi decidido e como ficou.
 
 ## 1. Estado da implementação (suspensa em 24/12/2026)
 
@@ -144,3 +144,23 @@ Decisões de negócio que dependem do proprietário:
 Material local fora do repositório, em `testes/tarefa-002/`: `lab.sh` (laboratório MySQL com dados fictícios), `mysql.php` (provas de concorrência e leitura do backup restaurado), `navegador.py`, `ensaio.sh` e `catalogo-foto.php` (ensaio da migration em cópia do backup, sem rede), `run.sh` (PHP offline em contêiner) e um pacote de segurança da branch. O ensaio com backup exige restaurar o backup criptografado de produção em uma cópia temporária e apagá-la depois. Nenhum backup, banco ou credencial está no repositório.
 
 Estado verificado antes de suspender: 2.482 testes sem falhas, PHPStan limpo, escape sem novos itens, MySQL 7/7. Pendências: defeito acima, 40 verificações de navegador a executar, proposta de classificação dos 17 modelos e revisão independente do Sol.
+
+## 11. Aprovação e implementação (24/12/2026)
+
+Aprovada a arquitetura de definições, opções e valores em três tabelas adicionais, reaproveitando vocabulário e códigos. Decisões do proprietário sobre os itens do 9:
+
+1. **Obrigatoriedade:** configurável, desligada por padrão, só no cadastro técnico completo; nunca no cadastro rápido da OS e nunca retroativa.
+2. **Atributos nas telas de OS:** opcionais nas três telas (OS, Nova OS e troca em garantia), em seção expansível "Informações técnicas complementares". Ao escolher uma referência existente, os dados aparecem sem repetir o preenchimento e **não são editáveis na OS**, para não alterar o cadastro usado por outros clientes.
+3. **"O que foi recebido":** mantido, separado do tipo de equipamento.
+4. **Plataforma, firmware e EEPROM:** atributos de texto; a plataforma vira entidade na Tarefa 003.
+5. **Tensões e faixas:** atributos numéricos com unidade; faixas pesquisáveis como mínimo e máximo separados. Sem tipo de dado de faixa.
+6. **Sementes:** ar-condicionado, placa-mãe, placa de notebook, fonte ATX, inversor solar e inversor de frequência; atributos opcionais e configuráveis; sem equipamentos fictícios e sem classificar os 17 modelos existentes.
+
+Implementado: modelos `Trifase_catalogo_atributo_model` (tipos, definições, opções, valores, validação e filtros) e `Trifase_catalogo_model` (referências, códigos, identidade, busca, dados técnicos com troca de tipo); telas do catálogo, cadastro, ficha, "Tipos e atributos" (permissão `cSistema`) e o endpoint `campos`. Estrutura final e verificações em [IMPLANTACAO_E_RECUPERACAO.md](IMPLANTACAO_E_RECUPERACAO.md).
+
+Defeitos encontrados e corrigidos durante a verificação (rastreabilidade):
+- `require_once` de modelo no topo de um controller causava `CI_Model not found` em execução real (mascarado pelo PHPUnit). Corrigido; há teste-guarda contra a classe de defeito.
+- Item de menu aparecia mesmo com a flag desligada (link para 404). Passou a respeitar a flag.
+- Ids de HTML duplicados no seletor de tipo. Corrigido.
+- Trocar de tipo na ficha carregava campos vazios e **apagaria** valores guardados ao salvar. Corrigido: a ficha pré-preenche os valores já gravados do tipo escolhido.
+- O módulo de validação do front, aplicado a um `div`, bloqueava os envios da tela "Tipos e atributos". Aplicado a cada `form`.

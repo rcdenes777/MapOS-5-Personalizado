@@ -1,0 +1,57 @@
+# Catálogo técnico: implantação, conferência e recuperação
+
+Migration `20261225010000_trifase_catalogo_tecnico` (aditiva). Sem nova variável de ambiente: o catálogo usa a flag que já existe, `TRIFASE_CADASTROS_ENABLED`.
+
+## Antes de implantar
+1. Backup novo e verificado, conforme o procedimento de janela do projeto.
+2. `TRIFASE_CADASTROS_ENABLED` decide se o módulo aparece. Com a flag desligada, as rotas respondem 404 e o item "Catálogo técnico" do menu **não aparece**. Ligar a flag é configuração (expõe também o histórico de cadastros) e é decisão do proprietário, separada da migration.
+3. Reconferir que a migration `20261225010000` **ainda não existe** em nenhum ambiente que se queira preservar: ela foi revisada durante a tarefa e só foi aplicada em laboratórios descartáveis.
+
+## O que a migration faz
+- `trifase_equipamento_modelos`: acrescenta `revisao`, `variante`, `linha`, `tipo_id` (todas opcionais) e `chave_identidade` (guarda de duplicidade, única).
+- `trifase_os_equipamentos`: acrescenta `referencia` (retrato técnico da entrada; fica vazio nas OS antigas).
+- Cria `trifase_catalogo_vocabulario` (categorias e tipos), `trifase_catalogo_codigos`, `trifase_catalogo_atributos`, `trifase_catalogo_opcoes` e `trifase_catalogo_valores`, com chaves estrangeiras `RESTRICT` e índices únicos.
+- Semeia categorias, tipos e atributos iniciais **opcionais** (ar-condicionado, placa-mãe, placa de notebook, fonte ATX, inversor solar e inversor de frequência). Nenhum atributo é obrigatório e nenhum valor é criado.
+- Copia o campo legado `modelo` como **código principal** de cada referência existente. Não classifica, não funde, não altera nenhum registro existente.
+- `down()` recusa de propósito: o catálogo e o histórico são preservados.
+
+## Conferência depois da migration (somente leitura)
+```sql
+SELECT MAX(version) FROM migrations;                                   -- 20261225010000
+SELECT COUNT(*) FROM trifase_equipamento_modelos;                      -- igual ao de antes
+SELECT COUNT(*) FROM trifase_catalogo_codigos WHERE tipo='principal';  -- igual ao de modelos
+SELECT COUNT(*) FROM trifase_equipamento_modelos WHERE tipo_id IS NOT NULL OR chave_identidade IS NULL; -- 0 (nada classificado, toda referência com guarda)
+SELECT COUNT(*) FROM trifase_catalogo_valores;                         -- 0
+SELECT COUNT(*) FROM trifase_os_equipamentos WHERE referencia IS NOT NULL; -- 0
+```
+Contagens de OS, vínculos, unidades e correções não mudam. Um ensaio em cópia restaurada do backup de 24/12/2026 comparou o conteúdo das tabelas antigas antes e depois (idêntico) e repetiu a migration (sem efeito).
+
+## Voltar ao código anterior: o que acontece
+O código anterior **continua funcionando** com o banco migrado, porque só há colunas e tabelas novas. Mas o teste (`testes/tarefa-002/retorno.php`, executado com o código de produção `95bc6df`) mostrou que **não é inofensivo** continuar usando o código antigo depois que as novas funções foram usadas:
+
+| Situação | Efeito |
+| --- | --- |
+| Código antigo cria uma referência | Fica sem código principal, sem guarda de duplicidade e sem tipo. Ela não é encontrada pela busca por código até ser regravada. |
+| Código antigo edita o código de uma referência | O campo legado muda e o código principal fica desatualizado. |
+| Código antigo recebe grafia equivalente (ex.: `OLD-2` e `old 2`) | Cria **outra** referência: duplicidade acidental que o código novo teria barrado. |
+| OS identificadas pelo código antigo | Ficam sem retrato técnico (`referencia` vazia), como as anteriores à migration. |
+| Retrato e histórico das OS já gravadas | Preservados. |
+
+Conferência depois de um período com o código antigo (somente leitura):
+```sql
+-- referências sem código principal
+SELECT m.id, m.modelo FROM trifase_equipamento_modelos m
+ WHERE NOT EXISTS (SELECT 1 FROM trifase_catalogo_codigos c WHERE c.modelo_id=m.id AND c.tipo='principal');
+-- códigos principais desatualizados
+SELECT m.id, m.modelo, c.valor FROM trifase_equipamento_modelos m JOIN trifase_catalogo_codigos c ON c.modelo_id=m.id AND c.tipo='principal' WHERE c.valor <> m.modelo;
+-- possíveis duplicidades por grafia (decisão manual, nunca automática)
+SELECT marca, REGEXP_REPLACE(UPPER(modelo),'[^A-Z0-9]','') k, COUNT(*) n, GROUP_CONCAT(id) ids FROM trifase_equipamento_modelos GROUP BY marca, k HAVING n > 1;
+```
+Correção: salvar de novo a identificação da referência na ficha (com motivo) recria o código principal e a guarda. Duplicidades confirmadas exigem decisão do proprietário: o sistema **nunca funde** referências sozinho, e unidades e OS continuam apontando para a referência em que foram gravadas.
+
+## Limitações conhecidas
+- A guarda de duplicidade vale para referências criadas ou editadas pelo código novo. Referências existentes antes da migration recebem a guarda na migration, **exceto** se já houvesse duas equivalentes (nesse caso a segunda fica sem guarda e é apenas listada pela consulta acima).
+- Valores numéricos aceitam até 14 dígitos inteiros e 6 casas. Entradas no formato brasileiro de milhar (`12.000`) são **recusadas** com orientação, para não serem lidas como 12.
+- Trocar o tipo de uma referência **não apaga** valores: os do tipo anterior ficam guardados e visíveis na ficha. Não há mapeamento automático entre tipos.
+- Atributo desativado sai das novas entradas e dos filtros; os valores continuam gravados.
+- A obrigatoriedade de um atributo vale só no cadastro técnico completo e impede esvaziar um valor já preenchido; nunca invalida registros antigos nem o cadastro rápido da OS.

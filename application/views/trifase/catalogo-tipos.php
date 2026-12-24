@@ -53,10 +53,11 @@ $tiposDeDado = Trifase_catalogo_atributo_model::TIPOS_DADO;
             <p class="mt-1 text-caption text-muted">Todos são opcionais, a menos que você marque "obrigatório" (vale no cadastro técnico completo, nunca no cadastro rápido da OS). Código PCB, Part Number, marca e revisão já têm campos próprios: não repita aqui.</p>
             <ul class="mt-4 grid gap-3">
                 <?php foreach ($definicoesConfig as $definicaoConfig) { ?>
-                    <?php $idConfig = (int) $definicaoConfig->id; $emUso = (int) ($usoAtributos[$idConfig] ?? 0) > 0; ?>
+                    <?php $idConfig = (int) $definicaoConfig->id;
+                    $emUso = (int) ($usoAtributos[$idConfig] ?? 0) > 0; ?>
                     <li class="min-w-0 rounded-card border border-border p-3">
                         <p class="break-words text-body-md text-text"><?= e($definicaoConfig->rotulo . ' · ' . ($tiposDeDado[$definicaoConfig->tipo_dado] ?? $definicaoConfig->tipo_dado) . ($definicaoConfig->unidade ? ' (' . $definicaoConfig->unidade . ')' : '') . ((int) $definicaoConfig->ativo ? '' : ' · desativado')) ?></p>
-                        <p class="text-caption text-muted"><?= e(implode(' · ', array_filter([(int) $definicaoConfig->obrigatorio ? 'obrigatório' : 'opcional', (int) $definicaoConfig->filtravel ? 'aparece nos filtros' : null, $emUso ? $usoAtributos[$idConfig] . ' valores gravados' : 'sem valores'])) ) ?></p>
+                        <p class="text-caption text-muted"><?= e(implode(' · ', array_filter([(int) $definicaoConfig->obrigatorio ? 'obrigatório' : 'opcional', (int) $definicaoConfig->filtravel ? 'aparece nos filtros' : null, $emUso ? $usoAtributos[$idConfig] . ' valores gravados' : 'sem valores']))) ?></p>
                         <details class="mt-2"><summary class="cursor-pointer text-label-md text-text">Editar</summary>
                             <form method="post" action="<?= e($acaoTipos) ?>" <?= js_module('formulario/padrao') ?> class="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
                                 <?php $ocultos('atributo_editar', ['id' => $idConfig]); ?>

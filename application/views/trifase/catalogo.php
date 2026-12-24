@@ -22,7 +22,8 @@ $temFiltro = $pesquisaCatalogo !== '' || $filtrosCatalogo !== [];
         <?= component('select', ['name' => 'tipo', 'label' => 'Tipo de equipamento', 'selected' => $filtroSelecionado('tipo'), 'options' => $vazioTodos + $tiposCatalogo,
             'help' => $definicoesFiltro === [] ? 'Escolha um tipo e clique em Buscar para ver os filtros específicos dele.' : null]) ?>
         <?php foreach ($definicoesFiltro as $definicaoFiltro) { ?>
-            <?php $idFiltro = (int) $definicaoFiltro->id; $rotuloFiltro = $definicaoFiltro->rotulo . ($definicaoFiltro->unidade ? ' (' . $definicaoFiltro->unidade . ')' : ''); ?>
+            <?php $idFiltro = (int) $definicaoFiltro->id;
+            $rotuloFiltro = $definicaoFiltro->rotulo . ($definicaoFiltro->unidade ? ' (' . $definicaoFiltro->unidade . ')' : ''); ?>
             <?php if ($definicaoFiltro->tipo_dado === 'numero') { ?>
                 <?= component('input', ['name' => 'min[' . $idFiltro . ']', 'label' => $rotuloFiltro . ' · mínimo', 'value' => $filtroAtributo('min', $idFiltro), 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 22]]) ?>
                 <?= component('input', ['name' => 'max[' . $idFiltro . ']', 'label' => $rotuloFiltro . ' · máximo', 'value' => $filtroAtributo('max', $idFiltro), 'attrs' => ['inputmode' => 'decimal', 'maxlength' => 22]]) ?>

@@ -204,8 +204,14 @@ class Trifase_cadastros extends MY_Controller
             if ($versao === false || $post('confirmar') !== '1') {
                 throw new DomainException('Confira o motivo, a confirmação e a versão. Recarregue a página.');
             }
-            $this->catalogoModelo()->alterarTecnico($id, ['tipo_id' => $post('tipo_id'), 'atributos' => $atributos, 'confirmar_troca' => $post('confirmar_troca')],
-                $versao, $post('motivo'), (int) $this->session->userdata('id_admin'), $post('operacao'));
+            $this->catalogoModelo()->alterarTecnico(
+                $id,
+                ['tipo_id' => $post('tipo_id'), 'atributos' => $atributos, 'confirmar_troca' => $post('confirmar_troca')],
+                $versao,
+                $post('motivo'),
+                (int) $this->session->userdata('id_admin'),
+                $post('operacao')
+            );
             $this->session->set_flashdata('success', 'Dados técnicos registrados no histórico. As OS anteriores não foram alteradas.');
         } catch (DomainException $e) {
             $this->session->set_flashdata('error', $e->getMessage());

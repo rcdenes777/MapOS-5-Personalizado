@@ -29,6 +29,6 @@ Concluir formalmente T001 antes de T002. Respeitar a ordem acima, sem antecipar 
 
 ---
 
-## Revisão de 24/12/2026 (proposta, aguardando aprovação)
+## Revisão de 24/12/2026 (arquitetura aprovada)
 
-O cronograma acima permanece como planejamento original. A Tarefa 002 foi suspensa para avaliar atributos técnicos por tipo de equipamento. Fases propostas, sem datas fixas: aprovação da arquitetura; correção do defeito aberto e novo modelo de atributos; catálogo dinâmico; configuração administrativa; integração com OS, Nova OS e garantia; ensaios em MySQL e navegador; revisão independente e relatório. Detalhes, estimativa e decisões pendentes em [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md); histórico em [DECISOES.md](DECISOES.md).
+Fases executadas sem datas fixas: 0 aprovação da arquitetura (concluída); 1 defeito de carregamento e base de atributos (concluída); 2 catálogo dinâmico (concluída); 3 configuração administrativa "Tipos e atributos" (concluída); 4 integração com OS, Nova OS e garantia (concluída); 5 ensaios em MySQL e navegador (concluída); 6 revisão independente e relatório (em andamento). Merge e implantação aguardam autorização do proprietário. Detalhes em [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md) e [IMPLANTACAO_E_RECUPERACAO.md](IMPLANTACAO_E_RECUPERACAO.md).

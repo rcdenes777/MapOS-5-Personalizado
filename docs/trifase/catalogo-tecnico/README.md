@@ -13,4 +13,4 @@ Planejamento de 24/12/2026. Responsável pela decisão: proprietário. Referênc
 Investigar tabelas, cadastros, anexos e pesquisa existentes antes de propor mudanças. Reutilizar o máximo possível. Não modificar produção, OS antigas, financeiro ou garantia. Trabalhar em tarefas pequenas, uma por vez, com testes e revisão independente proporcional ao risco. Não criar branches por agente. A pesquisa e importação de dados são independentes da programação.
 
 ## Andamento
-Tarefa 002 suspensa em 24/12/2026 para revisão arquitetural. Ver [DECISOES.md](DECISOES.md) e [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md).
+Tarefa 002 implementada e verificada em laboratório; aguarda revisão independente e autorização do proprietário para merge e implantação. Ver [DECISOES.md](DECISOES.md), [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md) e [IMPLANTACAO_E_RECUPERACAO.md](IMPLANTACAO_E_RECUPERACAO.md).

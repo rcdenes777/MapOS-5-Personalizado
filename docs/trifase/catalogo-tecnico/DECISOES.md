@@ -23,3 +23,11 @@ O catálogo é geral para assistência técnica eletrônica, não só climatiza�
 Cada tipo de equipamento pode ter atributos técnicos próprios, sem campos irrelevantes para os demais. Estrutura extensível sem nova coluna nem migration por atributo: texto, número, lista, booleano, unidade, obrigatoriedade configurável, ordem, ativação preservando histórico, validação no servidor, pesquisa e filtro. Avaliar a troca de tipo com atributos preenchidos e uma configuração administrativa básica. Fora do escopo: compatibilidade avançada, importação em massa, IA, bancada, portal do cliente, estética, construtor genérico de formulários.
 
 **Efeito:** a autorização de execução contínua fica suspensa até a aprovação de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md). A substituição da classificação por colunas fixas (tecnologia, aplicação, função da placa) por atributos por tipo depende dessa aprovação.
+
+## 24/12/2026 — arquitetura de atributos aprovada e retomada
+
+Aprovada a arquitetura de [ARQUITETURA_ATRIBUTOS.md](ARQUITETURA_ATRIBUTOS.md), com as decisões D1 a D6 registradas no item 11 daquele documento, e autorizada a execução contínua das seis fases, sem merge nem deploy.
+
+Cuidados de integridade exigidos e como foram atendidos: um valor por atributo e referência (índice único); valores validados no servidor conforme o tipo de dado; opção de lista precisa pertencer ao atributo; atributo de outro tipo recusado; valores de tipos anteriores preservados e fora dos filtros do tipo atual; alterações de definição não modificam retratos de OS; troca de tipo com valores exige confirmação; atributos desativados não perdem dados; números gravados e pesquisados como números.
+
+Proposta de classificação dos 17 modelos existentes: entregue ao proprietário **fora do repositório** (contém dados reais do catálogo). Nada foi aplicado.

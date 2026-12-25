@@ -1,5 +1,6 @@
 """Grupo A — Abertura da ordem de serviço."""
 import re
+import time
 
 from lib import BASE, Falha, autocomplete, cenario, ck, corpo, abrir_os, sql, um
 from preparo import COND, base
@@ -164,7 +165,9 @@ def criar_os_existente(m, cliente, termo_modelo, rotulo_modelo, selo, defeito='D
     p.wait_for_selector('[role=listbox]:visible [role=option]', timeout=7000)
     p.locator('[role=listbox]:visible [role=option]', has_text=rotulo_modelo).first.click()
     p.wait_for_timeout(500)
-    p.fill('#recepcao-selo', selo)
+    if selo:  # o selo é único por unidade: cada execução usa o seu
+        selo = f'{selo}-{int(time.time()) % 100000}'
+        p.fill('#recepcao-selo', selo)
     p.fill('[name=defeito]', defeito)
     n = _criar(p)
     p.close()

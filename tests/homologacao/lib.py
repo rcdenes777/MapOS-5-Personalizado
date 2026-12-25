@@ -182,7 +182,13 @@ def executar(ids=None, grupos=None, estado='/saida/estado.json'):
                 m.obs = []
                 status, observado, pagina = 'APROVADO', '', None
                 try:
-                    retorno = c['f'](m)
+                    try:
+                        retorno = c['f'](m)
+                    except Exception as e:  # falha de infraestrutura do navegador/rede (nunca de resultado): uma única repetição
+                        if isinstance(e, (Falha, Bloqueado, NaoAplicavel)) or not any(t in str(e) for t in ('Execution context was destroyed', 'Target closed', 'net::ERR', 'Timeout')):
+                            raise
+                        m.obs = []
+                        retorno = c['f'](m)
                     observado = '; '.join(m.obs) or (retorno if isinstance(retorno, str) else '')
                 except Falha as e:
                     status, observado = 'REPROVADO', '; '.join(m.obs + [str(e)])

@@ -134,7 +134,7 @@ def j07(m):
 def j08(m):
     p = m.admin
     abrir_os(p, m.e['os_a'])
-    for bloco, botao, form in (('#os-recepcao', 'Editar recepção', '#editar-recepcao'), ('#os-analise', 'Editar laudo técnico', '#analise-laudo'), ('#os-analise', 'Editar observação técnica', '#analise-observacoes')):
+    for bloco, botao, form in (('#os-recepcao', 'Editar recepção', '#editar-recepcao'), ('#os-analise', re.compile('(Editar|Adicionar) laudo técnico'), '#analise-laudo'), ('#os-analise', re.compile('(Editar|Adicionar) observação técnica'), '#analise-observacoes')):
         s = p.locator(bloco)
         s.get_by_role('button', name=botao).click()
         ck(p.locator(form).is_visible(), f'"{botao}" abre')

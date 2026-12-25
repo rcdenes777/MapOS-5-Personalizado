@@ -584,22 +584,3 @@ def f37(m):
     ck(r.status == 200 and float(l['quantidade']) == 4 and float(l['preco']) == 3.0 and float(l['subTotal']) == 12.0, 'técnico: só a quantidade muda e o valor se mantém (R$ 3,00 × 4 = R$ 12,00)', (r.status, l))
     abrir_os(tec, os_id)
     ck(tec.locator(f'#alterar-produto-{item} [name=preco]').count() == 0, 'o formulário do técnico não tem o campo de valor')
-
-
-@cenario('F38', 'OS cancelada, finalizada e entregue, e item de outra OS: servidor recusa', 'OS cancelada (I10), OS entregue/quitada (I01–I07) e item de outra OS.', 'POST direto em cada caso.', 'Cancelada, entregue e item alheio recusados; nenhum evento de estoque criado.')
-def f38(m):
-    ck(m.e.get('os_can1') and m.e.get('os_i'), 'pré-condição: grupo I executado')
-    p = m.admin
-    ev0 = um('SELECT COUNT(*) FROM trifase_estoque_eventos')
-    for chave in ('os_can1', 'os_i'):
-        os_id = m.e[chave]
-        it = sql('SELECT idProdutos_os id FROM produtos_os WHERE os_id=%s LIMIT 1', (os_id,))
-        if not it:
-            continue
-        r = post(p, 'os/alterarProduto', idOs=str(os_id), idItem=str(it[0]['id']), quantidade='9', preco='1,00')
-        ck(r.status in (403, 404), f'{chave}: recusado', (r.status, r.text()[:100]))
-    os_a = _os_alt(m)
-    alheio = sql('SELECT idProdutos_os id FROM produtos_os WHERE os_id<>%s LIMIT 1', (os_a,))[0]['id']
-    r = post(p, 'os/alterarProduto', idOs=str(os_a), idItem=str(alheio), quantidade='9', preco='1,00')
-    ck(r.status == 404, 'item de outra OS: 404', r.status)
-    ck(um('SELECT COUNT(*) FROM trifase_estoque_eventos') == ev0, 'nenhum evento de estoque foi criado')

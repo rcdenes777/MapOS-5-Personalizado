@@ -4,7 +4,7 @@ from datetime import date
 
 from grupo_a import CLIENTE_A, criar_os_existente
 from grupo_f import add_item, itens_os
-from lib import BASE, Bloqueado, abrir_os, cenario, ck, corpo, esperar_toast_ou_msg, sql, um
+from lib import BASE, Bloqueado, abrir_os, cenario, ck, corpo, esperar_toast_ou_msg, post, sql, um
 from util import estoque, moeda, publicar_orcamento
 from grupo_h import registrar_manual
 
@@ -313,3 +313,22 @@ def i15(m):
     ck(r.status == 403 and sql('SELECT laudoTecnico FROM os WHERE idOs=%s', (m.e['os_can1'],))[0]['laudoTecnico'] != 'tentativa', 'o servidor recusa gravar numa OS cancelada (403) e nada foi gravado', r.status)
     r = post(p, 'os/salvarRecepcao', idOs=str(m.e['os_can1']), defeito='tentativa')
     ck(r.status == 403, 'o servidor recusa editar a recepção de OS cancelada', r.status)
+
+
+@cenario('I16', 'Alterar item de OS cancelada, entregue ou de outra OS: o servidor recusa', 'OS cancelada (I10), OS entregue/quitada (I01–I07) e item de outra OS.', 'POST direto em cada caso.', 'Cancelada, entregue e item alheio recusados; nenhum evento de estoque criado.')
+def i16(m):
+    ck(m.e.get('os_can1') and m.e.get('os_i') and m.e.get('os_alt'), 'pré-condição: I01 a I15 e F19 executados')
+    p = m.admin
+    ev0 = um('SELECT COUNT(*) FROM trifase_estoque_eventos')
+    for chave in ('os_can1', 'os_i'):
+        os_id = m.e[chave]
+        it = sql('SELECT idProdutos_os id FROM produtos_os WHERE os_id=%s LIMIT 1', (os_id,))
+        if not it:
+            continue
+        r = post(p, 'os/alterarProduto', idOs=str(os_id), idItem=str(it[0]['id']), quantidade='9', preco='1,00')
+        ck(r.status in (403, 404), f'{chave}: recusado', (r.status, r.text()[:100]))
+    os_a = m.e['os_alt']
+    alheio = sql('SELECT idProdutos_os id FROM produtos_os WHERE os_id<>%s LIMIT 1', (os_a,))[0]['id']
+    r = post(p, 'os/alterarProduto', idOs=str(os_a), idItem=str(alheio), quantidade='9', preco='1,00')
+    ck(r.status == 404, 'item de outra OS: 404', r.status)
+    ck(um('SELECT COUNT(*) FROM trifase_estoque_eventos') == ev0, 'nenhum evento de estoque foi criado')

@@ -144,6 +144,8 @@ def e09(m):
         y1 = p.evaluate('Math.round(scrollY)')
         ck(dentro, f'"{botao}": o formulário está dentro do bloco')
         ck(abs(y1 - y0) < 500 and 200 < y1, f'"{botao}": a página não foi para o início nem para o fim', (y0, y1))
+        p.keyboard.press('Tab')  # tira o foco do primeiro campo: a lista de sugestões de produto/serviço se fecha e não cobre o Cancelar
+        p.wait_for_timeout(250)
         sec.locator(f'{form} button:has-text("Cancelar")').first.click()
         p.wait_for_timeout(200)
 

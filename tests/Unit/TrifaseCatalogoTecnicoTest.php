@@ -1331,30 +1331,38 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $again = $this->cad->editarReferenciaPelaOs($id, $dados0, $versao0, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
         $this->assertFalse($again['alterado']);
         $this->assertSame($versao, $this->cat->versao($id));
-        // O mesmo identificador com OUTRO conteúdo, motivo, autor ou cadastro não é reenvio: passa pela validação de versão e é recusado.
+        // O mesmo identificador só pode ser reenviado IDÊNTICO. Qualquer divergência (conteúdo, motivo, autor, cadastro, versão), com a versão
+        // atual ou a antiga, é recusada pelo recibo raiz antes da validação de versão; nada é gravado.
         $outro = $this->cat->criar(null, 'Outra', '', 7, ['tipo_id' => $cond])['id'];
+        $atual = $this->cat->versao($id);
+        $contagem = fn () => $this->db->count_all('trifase_cadastros_eventos');
+        $antesEventos = $contagem();
+        $antesRef = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
         foreach ([
-            'conteúdo' => [$id, ['marca' => 'Marca trocada'] + $dados0, $versao0, 'Etiqueta conferida na bancada', 7],
-            'motivo' => [$id, $dados0, $versao0, 'Outro motivo qualquer', 7],
-            'autor' => [$id, $dados0, $versao0, 'Etiqueta conferida na bancada', 8],
-            'versão' => [$id, $dados0, $versao0 + 1, 'Etiqueta conferida na bancada', 7],
+            'conteúdo (versão antiga)' => [$id, ['marca' => 'Marca trocada'] + $dados0, $versao0, 'Etiqueta conferida na bancada', 7],
+            'conteúdo (versão atual)' => [$id, ['marca' => 'Marca trocada'] + $dados0, $atual, 'Etiqueta conferida na bancada', 7],
+            'motivo (versão atual)' => [$id, $dados0, $atual, 'Outro motivo qualquer', 7],
+            'autor (versão atual)' => [$id, $dados0, $atual, 'Etiqueta conferida na bancada', 8],
+            'versão' => [$id, $dados0, $atual, 'Etiqueta conferida na bancada', 7],
+            'outro cadastro (versão válida dele)' => [$outro, $dados0, $this->cat->versao($outro), 'Etiqueta conferida na bancada', 7],
         ] as $variacao => [$alvo, $d, $v, $m, $u]) {
             try {
                 $this->cad->editarReferenciaPelaOs($alvo, $d, $v, $m, $u, 'operacao-edicao-os-0001');
-                $this->fail("Aceitou como reenvio com $variacao diferente.");
+                $this->fail("Aceitou como reenvio ou como nova edição com $variacao diferente.");
             } catch (DomainException $e) {
-                $this->assertStringContainsString('Outra alteração', $e->getMessage(), $variacao);
+                $this->assertStringContainsString('Identificador já utilizado', $e->getMessage(), $variacao);
             }
         }
-        $this->cad->editarReferenciaPelaOs($outro, ['linha' => 'preparo'], $this->cat->versao($outro), 'Preparo do cadastro vizinho', 7, 'operacao-edicao-os-prep');  // dá ao outro cadastro uma versão própria
-        $antesOutro = $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row();
+        $this->assertSame($antesEventos, $contagem(), 'Nada foi gravado pelas tentativas divergentes.');
+        $this->assertEquals($antesRef, $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row());
+        $this->assertSame('Outra', $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row()->marca, 'O outro cadastro não foi tocado.');
+        // Os reenvios com identificadores novos continuam sujeitos à versão (controle).
         try {
-            $this->cad->editarReferenciaPelaOs($outro, $dados0, $versao0, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
-            $this->fail('Aceitou a mesma operação em outro cadastro como reenvio.');
+            $this->cad->editarReferenciaPelaOs($id, ['linha' => 'X'], $versao0, 'Controle', 7, 'operacao-edicao-os-0099');
+            $this->fail('Aceitou versão antiga.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('Outra alteração', $e->getMessage());
         }
-        $this->assertEquals($antesOutro, $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row(), 'Nada foi alterado no outro cadastro.');
         $this->assertSame('Samsung Electronics', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->marca);
     }
 

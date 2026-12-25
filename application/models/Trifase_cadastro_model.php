@@ -48,14 +48,16 @@ class Trifase_cadastro_model extends CI_Model
         }
         $motivo = $this->texto($motivo, 2000, true);
         $catalogo = $this->catalogo();
-        // O recibo da operação composta é a chave do primeiro subevento, que depende do cadastro, do autor, da versão, do motivo e de todo o
-        // conteúdo enviado: o mesmo identificador com outro conteúdo, autor ou cadastro NÃO é reenvio e passa pela validação de versão.
+        // Recibo raiz: um registro único por identificador de operação (fora do histórico do cadastro), com a impressão de cadastro, autor, versão,
+        // motivo e todo o conteúdo enviado. O mesmo identificador só pode ser reenviado idêntico; qualquer divergência é recusada ANTES da
+        // validação de versão, com ou sem a versão atual, como nas demais mutações do cadastro.
         $impressao = hash('sha256', json_encode(['editarReferenciaPelaOs', $id, $usuario, $versao, $motivo, $d], JSON_THROW_ON_ERROR));
+        $chaveRaiz = substr(hash('sha256', $operacao . '|raiz'), 0, 32);
         $passo = 0;
-        $op = static function () use (&$passo, $operacao, $impressao): string {
+        $op = static function () use (&$passo, $operacao): string {
             ++$passo;
 
-            return substr(hash('sha256', $operacao . '|' . $impressao . '|' . $passo), 0, 32);
+            return substr(hash('sha256', $operacao . '|' . $passo), 0, 32);
         };
         if (! $this->db->trans_begin()) {
             throw new RuntimeException('Cadastro indisponível.');
@@ -68,8 +70,12 @@ class Trifase_cadastro_model extends CI_Model
             if (! $m) {
                 throw new DomainException('Cadastro não encontrado.');
             }
-            // Reenvio da mesma operação: já aplicada, não repete nada.
-            if ($this->db->where('operacao', substr(hash('sha256', $operacao . '|' . $impressao . '|1'), 0, 32))->count_all_results('trifase_cadastros_eventos') > 0) {
+            $recibo = $this->db->where('operacao', $chaveRaiz)->get('trifase_cadastros_eventos', 1)->row();
+            if ($recibo) {
+                if (! hash_equals((string) $recibo->payload_hash, $impressao)) {
+                    throw new DomainException('Identificador já utilizado com outros dados. Feche e reabra a edição.');
+                }
+                // Reenvio idêntico: já aplicado, não repete nada.
                 $this->confirmar();
 
                 return ['versao' => $catalogo->versao($id), 'alterado' => false];
@@ -146,6 +152,10 @@ class Trifase_cadastro_model extends CI_Model
                     $op()
                 );
                 $alterou = true;
+            }
+            if (! $this->db->insert('trifase_cadastros_eventos', ['tipo' => 'operacao_os', 'recurso_id' => $id, 'antes' => '[]', 'depois' => '[]', 'motivo' => $motivo, 'usuario_id' => $usuario,
+                'criado_em' => date('Y-m-d H:i:s'), 'operacao' => $chaveRaiz, 'payload_hash' => $impressao])) {
+                throw new RuntimeException('Não foi possível preservar o recibo da operação.');
             }
             $this->confirmar();
 

@@ -140,6 +140,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     const geracaoModelo = criarGeracao();
     const geracaoUnidade = criarGeracao();
     const geracaoEdicao = criarGeracao();
+    let pendentes = 0;  // cadastros em carregamento: enquanto houver, a OS não deve ser enviada com a informação anterior
 
     iniciarAutocompletes(raiz, { doc });
     if (corpoNovo) iniciarCodigos(corpoNovo);
@@ -231,6 +232,9 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         radio.addEventListener('change', () => {
             if (!radio.checked) return;
             if (escolha === 'depois' && descricao) descricaoManual = descricao.value;
+            // Respostas ainda a caminho pertencem ao painel anterior: não podem escrever no novo.
+            geracaoModelo.invalidar();
+            geracaoUnidade.invalidar();
             escolha = radio.value;
             aplicarEscolha();
         });
@@ -344,7 +348,13 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     // ---- equipamento já cadastrado ------------------------------------------------------------------------------------------
 
     async function carregarReferencia(id) {
-        const resposta = await get(`${raiz.dataset.urlInformacoes}/${encodeURIComponent(id)}`);
+        pendentes += 1;
+        let resposta;
+        try {
+            resposta = await get(`${raiz.dataset.urlInformacoes}/${encodeURIComponent(id)}`);
+        } finally {
+            pendentes -= 1;
+        }
 
         return { resposta, dados: { id: String(id), tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' } };
     }
@@ -363,7 +373,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         const minha = geracaoModelo.nova();
         try {
             const carregada = await carregarReferencia(item.id);
-            if (!geracaoModelo.vigente(minha) || modeloId?.value !== String(item.id)) return;  // outra escolha ou limpeza aconteceu enquanto carregava
+            if (!geracaoModelo.vigente(minha) || escolha !== 'cadastrado' || modeloId?.value !== String(item.id)) return;  // outra escolha, outro modo ou limpeza aconteceu enquanto carregava
             mostrarReferencia(carregada);
             referencia = carregada.dados;
             descrever(item.valor);
@@ -419,7 +429,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         if (dados?.modelo_id) {
             try {
                 const carregada = await carregarReferencia(dados.modelo_id);
-                if (!geracaoUnidade.vigente(minha) || unidadeId?.value !== String(item?.id)) return;  // outro aparelho foi escolhido ou a escolha foi limpa
+                if (!geracaoUnidade.vigente(minha) || escolha !== 'unidade' || unidadeId?.value !== String(item?.id)) return;  // outro aparelho, outro modo ou escolha limpa
                 mostrarReferencia(carregada);
                 referenciaDaUnidade = carregada.dados;
             } catch {
@@ -520,9 +530,15 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             return invalido.focus();
         }
         erro.classList.add('hidden');
+        const minhaJanela = geracaoEdicao.nova();
         try {
             const alvoEdicao = formularioEditar.dataset.modelo;
             const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(alvoEdicao)}`, new FormData(formularioEditar));
+            if (!geracaoEdicao.vigente(minhaJanela)) {
+                // A janela foi fechada ou reaberta para outro cadastro durante o envio: o cadastro foi salvo, mas nada da janela atual muda.
+                mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
+                return null;
+            }
             dialogoEditar.close();
             const atualRef = escolha === 'unidade' ? referenciaDaUnidade : referencia;
             if (!atualRef || atualRef.id !== String(alvoEdicao)) {
@@ -537,6 +553,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             aplicarClassificacao(resposta);
             mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
         } catch (falha) {
+            if (!geracaoEdicao.vigente(minhaJanela)) return null;  // erro de uma janela que já não é a atual
             erro.textContent = falha?.corpo?.message ?? 'Não foi possível salvar o cadastro agora.';
             if (falha?.corpo?.parecidos?.length) erro.textContent += ` Já existe: ${falha.corpo.parecidos.join('; ')}.`;
             erro.classList.remove('hidden');
@@ -544,6 +561,15 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
 
         return null;
     });
+
+    // Não deixa enviar a OS enquanto o cadastro escolhido ainda está carregando: a tela e o envio ficariam com a informação anterior.
+    formulario?.addEventListener('submit', (evento) => {
+        if (pendentes > 0) {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+            mostrarToast({ variante: 'info', mensagem: 'Aguarde o equipamento terminar de carregar e envie de novo.' });
+        }
+    }, true);
 
     // Um campo obrigatório dentro do bloco recolhido abre o bloco, para o aviso do navegador aparecer.
     formulario?.addEventListener('invalid', (evento) => {

@@ -152,7 +152,8 @@ function trifaseOsReferenciaCampos(object $db, object $equipamento): array
     }
     // Identificação EFETIVA (a da OS, com as correções já aplicadas); o retrato da entrada continua guardado e só é
     // mostrado como "na entrada" quando a correção mudou o que ele diz.
-    $igual = static fn (mixed $a, mixed $b): bool => mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+    // Sensível à caixa: corrigir só a grafia (VELHO-1 -> velho-1) também é uma correção a mostrar; a busca continua normalizada.
+    $igual = static fn (mixed $a, mixed $b): bool => trim((string) $a) === trim((string) $b);
     $marcaCorrigida = ! $igual($equipamento->marca ?? '', $retrato['marca'] ?? '');
     $modeloCorrigido = ! $igual($equipamento->modelo ?? '', $retrato['modelo'] ?? '');
     $principais[] = ['Marca', $limpo($equipamento->marca ?? null) ?? $limpo($retrato['marca'] ?? null) ?? 'Não informada'];

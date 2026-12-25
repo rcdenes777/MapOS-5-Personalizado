@@ -39,7 +39,7 @@ if (($pilotoPodeCorrigirEquipamento ?? false) || ($pilotoCorrecoesEquipamento ??
 ?>
 <?php foreach ($janelas as $idJanela => [$tituloJanela, $conteudoJanela]) { ?>
     <dialog id="<?= e($idJanela) ?>" data-module="componentes/modal" data-os-manter aria-labelledby="<?= e($idJanela . '-titulo') ?>" class="os-ref-janela m-auto w-[calc(100%-2rem)] max-w-3xl rounded-xl border border-border bg-surface p-0 text-text shadow-overlay backdrop:bg-backdrop backdrop:backdrop-blur-[1px]">
-        <div class="flex items-start justify-between gap-4 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+        <div class="sticky top-0 z-10 flex items-start justify-between gap-4 rounded-t-xl border-b border-border bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <h2 id="<?= e($idJanela . '-titulo') ?>" class="text-lg leading-snug font-semibold text-text"><?= e($tituloJanela) ?></h2>
             <button type="button" data-modal-fechar class="-m-1 inline-flex size-10 items-center justify-center rounded-md text-muted hover:bg-surface-subtle hover:text-text focus-visible:outline-3 focus-visible:outline-ring">
                 <?= icon('x', ['class' => 'size-5']) ?>

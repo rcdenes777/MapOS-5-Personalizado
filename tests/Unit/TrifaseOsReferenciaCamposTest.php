@@ -70,6 +70,14 @@ final class TrifaseOsReferenciaCamposTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('Original', $this->rotulos($r['complementares'])['Marca na entrada']);
     }
 
+    public function testCorrecaoSoDeCaixaTambemEMostradaComoCorrecao(): void
+    {
+        $r = trifaseOsReferenciaCampos($this->bd(), $this->equipamento('Original', 'velho-1', $this->retrato()));
+        $p = $this->rotulos($r['principais']);
+        $this->assertSame('velho-1', $p['Código principal ou modelo (corrigido nesta OS)']);
+        $this->assertSame('VELHO-1', $p['Código do modelo da placa (na entrada)']);
+    }
+
     public function testImeiSoApareceQuandoJaInformado(): void
     {
         $e = $this->equipamento('Original', 'VELHO-1', $this->retrato());

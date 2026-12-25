@@ -93,6 +93,9 @@ if (function_exists('trifaseFinanceiroHabilitado') && trifaseFinanceiroHabilitad
 
     <form method="post" action="<?= e(current_url()) ?>" novalidate class="flex flex-col gap-4" <?= js_module('formulario/padrao') ?>>
         <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
+        <?php foreach ($basesTexto ?? [] as $campoBase => $valorBase) { ?>
+            <input type="hidden" name="<?= e('base_' . $campoBase) ?>" value="<?= e($valorBase) ?>">
+        <?php } ?>
 
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-responsaveis">
             <h2 id="secao-responsaveis" class="text-heading-sm text-text">Cliente e responsável</h2>

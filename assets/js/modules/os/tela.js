@@ -146,7 +146,8 @@ function mostrarErrosDoServidor(form, erros, doc) {
 
         const campo = form.elements.namedItem(nome);
         const alvo = campo instanceof RadioNodeList ? campo[0] : campo;
-        if (alvo && alvo.id) {
+        // Campo dentro de formulário escondido (ex.: o seletor de fotografias) não mostra o erro: cai no aviso geral.
+        if (alvo && alvo.id && alvo.getClientRects().length > 0) {
             mostrarErroDoCampo(alvo, String(mensagem), doc);
             primeiro ??= alvo;
         }
@@ -221,12 +222,14 @@ export default function iniciar(raiz, { post = postPadrao, doc = document, naveg
             }
 
             if (resposta?.redirecionar) {
+                doc.dispatchEvent(new CustomEvent('os-vai-navegar'));
                 navegar(resposta.redirecionar);
                 return;
             }
 
             aplicarTrechos(raiz, resposta?.html, trocar);
-            dialogo?.close();
+            // Janelas de trabalho (data-os-manter, ex.: Histórico) continuam abertas depois de gravar; as de confirmação se fecham.
+            if (!dialogo?.hasAttribute('data-os-manter')) dialogo?.close();
 
             if (form.hasAttribute('data-os-limpar')) {
                 form.reset();
@@ -243,13 +246,16 @@ export default function iniciar(raiz, { post = postPadrao, doc = document, naveg
             if (resposta?.message) {
                 mostrarToast({ mensagem: resposta.message, variante: 'success' }, doc);
             }
+
+            // Quem abriu o formulário (ex.: bloco da OS) fecha o que abriu; o formulário pode ter saído do documento com o trecho trocado.
+            doc.dispatchEvent(new CustomEvent('os-acao-concluida', { detail: { acao: form.dataset.osAcao, formId: form.id || null } }));
         } catch (erro) {
             if (erro instanceof ErroHttp) {
                 aplicarTrechos(raiz, erro.corpo?.html, trocar);
                 const erros = errosDaResposta(erro.corpo);
                 const marcouCampo = erro.status === 422 && mostrarErrosDoServidor(form, erros, doc);
                 if (!marcouCampo) {
-                    dialogo?.close();
+                    if (!dialogo?.hasAttribute('data-os-manter')) dialogo?.close();
                     mostrarToast({ mensagem: mensagemDeErro(erro, erros), variante: 'danger', duracao: 8000 }, doc);
                 }
             } else {

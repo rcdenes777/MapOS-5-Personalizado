@@ -203,6 +203,32 @@ class Os extends MY_Controller
                 [$dados, $erros] = osDadosDoFormulario($this->input->post());
             }
 
+            // Edição simultânea: campo que esta pessoa não tocou não é regravado (preserva o que outra pessoa salvou depois, inclusive a situação
+            // pelo "Atualizar andamento"); campo que ela mudou e que outra pessoa já tinha mudado é recusado no próprio campo, e não sobrescrito.
+            if ($erros === [] && $os !== null) {
+                $atuais = osBasesDoRegistro($os);
+                foreach (OS_CAMPOS_PROTEGIDOS as $campoProtegido) {
+                    $baseEnviada = $this->input->post('base_' . $campoProtegido);
+                    if (! is_string($baseEnviada)) {
+                        continue;
+                    }
+                    if (hash_equals($baseEnviada, osBaseDoTexto((string) $this->input->post($campoProtegido)))) {
+                        $this->camposNaoTocados[] = $campoProtegido;
+                        if (in_array($campoProtegido, self::TEXTOS_DA_OS, true)) {
+                            unset($dados[$campoProtegido]);
+                        } else {
+                            $dados[$campoProtegido] = osValorAtualDoCampo($os, $campoProtegido);
+                        }
+
+                        continue;
+                    }
+                    $this->basesTexto[$campoProtegido] = $baseEnviada;
+                    if (! hash_equals($baseEnviada, $atuais[$campoProtegido])) {
+                        $erros[OS_CAMPO_VISIVEL[$campoProtegido] ?? $campoProtegido] = 'Este campo foi alterado por outra pessoa depois que você abriu a edição. Copie o que escreveu, recarregue a OS e refaça a alteração.';
+                    }
+                }
+            }
+
             if ($erros === []) {
                 if (! $this->os_model->existe('clientes', 'idClientes', $dados['clientes_id'])) {
                     $erros['cliente'] = 'Escolha um cliente da lista.';
@@ -219,7 +245,7 @@ class Os extends MY_Controller
                 $erros['cliente'] = 'Este equipamento pertence a outro cliente. Escolha o cliente cadastrado na unidade.';
             }
             if ($erros === [] && $os !== null && ! trifaseEquipamentoClienteValido($this->db, (int) $os->idOs, (int) $dados['clientes_id'])) {
-                $erros['cliente'] = 'A OS identifica uma unidade deste cliente. A troca de proprietário exige um fluxo próprio.';
+                $erros['cliente'] = 'Esta OS já identifica um equipamento do cliente atual. Para corrigir o cliente, cancele esta OS com a justificativa e abra uma nova OS com o cliente correto.';
             }
 
             if ($erros === []) {
@@ -247,6 +273,14 @@ class Os extends MY_Controller
         }
 
         $this->data['os'] = $os;
+        $this->data['basesTexto'] = [];
+        if ($os !== null) {
+            $atuaisParaView = osBasesDoRegistro($os);
+            foreach (OS_CAMPOS_PROTEGIDOS as $campoProtegido) {
+                $postada = $this->input->post('base_' . $campoProtegido);
+                $this->data['basesTexto'][$campoProtegido] = is_string($postada) ? $postada : $atuaisParaView[$campoProtegido];
+            }
+        }
         $this->data['valores'] = osValoresDoFormulario(
             $this->input->method() === 'post' ? $this->input->post() : null,
             $os,
@@ -445,6 +479,15 @@ class Os extends MY_Controller
      * Grava os dados da OS. Cancelar devolve os produtos ao estoque, e sair de
      * Cancelado volta a debitá-los, como na v4.
      */
+    /** Textos que o formulário geral só regrava quando a PESSOA os mudou (base = o que a tela dela mostrou). */
+    private const TEXTOS_DA_OS = ['descricaoProduto', 'defeito', 'laudoTecnico', 'observacoes'];
+
+    /** @var array<string, string> bases dos campos realmente alterados nesta gravação (conferidas de novo sob a trava da OS) */
+    private array $basesTexto = [];
+
+    /** @var list<string> campos que a pessoa não tocou: sob a trava, recebem o valor do momento em vez do que a tela dela mostrava */
+    private array $camposNaoTocados = [];
+
     private function salvarOs(object $os, array $dados): ?int
     {
         if ($dados['status'] === 'Orçamento recusado' && $os->status !== 'Orçamento recusado') {
@@ -461,6 +504,28 @@ class Os extends MY_Controller
         }
         $lock = new Trifase_os_lock($this->db, (int) $os->idOs);
         try {
+            $atuaisSobTrava = osBasesDoRegistro($lock->os);
+            foreach ($this->basesTexto as $campoProtegido => $baseEnviada) {
+                if (! hash_equals($baseEnviada, $atuaisSobTrava[$campoProtegido])) {
+                    $lock->finalizar(false);
+                    $this->erroEquipamentoNovaOs = 'O campo "' . $campoProtegido . '" foi alterado por outra pessoa enquanto você salvava. Recarregue a OS e refaça a alteração.';
+
+                    return null;
+                }
+            }
+            foreach ($this->camposNaoTocados as $campoProtegido) {
+                if (! in_array($campoProtegido, self::TEXTOS_DA_OS, true)) {
+                    $dados[$campoProtegido] = osValorAtualDoCampo($lock->os, $campoProtegido);
+                }
+            }
+            // O par entrada/previsão foi validado com os valores que a tela mostrava; depois de trazer para dentro os campos que a pessoa não tocou, o
+            // registro combinado precisa continuar coerente (uma pessoa mudou só a entrada e outra só a previsão).
+            if ($this->camposNaoTocados !== [] && ($dados['dataInicial'] ?? '') !== '' && ($dados['dataFinal'] ?? '') !== '' && $dados['dataFinal'] < $dados['dataInicial']) {
+                $lock->finalizar(false);
+                $this->erroEquipamentoNovaOs = 'A previsão ficaria anterior à entrada, porque outra pessoa alterou uma das duas datas depois que você abriu a edição. Recarregue a OS e confira as datas.';
+
+                return null;
+            }
             if ($this->db->table_exists('trifase_cancelamentos') && $dados['status'] !== $lock->os->status
                 && ($dados['status'] === 'Cancelado' || $lock->os->status === 'Cancelado')) {
                 $this->erroEquipamentoNovaOs = 'Use o fluxo de cancelamento com conferência. Preserve a OS cancelada e abra outro atendimento.';
@@ -469,7 +534,7 @@ class Os extends MY_Controller
             }
             if (! trifaseEquipamentoClienteValido($this->db, (int) $os->idOs, (int) $dados['clientes_id'])) {
                 $lock->finalizar(false);
-                $this->erroEquipamentoNovaOs = 'Não é possível trocar o cliente de uma OS com unidade identificada.';
+                $this->erroEquipamentoNovaOs = 'Esta OS já identifica um equipamento do cliente atual. Para corrigir o cliente, cancele esta OS com a justificativa e abra uma nova OS com o cliente correto.';
                 return null;
             }
             if (trifaseFinanceiroHabilitado() && ((int) $lock->os->faturado === 1 || trifaseFinanceiroOsGerida($this->db, (int) $os->idOs))) {
@@ -626,7 +691,7 @@ class Os extends MY_Controller
         $this->load->helper('trifase_interface');
         if (trifaseInterfacePiloto() && $aba === 'resumo' && $this->input->get('apresentacao') !== 'classica') {
             $this->data = array_merge($this->data, $this->dadosDoPiloto($this->data['result']));
-            $this->data['pilotoSecao'] = listagemFiltros(['secao' => ['anexos', 'compartilhamento', 'entrega', 'historico', 'atendimento']], $this->input->get())['secao'] ?? 'anexos';
+            $this->data['pilotoSecao'] = listagemFiltros(['secao' => ['anexos', 'compartilhamento', 'link', 'entrega', 'historico', 'atendimento']], $this->input->get())['secao'] ?? 'anexos';
             $this->data['view'] = 'trifase/os';
         }
 
@@ -742,6 +807,17 @@ class Os extends MY_Controller
                 && $this->db->table_exists('trifase_equipamento_correcoes');
             $dados['pilotoPodeIdentificar'] = $this->permite('eOs') && $estadoEquipamento === 'sem_vinculo'
                 && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
+            $dados['pilotoModeloId'] = null;
+            $dados['pilotoDiferencaReferencia'] = null;
+            $dados['pilotoReferenciaAtualizavel'] = false;
+            if ($estadoEquipamento === 'ok') {
+                $unidadeDaOs = $this->equipamentos_os->unidade((int) $dados['pilotoEquipamento']->equipamento_id);
+                $dados['pilotoModeloId'] = $unidadeDaOs === null ? null : (int) $unidadeDaOs->modelo_id;
+                if ($this->permite('eOs') && trifaseCatalogoTecnicoDisponivel($this->db)) {
+                    $dados['pilotoDiferencaReferencia'] = $this->equipamentos_os->diferencaDaReferencia((int) $os->idOs);
+                    $dados['pilotoReferenciaAtualizavel'] = $this->equipamentos_os->referenciaAtualizavel($os);
+                }
+            }
             $dados['pilotoPodeConfigurarTipos'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('cSistema');
             $dados['pilotoPodeEditarCadastro'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('eOs');
         }
@@ -858,11 +934,14 @@ class Os extends MY_Controller
             $html['pilotopecas'] = $this->load->view('trifase/itens', ['tipoLista' => 'produto'] + $dados, true);
             $html['pilotoservicos'] = $this->load->view('trifase/itens', ['tipoLista' => 'servico'] + $dados, true);
             if ($this->permite('vLancamento') && trifaseOrcamentoHabilitado()) {
-                $html['pilotoorcamento'] = $this->load->view('trifase/orcamento-resumo', $dados, true);
+                $html['pilotoorcamento'] = $this->load->view('trifase/orcamento-resumo', $dados + ['respostaAberta' => true], true);
+                $html['pilotoorcamentobloco'] = $this->load->view('trifase/os-orcamento-bloco', $dados, true);
             }
         }
 
         if (trifaseInterfacePiloto() && $aba === 'resumo' && in_array('anexos', $partes, true)) {
+            // Fotografias da recepção (bloco 2): só as imagens, com a mesma lista de anexos.
+            $html['pilotofotos'] = $this->load->view('trifase/os-fotos', $dados, true);
             $dados = array_merge($dados, $this->dadosDoPiloto($os));
             $dados['publicacaoIntegrada'] = true;
             $dados['anexosPublicosIds'] = $dados['pilotoPublicados'];
@@ -1479,6 +1558,28 @@ class Os extends MY_Controller
         $this->excluirItem('produto');
     }
 
+    public function alterarProduto()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+
+        $this->alterarItem('produto');
+    }
+
+    public function alterarServico()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+
+        $this->alterarItem('servico');
+    }
+
     public function adicionarServico()
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
@@ -1682,6 +1783,178 @@ class Os extends MY_Controller
      * Tira um produto ou serviço da OS. O item, a quantidade e o produto vêm
      * do banco (na v4 a quantidade a devolver ao estoque vinha do navegador).
      */
+    /**
+     * Altera quantidade e valor de uma peça ou serviço já lançado na OS. Mesmas barreiras de adicionar e remover (OS editável, trava da OS,
+     * desconto negociado do orçamento, permissão de valores). O estoque de peça muda SÓ pela diferença de quantidade, numa única
+     * movimentação ligada à linha; o desconto do item acompanha o novo valor (e a alteração é recusada se ele deixar de caber); o desconto
+     * geral cai porque o total mudou, como em adicionar e remover; a alteração fica anotada no histórico da OS.
+     */
+    private function alterarItem(string $tipo): void
+    {
+        $os = $this->osParaAlterar();
+        if (! $os) {
+            return;
+        }
+        if ($this->itemComercialBloqueado($os)) {
+            return;
+        }
+
+        $produto = $tipo === 'produto';
+        $idOs = (int) $os->idOs;
+        // O estoque das peças de uma OS cancelada já foi devolvido: alterar a quantidade depois disso moveria o estoque de novo.
+        if ($os->status === 'Cancelado') {
+            $this->responderJson(403, ['result' => false, 'message' => 'OS cancelada não aceita alteração de itens.']);
+
+            return;
+        }
+        $idItem = (int) $this->input->post('idItem');
+        $item = $idItem > 0
+            ? ($produto ? $this->os_model->getProdutoDaOs($idOs, $idItem) : $this->os_model->getServicoDaOs($idOs, $idItem))
+            : null;
+        if (! $item) {
+            $this->responderJson(404, ['result' => false, 'message' => 'Item não encontrado nesta OS. Recarregue a página.']);
+
+            return;
+        }
+
+        $baseEnviada = $this->input->post('base_item');
+        if (is_string($baseEnviada) && ! hash_equals($baseEnviada, osBaseDoItem($item))) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Este item foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.', 'erros' => ['quantidade' => 'Este item foi alterado por outra pessoa. Recarregue a OS.']]);
+
+            return;
+        }
+
+        $verValores = $this->verValoresDaOs();
+        if (! $verValores && $this->input->post('preco') !== null) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Sem permissão para alterar preços. O valor é controlado pelo financeiro.']);
+
+            return;
+        }
+
+        $cadastro = $produto ? $this->os_model->getProdutoCadastro((int) $item->produtos_id) : $this->os_model->getServicoCadastro((int) $item->servicos_id);
+        $erros = [];
+        $quantidade = osNumero($this->input->post('quantidade'));
+        if ($quantidade === null || $quantidade <= 0) {
+            $erros['quantidade'] = 'Informe uma quantidade maior que zero.';
+        } elseif ($produto && floor($quantidade) != $quantidade) {
+            $erros['quantidade'] = 'A quantidade de produto é um número inteiro.';
+        }
+        // Serviço sem preço na OS usa o do cadastro (Os_model::valorTotalOS()): esse é o valor efetivo enquanto a pessoa não informar outro.
+        $precoAtual = (float) $item->preco > 0 ? (float) $item->preco : (float) ($produto ? ($cadastro->precoVenda ?? 0) : ($cadastro->preco ?? 0));
+        $preco = $precoAtual;
+        if ($verValores) {
+            $informado = valorDecimal($this->input->post('preco'));
+            if ($informado === null) {
+                $erros['preco'] = 'Informe um preço válido, como 49,90.';
+            } else {
+                $preco = round((float) $informado, 2);
+            }
+        }
+        // Valor que vale para a linha: o informado quando a pessoa o mudou; senão o efetivo atual (em linha antiga de valor zero, o do cadastro, como o
+        // resto do sistema lê). Todas as conferências abaixo e a gravação usam ESTE valor e o mesmo bruto.
+        $mudouPreco = $verValores && ! isset($erros['preco']) && round((float) $item->preco, 2) !== round($preco, 2);
+        $precoEfetivo = $mudouPreco ? $preco : $precoAtual;
+        $bruto = $erros === [] ? round($precoEfetivo * $quantidade, 2) : 0.0;
+        // Tetos das colunas (DECIMAL(10,2) e quantidade) conferidos ANTES de qualquer movimentação: valor acima deles seria truncado em silêncio
+        // pelo banco e o estoque já teria mudado.
+        if ($erros === []) {
+            if ($quantidade > 1000000) {
+                $erros['quantidade'] = 'A quantidade passa do limite permitido (1.000.000).';
+            } elseif ($precoEfetivo > 99999999.99) {
+                $erros['preco'] = 'O valor passa do limite permitido (R$ 99.999.999,99).';
+            } elseif ($bruto > 99999999.99) {
+                $erros['quantidade'] = 'O valor da linha (quantidade × valor) passa do limite permitido (R$ 99.999.999,99).';
+            }
+        }
+        // Valor zero é lido pelo sistema como "usar o preço do cadastro" (linhas antigas): gravá-lo agora mostraria um valor e guardaria outro.
+        // Brinde é o desconto de 100% do item. Linha que já está com zero e não é tocada no valor segue como estava.
+        if ($erros === [] && $mudouPreco && round($preco, 2) <= 0.0) {
+            $erros['preco'] = 'Informe um valor maior que zero. Para dar o item sem cobrança, use o desconto de 100% do item.';
+        }
+        $controleEstoque = (bool) ($this->data['configuration']['control_estoque'] ?? false);
+        $diferenca = $erros === [] && $produto ? (int) $quantidade - (int) $item->quantidade : 0;
+        if ($erros === [] && $produto && $controleEstoque && $diferenca > 0 && $cadastro !== null && $diferenca > (float) $cadastro->estoque) {
+            $erros['quantidade'] = 'Estoque insuficiente: há ' . (int) $cadastro->estoque . ' em estoque e a alteração precisa de mais ' . $diferenca . '.';
+        }
+        if ($erros !== []) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Confira os campos destacados.', 'erros' => $erros]);
+
+            return;
+        }
+
+        $quantidade = $produto ? (int) $quantidade : (float) $quantidade;
+        $preco = $precoEfetivo;
+        if (round((float) $item->quantidade, 3) === round((float) $quantidade, 3) && ! $mudouPreco) {
+            $this->responderJson(200, ['result' => true, 'message' => 'Nenhuma alteração para salvar.']);
+
+            return;
+        }
+
+        $subTotal = $bruto; // o bruto já validado contra os tetos, sem recalcular
+        $campos = ['quantidade' => $quantidade] + ($mudouPreco ? ['preco' => $preco] : []);
+        if ((float) $item->desconto > 0) {
+            if (! $this->os_model->descontoPorItemDisponivel()) {
+                $this->responderDescontoPorItemIndisponivel();
+
+                return;
+            }
+            [$desconto, $errosDesconto] = osDescontoDoItem($bruto, $item->tipo_desconto, (string) $item->desconto);
+            if ($errosDesconto !== []) {
+                $this->responderJson(422, ['result' => false, 'message' => 'O desconto deste item não cabe no novo valor (' . dinheiro($bruto) . '). Ajuste o desconto do item antes de alterar.', 'erros' => ['quantidade' => 'O desconto do item não cabe no novo valor.']]);
+
+                return;
+            }
+            $subTotal = $desconto['subTotal'];
+        }
+        $campos['subTotal'] = $subTotal;
+
+        if ($produto && $controleEstoque && ! trifaseRazaoEstoquePorLinhaDisponivel($this->db)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Atualize o banco antes de registrar baixas de estoque da OS.']);
+
+            return;
+        }
+
+        $tabela = $produto ? 'produtos_os' : 'servicos_os';
+        $chave = $produto ? 'idProdutos_os' : 'idServicos_os';
+        $contexto = ['origem' => 'OS #' . $idOs, 'motivo' => 'Alteração da quantidade da peça na OS (' . (int) $item->quantidade . ' para ' . (int) $quantidade . ')', 'linha_os' => ['os_id' => $idOs, 'os_item_id' => $idItem]];
+        try {
+            if ($produto && $controleEstoque && $diferenca !== 0) {
+                $this->load->model('produtos_model');
+                if ($diferenca < 0) {
+                    // Devolução ANTES de gravar a linha: a validação do estoque compara com a quantidade ainda registrada na linha.
+                    $this->produtos_model->updateEstoque($item->produtos_id, -$diferenca, '+', ['tipo' => 'os_devolucao'] + $contexto);
+                }
+            }
+            if (! $this->os_model->edit($tabela, $campos, $chave, $idItem)) {
+                throw new RuntimeException('Não foi possível alterar o item.');
+            }
+            if ($produto && $controleEstoque && $diferenca > 0) {
+                // Baixa DEPOIS de gravar a linha: a diferença tem de caber na nova quantidade da linha.
+                $this->produtos_model->updateEstoque($item->produtos_id, $diferenca, '-', ['tipo' => 'os_saida'] + $contexto);
+            }
+        } catch (DomainException $e) {
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['quantidade' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException $e) {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível alterar o item e conciliar o estoque. Nenhuma alteração foi confirmada.']);
+
+            return;
+        }
+
+        $nome = $produto ? (string) ($cadastro->descricao ?? 'Peça') : (string) ($cadastro->nome ?? 'Serviço');
+        $nota = '[Operador #' . (int) $this->session->userdata('id_admin') . '] ' . ($produto ? 'Peça ' : 'Serviço ') . $nome . ': quantidade '
+            . rtrim(rtrim(number_format((float) $item->quantidade, 3, ',', ''), '0'), ',') . ' → ' . rtrim(rtrim(number_format((float) $quantidade, 3, ',', ''), '0'), ',')
+            . ($verValores ? '; valor ' . dinheiro($precoAtual) . ' → ' . dinheiro($preco) : '') . '.';
+        $this->db->insert('anotacoes_os', ['os_id' => $idOs, 'anotacao' => mb_strlen($nota) > 250 ? mb_substr($nota, 0, 247) . '…' : $nota, 'data_hora' => date('Y-m-d H:i:s')]);
+
+        $tinhaDesconto = (float) $os->valor_desconto > 0;
+        $this->os_model->zerarDesconto($idOs);
+        log_info(($produto ? 'Alterou produto' : 'Alterou serviço') . ' de uma OS. ID (OS): ' . $idOs);
+
+        $this->responderTrechos($idOs, $tipo, ($produto ? 'Peça alterada.' : 'Serviço alterado.') . ($tinhaDesconto ? ' O desconto geral foi removido porque o total mudou.' : ''));
+    }
+
     private function excluirItem(string $tipo): void
     {
         $os = $this->osParaAlterar();
@@ -1771,6 +2044,193 @@ class Os extends MY_Controller
             'html' => $this->partesDaTela($idOs, $partes),
             'totais' => $this->verValoresDaOs() ? $this->os_model->totais($this->os_model->getById($idOs)) : null,
         ] + $extras);
+    }
+
+    /**
+     * Análise técnica da visualização da OS: grava UM dos dois textos, "laudo" (público) ou "observacoes" (interno), sem tocar em
+     * valores, itens ou vínculos. O texto sai pelo mesmo tratamento do formulário técnico (osTextoParaGravar) e, com o
+     * financeiro ligado, pelo mesmo caminho transacional e com histórico (Trifase_financeiro_model::salvarTecnico).
+     */
+    public function salvarAnalise()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+        $os = $this->osParaAlterar(true);
+        if (! $os) {
+            return;
+        }
+        $coluna = ['laudo' => 'laudoTecnico', 'observacoes' => 'observacoes'][(string) $this->input->post('campo')] ?? null;
+        $texto = $this->input->post('texto');
+        if ($coluna === null || ! is_string($texto)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Informe o campo e o texto.']);
+
+            return;
+        }
+        if (strlen($texto) > 60000) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Texto muito extenso.', 'erros' => ['texto' => 'Texto muito extenso.']]);
+
+            return;
+        }
+        $idOs = (int) $os->idOs;
+        $base = $this->input->post('base');
+        $conflito = 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.';
+        // Conferência e gravação sob a MESMA trava da OS: duas gravações simultâneas não passam ambas pela conferência.
+        try {
+            $lock = new Trifase_os_lock($this->db, $idOs);
+        } catch (DomainException $e) {
+            $this->responderJson(404, ['result' => false, 'message' => 'OS não encontrada. Recarregue a página.']);
+
+            return;
+        }
+        try {
+            if (is_string($base) && ! hash_equals($base, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->$coluna)))) {
+                $lock->finalizar(false);
+                $this->responderJson(422, ['result' => false, 'message' => $conflito, 'erros' => ['_geral' => $conflito]]);
+
+                return;
+            }
+            if (trifaseFinanceiroHabilitado()) {
+                $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
+                $this->financeiro_analise->salvarTecnico($idOs, [$coluna => $texto], (int) $this->usuarioLogado());
+            } elseif (! $this->os_model->edit('os', [$coluna => osTextoParaGravar($texto)], 'idOs', $idOs)) {
+                throw new RuntimeException('Não foi possível salvar.');
+            }
+            $lock->finalizar(true);
+        } catch (DomainException $e) {
+            $lock->finalizar(false);
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['texto' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException) {
+            $lock->finalizar(false);
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Tente novamente.']);
+
+            return;
+        } catch (Throwable $e) {
+            $lock->finalizar(false);
+            throw $e;
+        }
+        log_info('Atualizou a análise técnica de uma OS. ID (OS): ' . $idOs);
+        $dados = $this->dadosDaTela($this->os_model->getById($idOs), 'resumo');
+        $this->responderJson(200, [
+            'result' => true,
+            'message' => $coluna === 'laudoTecnico' ? 'Laudo técnico salvo.' : 'Observação técnica salva.',
+            // Só o campo salvo é renderizado de novo: o rascunho aberto no outro campo não se perde.
+            'html' => ['pilotoanalise' . ($coluna === 'laudoTecnico' ? 'laudo' : 'observacoes') => $this->load->view('trifase/analise-campo', $dados + ['chaveAnalise' => $coluna === 'laudoTecnico' ? 'laudo' : 'observacoes'], true)],
+        ]);
+    }
+
+    /**
+     * Edição local da recepção (bloco 2 da visualização): selo, série, IMEI, acessórios e estado na entrada (a identificação desta
+     * OS, pelo mesmo caminho versionado e com histórico da correção da identificação) e o defeito relatado (texto da OS, com a
+     * mesma gravação da análise técnica). Só altera esta OS; o cadastro do equipamento e as demais OS não mudam.
+     */
+    public function salvarRecepcao()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+        $os = $this->osParaAlterar(true);
+        if (! $os) {
+            return;
+        }
+        $idOs = (int) $os->idOs;
+        $usuario = (int) $this->usuarioLogado();
+        $defeito = $this->input->post('defeito');
+        if ($defeito !== null && (! is_string($defeito) || strlen($defeito) > 60000)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Texto do defeito inválido ou muito extenso.', 'erros' => ['defeito' => 'Texto do defeito inválido ou muito extenso.']]);
+
+            return;
+        }
+        $this->load->helper('trifase_equipamento');
+        $alterou = [];
+        // Tudo sob UMA trava da OS e uma só transação: a conferência do que mudou e as duas gravações (identificação e defeito) valem juntas ou não valem.
+        try {
+            $lock = new Trifase_os_lock($this->db, $idOs);
+        } catch (DomainException $e) {
+            $this->responderJson(404, ['result' => false, 'message' => 'OS não encontrada. Recarregue a página.']);
+
+            return;
+        }
+        try {
+            // Edição simultânea: o que vale é o que ESTA pessoa mudou em relação ao que a tela dela mostrou (bases enviadas pelo formulário),
+            // nunca a diferença para o valor de agora. Campo que ela não tocou não é regravado; campo que ela tocou e outra pessoa já mudou é recusado.
+            $baseDefeito = $this->input->post('base_defeito');
+            $mudouDefeito = false;
+            if (is_string($defeito)) {
+                $baseD = is_string($baseDefeito) ? $baseDefeito : osBaseDoTexto(osTextoParaEdicao((string) $lock->os->defeito));
+                $mudouDefeito = ! hash_equals($baseD, osBaseDoTexto($defeito));
+                if ($mudouDefeito && ! hash_equals($baseD, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->defeito)))) {
+                    throw new DomainException('O defeito relatado foi alterado por outra pessoa depois que você abriu esta edição. Recarregue a OS e refaça a alteração.');
+                }
+            }
+            if (trifaseEquipamentosHabilitados()) {
+                $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
+                $identificacao = $this->equipamentos_os->identificacaoDaOs($idOs);
+                if ($identificacao['estado'] === 'ok') {
+                    $atual = $identificacao['equipamento'];
+                    $novo = ['marca' => (string) $atual->marca, 'modelo' => (string) $atual->modelo];
+                    foreach (['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'] as $campo) {
+                        $enviado = $this->input->post($campo);
+                        $novo[$campo] = is_string($enviado) ? $enviado : (string) $atual->$campo;
+                    }
+                    $baseIdent = $this->input->post('base_ident');
+                    $baseI = is_string($baseIdent) ? $baseIdent : osBaseDaIdentificacao($atual);
+                    if (! hash_equals($baseI, osBaseDaIdentificacao($novo))) {
+                        $motivo = $this->input->post('motivo');
+                        $motivo = is_string($motivo) && trim($motivo) !== '' ? $motivo : 'Edição da recepção pela OS';
+                        $versao = filter_var($this->input->post('versao'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+                        $chave = $this->input->post('operacao');
+                        if ($versao === false || ! is_string($chave)) {
+                            throw new DomainException('Recarregue a OS e tente de novo.');
+                        }
+                        $this->equipamentos_os->corrigir($idOs, $novo, $versao, $motivo, $usuario, $chave);
+                        $alterou[] = 'identificação';
+                    }
+                }
+            }
+            if ($mudouDefeito) {
+                if (trifaseFinanceiroHabilitado()) {
+                    $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
+                    $this->financeiro_analise->salvarTecnico($idOs, ['defeito' => $defeito], $usuario);
+                } elseif (! $this->os_model->edit('os', ['defeito' => osTextoParaGravar($defeito)], 'idOs', $idOs)) {
+                    throw new RuntimeException('Não foi possível salvar.');
+                }
+                $alterou[] = 'defeito';
+            }
+            $lock->finalizar(true);
+        } catch (DomainException $e) {
+            $lock->finalizar(false);
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['_geral' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException) {
+            $lock->finalizar(false);
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Recarregue a OS e confira antes de tentar de novo.']);
+
+            return;
+        } catch (Throwable $e) {
+            $lock->finalizar(false);
+            throw $e;
+        }
+        if ($alterou !== []) {
+            log_info('Editou a recepção de uma OS (' . implode(', ', $alterou) . '). ID (OS): ' . $idOs);
+        }
+        $os = $this->os_model->getById($idOs);
+        $dados = array_merge($this->dadosDaTela($os, 'resumo'), $this->dadosDoPiloto($os), ['os' => $os]);
+        $this->responderJson(200, [
+            'result' => true,
+            'message' => $alterou === [] ? 'Nenhuma alteração para salvar.' : 'Recepção salva.',
+            'html' => [
+                'pilotorecepcao' => $this->load->view('trifase/os-recepcao-dados', $dados, true),
+                'pilotoidentificacaojanela' => $this->load->view('trifase/os-janela-identificacao', $dados, true),
+            ],
+        ]);
     }
 
     public function anexar()

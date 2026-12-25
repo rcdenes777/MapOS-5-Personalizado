@@ -13,7 +13,7 @@ $valorDaCorrecao = static function (bool $presente, ?string $valor): string {
 };
 ?>
 <?php if ($pilotoPodeCorrigirEquipamento ?? false) { ?>
-    <details class="trifase-os-adicionar mt-4">
+    <details class="trifase-os-adicionar mt-4" <?= e(! empty($correcaoAberta) ? 'open' : '') ?>>
         <summary>Editar identificação</summary>
         <form method="post" action="<?= e(site_url('trifase_equipamentos/corrigir/' . (int) $os->idOs)) ?>" class="grid gap-3 p-3" data-os-acao="equipamento">
             <p class="text-caption text-muted">Correção somente desta OS, com histórico. O cadastro da unidade, outras OS, comprovantes e prazos de garantia são preservados.</p>

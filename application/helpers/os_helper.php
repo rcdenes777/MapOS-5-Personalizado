@@ -184,6 +184,67 @@ if (! function_exists('osTextoParaEdicao')) {
     }
 }
 
+if (! function_exists('osBaseDoTexto')) {
+    /** Impressão de um texto exatamente como o formulário o mostrou: serve para detectar edição simultânea (a página aberta ficou velha). */
+    function osBaseDoTexto(?string $texto): string
+    {
+        return hash('sha256', trim(str_replace(["\r\n", "\r"], "\n", (string) $texto)));
+    }
+}
+
+if (! function_exists('osBasesDoRegistro')) {
+    /**
+     * Impressão (campo => hash) de cada campo do formulário geral da OS exatamente como a tela o mostra para este registro. O formulário
+     * leva estas impressões; ao salvar, o servidor só grava o que a pessoa de fato mudou em relação a elas.
+     *
+     * @return array<string, string>
+     */
+    function osBasesDoRegistro(object $os): array
+    {
+        $valores = osValoresDoFormulario(null, $os);
+        $bases = [];
+        foreach (OS_CAMPOS_PROTEGIDOS as $campo) {
+            $bases[$campo] = osBaseDoTexto($valores[$campo] ?? '');
+        }
+
+        return $bases;
+    }
+}
+
+if (! function_exists('osValorAtualDoCampo')) {
+    /** Valor atual do campo geral no mesmo formato que osDadosDoFormulario() entrega, para um campo que a pessoa não tocou. */
+    function osValorAtualDoCampo(object $os, string $campo): mixed
+    {
+        return match ($campo) {
+            'status' => (string) $os->status,
+            'dataInicial' => substr((string) $os->dataInicial, 0, 10),
+            'dataFinal' => substr((string) $os->dataFinal, 0, 10),
+            'garantia' => (string) (int) $os->garantia,
+            'usuarios_id', 'clientes_id' => (int) $os->{$campo},
+            'garantias_id' => $os->garantias_id === null || (int) $os->garantias_id === 0 ? null : (int) $os->garantias_id,
+            default => osTextoParaGravar((string) ($os->{$campo} ?? '')),
+        };
+    }
+}
+
+if (! function_exists('osBaseDoItem')) {
+    /** Impressão de quantidade e valor de uma peça/serviço da OS como a tela os mostrou; serve para recusar alteração feita sobre item já mudado por outra pessoa. */
+    function osBaseDoItem(object $item): string
+    {
+        return osBaseDoTexto(number_format((float) $item->quantidade, 3, '.', '') . '|' . number_format((float) $item->preco, 2, '.', ''));
+    }
+}
+
+if (! function_exists('osBaseDaIdentificacao')) {
+    /** Impressão dos cinco campos editáveis da recepção (selo, série, IMEI, acessórios, estado), na ordem fixa. */
+    function osBaseDaIdentificacao(object|array $valores): string
+    {
+        $v = (array) $valores;
+
+        return osBaseDoTexto(implode("\x1f", array_map(static fn (string $c): string => osBaseDoTexto((string) ($v[$c] ?? '')), ['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'])));
+    }
+}
+
 if (! function_exists('osTextoParaGravar')) {
     /**
      * Texto digitado na textarea, no formato que o banco já guarda: HTML com o
@@ -223,6 +284,16 @@ if (! function_exists('osDataParaCampo')) {
     {
         return dataIsoParaYmd(substr((string) $data, 0, 10)) ?? '';
     }
+}
+
+if (! defined('OS_CAMPOS_PROTEGIDOS')) {
+    /** Campos do formulário geral protegidos contra edição simultânea (a pessoa só regrava o que mudou; o resto fica como está). */
+    define('OS_CAMPOS_PROTEGIDOS', ['status', 'dataInicial', 'dataFinal', 'garantia', 'usuarios_id', 'clientes_id', 'garantias_id', 'descricaoProduto', 'defeito', 'laudoTecnico', 'observacoes']);
+}
+
+if (! defined('OS_CAMPO_VISIVEL')) {
+    /** Campo protegido => campo que a tela marca com o erro (os ids ocultos erram no campo do autocomplete). */
+    define('OS_CAMPO_VISIVEL', ['usuarios_id' => 'tecnico', 'clientes_id' => 'cliente', 'garantias_id' => 'termoGarantia']);
 }
 
 if (! function_exists('osDadosDoFormulario')) {

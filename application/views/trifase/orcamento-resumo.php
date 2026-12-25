@@ -15,7 +15,7 @@
         <p class="mt-3 text-info-ink">Equipamento entregue. O orçamento está disponível somente para consulta pelo link; a equipe ainda pode registrar a resposta informada antes da entrega; após a entrega não é criada nova versão comercial.</p>
     <?php } ?>
     <?php if ($podeRegistrar && (! $orcamentoEntregue || $pilotoOrcamentoValido)) { ?>
-        <details class="trifase-os-adicionar mt-3">
+        <details class="trifase-os-adicionar mt-3" <?= e(! empty($respostaAberta) ? 'open' : '') ?>>
             <summary>Registrar resposta do cliente</summary>
             <form method="post" action="<?= e(site_url('trifase_orcamentos/registrar_resposta/' . (int) $os->idOs)) ?>" class="grid gap-3 p-3" <?= js_module('formulario/padrao') ?>>
                 <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">

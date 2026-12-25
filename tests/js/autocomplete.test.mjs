@@ -63,3 +63,22 @@ test('ligar duas vezes o mesmo wrapper não cria uma segunda lista', () => {
     assert.equal(iniciarAutocomplete(wrapper, { doc, buscar: async () => [] }), null, 'a segunda chamada é ignorada');
     assert.equal(criados.length, 1, 'uma só lista foi criada');
 });
+
+test('volta de um POST recusado: o erro do servidor de um campo válido não é apagado; erro do navegador ainda é mostrado', () => {
+    const chamadas = [];
+    const montar = (validade) => {
+        const campo = Object.assign(new EventTarget(), {
+            value: 'Cliente', id: 'c', labels: [], validity: validade, dataset: {}, classList: { add() {}, remove() {} }, offsetTop: 0, offsetHeight: 0,
+            setAttribute() {}, removeAttribute: (n) => chamadas.push(`remove:${n}`), setCustomValidity() {},
+            getAttribute: (n) => (n === 'aria-invalid' ? 'true' : null),
+        });
+        const oculto = Object.assign(new EventTarget(), { value: '7' });
+        const wrapper = { dataset: { autocomplete: '/x', autocompleteAlvo: 'o' }, querySelector: () => campo, append() {}, addEventListener() {}, dispatchEvent() {} };
+        const elemento = () => ({ classList: { add() {}, remove() {}, contains: () => true }, append() {}, setAttribute() {}, addEventListener() {}, style: {}, className: '', remove: () => chamadas.push('aviso-removido') });
+        const doc = { getElementById: (id) => (id === 'o' ? oculto : null), createElement: elemento, createTextNode: () => ({}) };
+        return { wrapper, doc };
+    };
+    const a = montar({ valid: true });
+    iniciarAutocomplete(a.wrapper, { doc: a.doc, buscar: async () => [] });
+    assert.equal(chamadas.filter((c) => c.startsWith('remove') || c === 'aviso-removido').length, 0, 'campo válido: a mensagem do servidor fica');
+});

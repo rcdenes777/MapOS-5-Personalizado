@@ -239,6 +239,8 @@ $config['permissions_map'] = [
         // Itens, anexos, anotações, desconto e faturamento da tela da OS (JSON).
         'adicionarProduto' => 'eOs',
         'excluirProduto' => 'eOs',
+        'alterarProduto' => 'eOs',
+        'alterarServico' => 'eOs',
         'descontoProduto' => 'eOs',
         'descontoServico' => 'eOs',
         'adicionarServico' => 'eOs',

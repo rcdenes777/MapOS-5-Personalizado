@@ -4,7 +4,7 @@ from lib import BASE, Falha, autocomplete, sql, um
 COND = 'Placa eletrônica — Condensadora'
 EVAP = 'Placa eletrônica — Evaporadora'
 PRODUTOS = {  # descricao: (estoque inicial, preço de venda)
-    'Capacitor 2200uF': (50, 5.00), 'Fusível 10A': (30, 2.50), 'Resistor 10k': (100, 0.50)}
+    'Capacitor 2200uF': (50, 5.00), 'Fusível 10A': (30, 2.50), 'Resistor 10k': (100, 0.50), 'Relé 12V': (40, 8.00)}
 SERVICOS = {'Troca de capacitor': 80.00, 'Diagnóstico': 50.00}
 
 

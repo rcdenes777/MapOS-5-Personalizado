@@ -52,4 +52,12 @@ final class OsEdicaoSimultaneaTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame(['usuarios_id' => 'tecnico', 'clientes_id' => 'cliente', 'garantias_id' => 'termoGarantia'], OS_CAMPO_VISIVEL);
     }
+
+    public function testBaseDoItemMudaComQuantidadeOuValorEIgnoraFormatacao(): void
+    {
+        $a = (object) ['quantidade' => '2', 'preco' => '3.5'];
+        $this->assertSame(osBaseDoItem($a), osBaseDoItem((object) ['quantidade' => 2.000, 'preco' => '3.50']));
+        $this->assertNotSame(osBaseDoItem($a), osBaseDoItem((object) ['quantidade' => '3', 'preco' => '3.5']));
+        $this->assertNotSame(osBaseDoItem($a), osBaseDoItem((object) ['quantidade' => '2', 'preco' => '3.51']));
+    }
 }

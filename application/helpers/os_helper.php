@@ -227,6 +227,14 @@ if (! function_exists('osValorAtualDoCampo')) {
     }
 }
 
+if (! function_exists('osBaseDoItem')) {
+    /** Impressão de quantidade e valor de uma peça/serviço da OS como a tela os mostrou; serve para recusar alteração feita sobre item já mudado por outra pessoa. */
+    function osBaseDoItem(object $item): string
+    {
+        return osBaseDoTexto(number_format((float) $item->quantidade, 3, '.', '') . '|' . number_format((float) $item->preco, 2, '.', ''));
+    }
+}
+
 if (! function_exists('osBaseDaIdentificacao')) {
     /** Impressão dos cinco campos editáveis da recepção (selo, série, IMEI, acessórios, estado), na ordem fixa. */
     function osBaseDaIdentificacao(object|array $valores): string

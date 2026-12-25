@@ -104,6 +104,28 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('os/salvarRecepcao', $leitura);
     }
 
+    public function testItensTemAlterarLocalComQuantidadeEValorSoParaQuemVeValores(): void
+    {
+        $peca = (object) ['idProdutos_os' => 9, 'descricao' => 'Fusível 10A', 'quantidade' => 2, 'preco' => '3.50', 'subTotal' => '7.00', 'desconto' => 0, 'tipo_desconto' => null];
+        $servico = (object) ['idServicos_os' => 4, 'nome' => 'Diagnóstico', 'quantidade' => '1.5', 'preco' => '50.00', 'subTotal' => '75.00', 'desconto' => 0, 'tipo_desconto' => null];
+        $html = $this->renderizar(true, false, true, null, 'anexos', ['produtos' => [$peca], 'servicos' => [$servico], 'totais' => ['produtos' => 7.0, 'servicos' => 75.0],
+            'pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_financeiro' => true, 'ver_cliente' => true]]);
+        $this->assertStringContainsString('data-ref-abrir="alterar-produto-9"', $html);
+        $this->assertStringContainsString('data-ref-abrir="alterar-servico-4"', $html);
+        $this->assertSame(1, preg_match('#<form id="alterar-produto-9" class="os-ref-local" method="post" action="[^"]*os/alterarProduto" novalidate hidden data-os-acao="alteraritem">#', $html));
+        $this->assertSame(1, preg_match('#<form id="alterar-servico-4" class="os-ref-local" method="post" action="[^"]*os/alterarServico"#', $html));
+        $this->assertStringContainsString('name="base_item" value="' . osBaseDoItem($peca) . '"', $html);
+        $this->assertStringContainsString('value="3,50"', $html, 'o valor vem preenchido no formato do campo');
+        $this->assertSame(1, preg_match('#<form id="alterar-produto-9".*?name="preco".*?</form>#s', $html), 'o formulário de alteração da peça tem o campo de valor');
+        $semValores = $this->renderizar(true, false, true, null, 'anexos', ['produtos' => [$peca], 'servicos' => [], 'totais' => ['produtos' => 7.0, 'servicos' => 0.0],
+            'pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_financeiro' => false, 'ver_cliente' => true]]);
+        $this->assertStringContainsString('name="quantidade"', $semValores);
+        $this->assertStringNotContainsString('name="preco"', $semValores, 'quem não vê valores não recebe o campo de valor');
+        $leitura = $this->renderizar(true, false, false, null, 'anexos', ['produtos' => [$peca], 'servicos' => [], 'totais' => ['produtos' => 7.0, 'servicos' => 0.0],
+            'pode' => ['editar' => false, 'editar_tecnico' => false, 'ver_financeiro' => true, 'ver_cliente' => true]]);
+        $this->assertStringNotContainsString('os/alterarProduto', $leitura);
+    }
+
     public function testBarraFixaTemExatamenteSeisAcoesComIconeETexto(): void
     {
         $html = $this->renderizar(true, false, true, null, 'anexos', ['pilotoEntrega' => $this->entrega()]);

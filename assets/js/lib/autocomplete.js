@@ -235,7 +235,9 @@ export function iniciarAutocomplete(wrapper, { buscar = getPadrao, atraso = 250,
         }));
     }
 
-    function validar() {
+    // manterErroDoServidor: na volta de um POST recusado o campo já vem marcado com a mensagem do servidor (ex.: regra de negócio sobre um
+    // cliente válido). O navegador não vê erro nenhum; apagar a mensagem esconderia o motivo. Ela sai quando a pessoa escolhe outro item.
+    function validar(manterErroDoServidor = false) {
         if (livre) {
             campo.setCustomValidity('');
             return;
@@ -243,7 +245,10 @@ export function iniciarAutocomplete(wrapper, { buscar = getPadrao, atraso = 250,
         const estado = situacao(campo.value, oculto.value, escolhido?.valor);
         campo.setCustomValidity(estado === 'pendente' ? (campo.dataset.msgInvalido || 'Escolha uma opção da lista.') : '');
         if (campo.getAttribute('aria-invalid') === 'true') {
-            mostrarErroDoCampo(campo, mensagemDoCampo(campo), doc);
+            const mensagem = mensagemDoCampo(campo);
+            if (mensagem || !manterErroDoServidor) {
+                mostrarErroDoCampo(campo, mensagem, doc);
+            }
         }
     }
 
@@ -347,7 +352,7 @@ export function iniciarAutocomplete(wrapper, { buscar = getPadrao, atraso = 250,
     });
 
     // Volta com erro do servidor: o texto e o id já vêm preenchidos.
-    validar();
+    validar(true);
 
     return { escolher, fechar, pesquisar };
 }

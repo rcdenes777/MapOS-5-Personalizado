@@ -405,6 +405,7 @@ html[data-valores="ocultos"] .kpi-oculto-valores {
 .os-ref-largo { width: 100%; }
 .os-ref-local { border: 1px solid var(--color-border); border-radius: .5rem; padding: calc(var(--spacing) * 3.5); display: grid; gap: calc(var(--spacing) * 3); background: var(--color-surface-subtle); }
 .os-ref-local[hidden] { display: none; }
+.trifase-os-itens .os-ref-local { flex: 1 0 100%; }
 .os-ref-local form { grid-template-columns: minmax(0, 1fr); }
 .os-ref-fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: calc(var(--spacing) * 2); }
 .os-ref-fotos li { border: 1px solid var(--color-border); border-radius: .5rem; overflow: hidden; }

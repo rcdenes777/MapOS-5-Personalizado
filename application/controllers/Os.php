@@ -1550,6 +1550,28 @@ class Os extends MY_Controller
         $this->excluirItem('produto');
     }
 
+    public function alterarProduto()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+
+        $this->alterarItem('produto');
+    }
+
+    public function alterarServico()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+
+        $this->alterarItem('servico');
+    }
+
     public function adicionarServico()
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
@@ -1753,6 +1775,158 @@ class Os extends MY_Controller
      * Tira um produto ou serviço da OS. O item, a quantidade e o produto vêm
      * do banco (na v4 a quantidade a devolver ao estoque vinha do navegador).
      */
+    /**
+     * Altera quantidade e valor de uma peça ou serviço já lançado na OS. Mesmas barreiras de adicionar e remover (OS editável, trava da OS,
+     * desconto negociado do orçamento, permissão de valores). O estoque de peça muda SÓ pela diferença de quantidade, numa única
+     * movimentação ligada à linha; o desconto do item acompanha o novo valor (e a alteração é recusada se ele deixar de caber); o desconto
+     * geral cai porque o total mudou, como em adicionar e remover; a alteração fica anotada no histórico da OS.
+     */
+    private function alterarItem(string $tipo): void
+    {
+        $os = $this->osParaAlterar();
+        if (! $os) {
+            return;
+        }
+        if ($this->itemComercialBloqueado($os)) {
+            return;
+        }
+
+        $produto = $tipo === 'produto';
+        $idOs = (int) $os->idOs;
+        // O estoque das peças de uma OS cancelada já foi devolvido: alterar a quantidade depois disso moveria o estoque de novo.
+        if ($os->status === 'Cancelado') {
+            $this->responderJson(403, ['result' => false, 'message' => 'OS cancelada não aceita alteração de itens.']);
+
+            return;
+        }
+        $idItem = (int) $this->input->post('idItem');
+        $item = $idItem > 0
+            ? ($produto ? $this->os_model->getProdutoDaOs($idOs, $idItem) : $this->os_model->getServicoDaOs($idOs, $idItem))
+            : null;
+        if (! $item) {
+            $this->responderJson(404, ['result' => false, 'message' => 'Item não encontrado nesta OS. Recarregue a página.']);
+
+            return;
+        }
+
+        $baseEnviada = $this->input->post('base_item');
+        if (is_string($baseEnviada) && ! hash_equals($baseEnviada, osBaseDoItem($item))) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Este item foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.', 'erros' => ['quantidade' => 'Este item foi alterado por outra pessoa. Recarregue a OS.']]);
+
+            return;
+        }
+
+        $verValores = $this->verValoresDaOs();
+        if (! $verValores && $this->input->post('preco') !== null) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Sem permissão para alterar preços. O valor é controlado pelo financeiro.']);
+
+            return;
+        }
+
+        $cadastro = $produto ? $this->os_model->getProdutoCadastro((int) $item->produtos_id) : $this->os_model->getServicoCadastro((int) $item->servicos_id);
+        $erros = [];
+        $quantidade = osNumero($this->input->post('quantidade'));
+        if ($quantidade === null || $quantidade <= 0) {
+            $erros['quantidade'] = 'Informe uma quantidade maior que zero.';
+        } elseif ($produto && floor($quantidade) != $quantidade) {
+            $erros['quantidade'] = 'A quantidade de produto é um número inteiro.';
+        }
+        // Serviço sem preço na OS usa o do cadastro (Os_model::valorTotalOS()): esse é o valor efetivo enquanto a pessoa não informar outro.
+        $precoAtual = (float) $item->preco > 0 ? (float) $item->preco : (float) ($produto ? ($cadastro->precoVenda ?? 0) : ($cadastro->preco ?? 0));
+        $preco = $precoAtual;
+        if ($verValores) {
+            $informado = valorDecimal($this->input->post('preco'));
+            if ($informado === null) {
+                $erros['preco'] = 'Informe um preço válido, como 49,90.';
+            } else {
+                $preco = round((float) $informado, 2);
+            }
+        }
+        $controleEstoque = (bool) ($this->data['configuration']['control_estoque'] ?? false);
+        $diferenca = $erros === [] && $produto ? (int) $quantidade - (int) $item->quantidade : 0;
+        if ($erros === [] && $produto && $controleEstoque && $diferenca > 0 && $cadastro !== null && $diferenca > (float) $cadastro->estoque) {
+            $erros['quantidade'] = 'Estoque insuficiente: há ' . (int) $cadastro->estoque . ' em estoque e a alteração precisa de mais ' . $diferenca . '.';
+        }
+        if ($erros !== []) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Confira os campos destacados.', 'erros' => $erros]);
+
+            return;
+        }
+
+        $quantidade = $produto ? (int) $quantidade : (float) $quantidade;
+        $mudouPreco = $verValores && round((float) $item->preco, 2) !== round($preco, 2);
+        if (round((float) $item->quantidade, 3) === round((float) $quantidade, 3) && ! $mudouPreco) {
+            $this->responderJson(200, ['result' => true, 'message' => 'Nenhuma alteração para salvar.']);
+
+            return;
+        }
+
+        $bruto = round($preco * $quantidade, 2);
+        $subTotal = $bruto;
+        $campos = ['quantidade' => $quantidade] + ($mudouPreco ? ['preco' => $preco] : []);
+        if ((float) $item->desconto > 0) {
+            if (! $this->os_model->descontoPorItemDisponivel()) {
+                $this->responderDescontoPorItemIndisponivel();
+
+                return;
+            }
+            [$desconto, $errosDesconto] = osDescontoDoItem($bruto, $item->tipo_desconto, (string) $item->desconto);
+            if ($errosDesconto !== []) {
+                $this->responderJson(422, ['result' => false, 'message' => 'O desconto deste item não cabe no novo valor (' . dinheiro($bruto) . '). Ajuste o desconto do item antes de alterar.', 'erros' => ['quantidade' => 'O desconto do item não cabe no novo valor.']]);
+
+                return;
+            }
+            $subTotal = $desconto['subTotal'];
+        }
+        $campos['subTotal'] = $subTotal;
+
+        if ($produto && $controleEstoque && ! trifaseRazaoEstoquePorLinhaDisponivel($this->db)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Atualize o banco antes de registrar baixas de estoque da OS.']);
+
+            return;
+        }
+
+        $tabela = $produto ? 'produtos_os' : 'servicos_os';
+        $chave = $produto ? 'idProdutos_os' : 'idServicos_os';
+        $contexto = ['origem' => 'OS #' . $idOs, 'motivo' => 'Alteração da quantidade da peça na OS (' . (int) $item->quantidade . ' para ' . (int) $quantidade . ')', 'linha_os' => ['os_id' => $idOs, 'os_item_id' => $idItem]];
+        try {
+            if ($produto && $controleEstoque && $diferenca !== 0) {
+                $this->load->model('produtos_model');
+                if ($diferenca < 0) {
+                    // Devolução ANTES de gravar a linha: a validação do estoque compara com a quantidade ainda registrada na linha.
+                    $this->produtos_model->updateEstoque($item->produtos_id, -$diferenca, '+', ['tipo' => 'os_devolucao'] + $contexto);
+                }
+            }
+            if (! $this->os_model->edit($tabela, $campos, $chave, $idItem)) {
+                throw new RuntimeException('Não foi possível alterar o item.');
+            }
+            if ($produto && $controleEstoque && $diferenca > 0) {
+                // Baixa DEPOIS de gravar a linha: a diferença tem de caber na nova quantidade da linha.
+                $this->produtos_model->updateEstoque($item->produtos_id, $diferenca, '-', ['tipo' => 'os_saida'] + $contexto);
+            }
+        } catch (DomainException $e) {
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['quantidade' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException $e) {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível alterar o item e conciliar o estoque. Nenhuma alteração foi confirmada.']);
+
+            return;
+        }
+
+        $nome = $produto ? (string) ($cadastro->descricao ?? 'Peça') : (string) ($cadastro->nome ?? 'Serviço');
+        $nota = '[Operador #' . (int) $this->session->userdata('id_admin') . '] ' . ($produto ? 'Peça ' : 'Serviço ') . $nome . ': quantidade '
+            . rtrim(rtrim(number_format((float) $item->quantidade, 3, ',', ''), '0'), ',') . ' → ' . rtrim(rtrim(number_format((float) $quantidade, 3, ',', ''), '0'), ',')
+            . ($verValores ? '; valor ' . dinheiro($precoAtual) . ' → ' . dinheiro($preco) : '') . '.';
+        $this->db->insert('anotacoes_os', ['os_id' => $idOs, 'anotacao' => mb_strlen($nota) > 250 ? mb_substr($nota, 0, 247) . '…' : $nota, 'data_hora' => date('Y-m-d H:i:s')]);
+
+        $tinhaDesconto = (float) $os->valor_desconto > 0;
+        $this->os_model->zerarDesconto($idOs);
+        log_info(($produto ? 'Alterou produto' : 'Alterou serviço') . ' de uma OS. ID (OS): ' . $idOs);
+
+        $this->responderTrechos($idOs, $tipo, ($produto ? 'Peça alterada.' : 'Serviço alterado.') . ($tinhaDesconto ? ' O desconto geral foi removido porque o total mudou.' : ''));
+    }
+
     private function excluirItem(string $tipo): void
     {
         $os = $this->osParaAlterar();

@@ -143,6 +143,11 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     // Seleção "resolvida": o id que está no campo e cuja ficha já foi carregada e mostrada. Id diferente = escolha ainda em trânsito.
     let modeloResolvido = modeloId?.value ?? '';
     let unidadeResolvida = unidadeId?.value ?? '';
+    // A ficha (painel de consulta) é uma só e serve a "cadastrado" e a "aparelho já atendido". `fichaDe` diz de quem é a que está na tela
+    // ('modelo:ID', 'unidade:ID' ou ''); `fichas` guarda as já carregadas para reexibi-las quando se volta a um modo.
+    let fichaDe = '';
+    const fichas = new Map();
+    if (inicial) fichaDe = escolha === 'unidade' ? `unidade:${unidadeId?.value ?? ''}` : `modelo:${modeloId?.value ?? ''}`;
     let pendentes = 0;  // cadastros em carregamento: enquanto houver, a OS não deve ser enviada com a informação anterior
 
     iniciarAutocompletes(raiz, { doc });
@@ -242,6 +247,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             if (modeloId?.value && modeloId.value !== modeloResolvido) limparReferencia();
             if (unidadeId?.value && unidadeId.value !== unidadeResolvida) limparUnidade();
             escolha = radio.value;
+            sincronizarFicha();
             aplicarEscolha();
         });
     }
@@ -260,6 +266,34 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         atualizarTipoObrigatorio();
     }
 
+    function esvaziarFicha() {
+        if (corpoLeitura) corpoLeitura.replaceChildren();
+        if (resumo) resumo.textContent = '';
+        fichaDe = '';
+    }
+
+    /** Ao entrar num modo, a ficha na tela tem de ser a da seleção desse modo: reexibe a guardada ou, sem como, descarta a seleção. */
+    function sincronizarFicha() {
+        const chave = escolha === 'cadastrado' ? (modeloResolvido ? `modelo:${modeloResolvido}` : '')
+            : escolha === 'unidade' ? (unidadeResolvida ? `unidade:${unidadeResolvida}` : '') : null;
+        if (chave === null) return;
+        if (chave === '') {
+            if (fichaDe !== '') esvaziarFicha();
+            return;
+        }
+        if (fichaDe === chave) return;
+        const guardada = fichas.get(chave);
+        if (guardada) {
+            mostrarReferencia(guardada);
+            fichaDe = chave;
+            if (escolha === 'cadastrado') referencia = guardada.dados;
+            else referenciaDaUnidade = guardada.dados;
+            return;
+        }
+        if (escolha === 'cadastrado') limparReferencia();
+        else limparUnidade();
+    }
+
     function limparReferencia(aviso = false) {
         geracaoModelo.invalidar();
         modeloResolvido = '';
@@ -270,8 +304,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             modeloTexto.value = '';
             modeloTexto.setCustomValidity('');
         }
-        if (corpoLeitura) corpoLeitura.replaceChildren();
-        if (resumo) resumo.textContent = '';
+        if (fichaDe.startsWith('modelo:')) esvaziarFicha();
         definirTecnicoVisivel();
         if (aviso) mostrarToast({ variante: 'info', mensagem: 'O equipamento escolhido não pertence à categoria ou ao tipo selecionado. Escolha outro ou ajuste a classificação.' });
     }
@@ -384,6 +417,8 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             mostrarReferencia(carregada);
             referencia = carregada.dados;
             modeloResolvido = String(item.id);
+            fichaDe = `modelo:${item.id}`;
+            fichas.set(fichaDe, carregada);
             descrever(item.valor);
             definirTecnicoVisivel();
             atualizarEscopoDaEscolha();
@@ -419,7 +454,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             unidadeTexto.setCustomValidity('');
         }
         if (confirmada) confirmada.textContent = 'Nenhum aparelho selecionado.';
-        if (escolha === 'unidade' && corpoLeitura) corpoLeitura.replaceChildren();
+        if (fichaDe.startsWith('unidade:')) esvaziarFicha();
         definirTecnicoVisivel();
         atualizarEscopoDaEscolha();
     }
@@ -435,12 +470,15 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         const minha = geracaoUnidade.nova();
         if (confirmada) confirmada.textContent = item?.detalhe || `Aparelho #${unidadeId.value}`;
         referenciaDaUnidade = null;
+        if (fichaDe.startsWith('unidade:')) esvaziarFicha();  // a ficha do aparelho anterior não pode ficar na tela
         if (dados?.modelo_id) {
             try {
                 const carregada = await carregarReferencia(dados.modelo_id);
                 if (!geracaoUnidade.vigente(minha) || escolha !== 'unidade' || unidadeId?.value !== String(item?.id)) return;  // outro aparelho, outro modo ou escolha limpa
                 mostrarReferencia(carregada);
                 referenciaDaUnidade = carregada.dados;
+                fichaDe = `unidade:${item?.id}`;
+                fichas.set(fichaDe, carregada);
             } catch {
                 if (!geracaoUnidade.vigente(minha)) return;
                 referenciaDaUnidade = null;

@@ -68,14 +68,15 @@ if (($pilotoPodeCorrigirEquipamento ?? false) || ($pilotoCorrecoesEquipamento ??
                     $this->load->view('trifase/entrega');
                     break;
                 case 'orcamento':
-                    if (($pilotoOrcamento ?? null) === null) { ?><p class="text-muted">A resposta do cliente é registrada sobre um orçamento publicado. Gere e publique o orçamento primeiro; depois o registro aparece aqui.</p><?php }
-                    ?><div data-os-parte="pilotoorcamento"><?php $this->load->view('trifase/orcamento-resumo'); ?></div><?php
+                    if (($pilotoOrcamento ?? null) === null) { ?><p class="text-muted">A resposta do cliente é registrada sobre um orçamento publicado. Gere e publique o orçamento primeiro; depois o registro aparece aqui.</p><p><a class="os-ref-botao" href="<?= e(site_url('trifase_orcamentos/visualizar/' . (int) $os->idOs)) ?>">Gerar orçamento</a></p><?php }
+                    if (($pilotoOrcamento ?? null) !== null && ! ($pilotoPodeRegistrarResposta ?? false)) { ?><p class="text-warning-ink">Seu perfil não tem permissão para registrar a resposta do cliente (é preciso poder editar OS, ver o financeiro e publicar orçamento). Peça a quem administra o sistema.</p><?php }
+                    ?><div data-os-parte="pilotoorcamento"><?php $this->load->view('trifase/orcamento-resumo', ['respostaAberta' => true]); ?></div><?php
                     break;
                 case 'link':
                     $this->load->view('trifase/os-link-painel');
                     break;
                 case 'identificacao':
-                    $this->load->view('trifase/equipamento-correcao', ['os' => $os, 'equipamentoDaOs' => $pilotoEquipamento ?? null, 'pilotoPodeCorrigirEquipamento' => ($pilotoPodeCorrigirEquipamento ?? false) && ($pilotoEquipamento ?? null) !== null, 'pilotoCorrecoesEquipamento' => $pilotoCorrecoesEquipamento ?? [], 'correcaoAberta' => true]);
+                    ?><div data-os-parte="pilotoidentificacaojanela"><?php $this->load->view('trifase/os-janela-identificacao'); ?></div><?php
                     break;
                 default:
                     if (trifaseAtendimentoHabilitado() && $permiteJanela('eOs')) {

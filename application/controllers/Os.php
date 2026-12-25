@@ -626,7 +626,7 @@ class Os extends MY_Controller
         $this->load->helper('trifase_interface');
         if (trifaseInterfacePiloto() && $aba === 'resumo' && $this->input->get('apresentacao') !== 'classica') {
             $this->data = array_merge($this->data, $this->dadosDoPiloto($this->data['result']));
-            $this->data['pilotoSecao'] = listagemFiltros(['secao' => ['anexos', 'compartilhamento', 'entrega', 'historico', 'atendimento']], $this->input->get())['secao'] ?? 'anexos';
+            $this->data['pilotoSecao'] = listagemFiltros(['secao' => ['anexos', 'compartilhamento', 'link', 'entrega', 'historico', 'atendimento']], $this->input->get())['secao'] ?? 'anexos';
             $this->data['view'] = 'trifase/os';
         }
 
@@ -742,6 +742,17 @@ class Os extends MY_Controller
                 && $this->db->table_exists('trifase_equipamento_correcoes');
             $dados['pilotoPodeIdentificar'] = $this->permite('eOs') && $estadoEquipamento === 'sem_vinculo'
                 && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
+            $dados['pilotoModeloId'] = null;
+            $dados['pilotoDiferencaReferencia'] = null;
+            $dados['pilotoReferenciaAtualizavel'] = false;
+            if ($estadoEquipamento === 'ok') {
+                $unidadeDaOs = $this->equipamentos_os->unidade((int) $dados['pilotoEquipamento']->equipamento_id);
+                $dados['pilotoModeloId'] = $unidadeDaOs === null ? null : (int) $unidadeDaOs->modelo_id;
+                if ($this->permite('eOs') && trifaseCatalogoTecnicoDisponivel($this->db)) {
+                    $dados['pilotoDiferencaReferencia'] = $this->equipamentos_os->diferencaDaReferencia((int) $os->idOs);
+                    $dados['pilotoReferenciaAtualizavel'] = $this->equipamentos_os->referenciaAtualizavel($os);
+                }
+            }
             $dados['pilotoPodeConfigurarTipos'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('cSistema');
             $dados['pilotoPodeEditarCadastro'] = trifaseCatalogoTecnicoDisponivel($this->db) && $this->permite('eOs');
         }
@@ -858,7 +869,7 @@ class Os extends MY_Controller
             $html['pilotopecas'] = $this->load->view('trifase/itens', ['tipoLista' => 'produto'] + $dados, true);
             $html['pilotoservicos'] = $this->load->view('trifase/itens', ['tipoLista' => 'servico'] + $dados, true);
             if ($this->permite('vLancamento') && trifaseOrcamentoHabilitado()) {
-                $html['pilotoorcamento'] = $this->load->view('trifase/orcamento-resumo', $dados, true);
+                $html['pilotoorcamento'] = $this->load->view('trifase/orcamento-resumo', $dados + ['respostaAberta' => true], true);
                 $html['pilotoorcamentobloco'] = $this->load->view('trifase/os-orcamento-bloco', $dados, true);
             }
         }
@@ -1828,6 +1839,94 @@ class Os extends MY_Controller
             'message' => $coluna === 'laudoTecnico' ? 'Laudo técnico salvo.' : 'Observação técnica salva.',
             // Só o campo salvo é renderizado de novo: o rascunho aberto no outro campo não se perde.
             'html' => ['pilotoanalise' . ($coluna === 'laudoTecnico' ? 'laudo' : 'observacoes') => $this->load->view('trifase/analise-campo', $dados + ['chaveAnalise' => $coluna === 'laudoTecnico' ? 'laudo' : 'observacoes'], true)],
+        ]);
+    }
+
+    /**
+     * Edição local da recepção (bloco 2 da visualização): selo, série, IMEI, acessórios e estado na entrada (a identificação desta
+     * OS, pelo mesmo caminho versionado e com histórico da correção da identificação) e o defeito relatado (texto da OS, com a
+     * mesma gravação da análise técnica). Só altera esta OS; o cadastro do equipamento e as demais OS não mudam.
+     */
+    public function salvarRecepcao()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+        $os = $this->osParaAlterar(true);
+        if (! $os) {
+            return;
+        }
+        $idOs = (int) $os->idOs;
+        $usuario = (int) $this->usuarioLogado();
+        $defeito = $this->input->post('defeito');
+        if ($defeito !== null && (! is_string($defeito) || strlen($defeito) > 60000)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Texto do defeito inválido ou muito extenso.', 'erros' => ['defeito' => 'Texto do defeito inválido ou muito extenso.']]);
+
+            return;
+        }
+        $this->load->helper('trifase_equipamento');
+        $alterou = [];
+        try {
+            if (trifaseEquipamentosHabilitados()) {
+                $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
+                $identificacao = $this->equipamentos_os->identificacaoDaOs($idOs);
+                if ($identificacao['estado'] === 'ok') {
+                    $atual = $identificacao['equipamento'];
+                    $novo = ['marca' => (string) $atual->marca, 'modelo' => (string) $atual->modelo];
+                    foreach (['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'] as $campo) {
+                        $enviado = $this->input->post($campo);
+                        $novo[$campo] = is_string($enviado) ? $enviado : (string) $atual->$campo;
+                    }
+                    $mudou = false;
+                    foreach (['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'] as $campo) {
+                        $mudou = $mudou || trim($novo[$campo]) !== trim((string) $atual->$campo);
+                    }
+                    if ($mudou) {
+                        $motivo = $this->input->post('motivo');
+                        $motivo = is_string($motivo) && trim($motivo) !== '' ? $motivo : 'Edição da recepção pela OS';
+                        $versao = filter_var($this->input->post('versao'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+                        $chave = $this->input->post('operacao');
+                        if ($versao === false || ! is_string($chave)) {
+                            throw new DomainException('Recarregue a OS e tente de novo.');
+                        }
+                        $this->equipamentos_os->corrigir($idOs, $novo, $versao, $motivo, $usuario, $chave);
+                        $alterou[] = 'identificação';
+                    }
+                }
+            }
+            // Compara com o texto que o formulário mostrou: salvar sem tocar no campo nunca reescreve o defeito antigo (que pode ter formatação).
+            if (is_string($defeito) && trim(str_replace(["\r\n", "\r"], "\n", $defeito)) !== trim(osTextoParaEdicao((string) $os->defeito))) {
+                if (trifaseFinanceiroHabilitado()) {
+                    $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
+                    $this->financeiro_analise->salvarTecnico($idOs, ['defeito' => $defeito], $usuario);
+                } elseif (! $this->os_model->edit('os', ['defeito' => osTextoParaGravar($defeito)], 'idOs', $idOs)) {
+                    throw new RuntimeException('Não foi possível salvar.');
+                }
+                $alterou[] = 'defeito';
+            }
+        } catch (DomainException $e) {
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['_geral' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException) {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Recarregue a OS e confira antes de tentar de novo.']);
+
+            return;
+        }
+        if ($alterou !== []) {
+            log_info('Editou a recepção de uma OS (' . implode(', ', $alterou) . '). ID (OS): ' . $idOs);
+        }
+        $os = $this->os_model->getById($idOs);
+        $dados = array_merge($this->dadosDaTela($os, 'resumo'), $this->dadosDoPiloto($os), ['os' => $os]);
+        $this->responderJson(200, [
+            'result' => true,
+            'message' => $alterou === [] ? 'Nenhuma alteração para salvar.' : 'Recepção salva.',
+            'html' => [
+                'pilotorecepcao' => $this->load->view('trifase/os-recepcao-dados', $dados, true),
+                'pilotoidentificacaojanela' => $this->load->view('trifase/os-janela-identificacao', $dados, true),
+            ],
         ]);
     }
 

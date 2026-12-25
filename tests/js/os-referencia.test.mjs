@@ -20,3 +20,10 @@ test('revelar: nada a rolar quando o formulário já está acima da barra; o mí
     assert.equal(deslocamentoParaRevelar({ top: 100, bottom: 1200 }, 800, 72), 28, 'formulário maior que a janela: não esconde o topo');
     assert.equal(deslocamentoParaRevelar({ top: 40, bottom: 1200 }, 800, 72), 0, 'topo já no limite: não rola');
 });
+
+test('rolagem: o retorno do cadastro técnico vale por 30 minutos; a de recarga, 60 segundos', () => {
+    const longa = guardarRolagem(7, 900, '', 1_000, 1_800_000);
+    assert.deepEqual(lerRolagem(longa, 7, 1_000 + 1_700_000), { y: 900, janela: '' });
+    assert.equal(lerRolagem(longa, 7, 1_000 + 1_900_000), null);
+    assert.equal(lerRolagem(guardarRolagem(7, 900, '', 1_000), 7, 1_000 + 61_000), null);
+});

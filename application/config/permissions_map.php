@@ -91,6 +91,7 @@ $config['permissions_map'] = [
         'visualizar' => 'vOs',
         'vincular' => ['todas' => ['vOs', 'eOs']],
         'corrigir' => ['todas' => ['vOs', 'eOs']],
+        'atualizarReferencia' => ['todas' => ['vOs', 'eOs']],
     ],
     'Trifase_cancelamentos' => [
         'retirar_item' => ['todas' => ['vOs', 'eOs']],
@@ -244,6 +245,7 @@ $config['permissions_map'] = [
         'excluirServico' => 'eOs',
         'anexar' => 'eOs',
         'salvarAnalise' => 'eOs',
+        'salvarRecepcao' => 'eOs',
         'excluirAnexo' => 'eOs',
         'adicionarDesconto' => 'eOs',
         'faturar' => 'eOs',

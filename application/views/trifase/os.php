@@ -4,9 +4,9 @@
 <?php
 /**
  * Visualização da OS (tela piloto), na organização do protótipo aprovado (prototipo-os-trifase.html):
- * cabeçalho (número, cliente, entrada, situação) e sete blocos, nesta ordem: identificação, recepção, situação e prazos,
- * análise técnica, peças e serviços, orçamento e resposta do cliente, link público. Seis ações permanentes numa barra fixa
- * na base da janela (Editar OS, Anexos, Orçamento, Link público, Entrega, Histórico).
+ * cabeçalho (número, cliente, entrada, situação) e seis blocos, nesta ordem: identificação, recepção, situação e prazos,
+ * análise técnica, peças e serviços, orçamento e resposta do cliente. O link público não é bloco: é gerenciado no painel da
+ * ação "Link público" da barra fixa (Editar OS, Anexos, Orçamento, Link público, Entrega, Histórico).
  *
  * Os formulários e as regras são os que já existiam: as ações que o protótipo abre "em painel" usam o <dialog> do projeto
  * (data-modal-abrir) com o mesmo conteúdo de antes; as cinco ações de adicionar abrem no próprio bloco.
@@ -27,6 +27,7 @@ $abrirAoCarregar = match ($secaoAntiga) {
     'entrega' => $verEntrega ? 'os-dlg-entrega' : '',
     'historico' => 'os-dlg-historico',
     'compartilhamento' => $verOrcamento ? 'os-dlg-orcamento' : ($linkHabilitado ? 'os-dlg-link' : ''),
+    'link' => $linkHabilitado ? 'os-dlg-link' : '',
     default => '',
 };
 $entregue = ($pilotoEntrega ?? null) !== null;
@@ -103,13 +104,6 @@ $cliente = $pode['ver_cliente']
         <h2 id="os-ref-orcamento">6. Orçamento e resposta do cliente</h2>
         <div data-os-parte="pilotoorcamentobloco"><?php $this->load->view('trifase/os-orcamento-bloco'); ?></div>
     </section>
-
-    <?php if ($linkHabilitado) { ?>
-        <section class="os-ref-bloco" id="os-link" aria-labelledby="os-ref-link">
-            <h2 id="os-ref-link">7. Link público</h2>
-            <?php $this->load->view('trifase/os-link-bloco'); ?>
-        </section>
-    <?php } ?>
 
     <?php $this->load->view('trifase/os-barra', ['editarUrl' => $editarUrl, 'verOrcamento' => $verOrcamento, 'verEntrega' => $verEntrega, 'linkHabilitado' => $linkHabilitado]); ?>
     <?php $this->load->view('trifase/os-janelas', ['editarUrl' => $editarUrl, 'editarTecnico' => $editarTecnico, 'verEntrega' => $verEntrega, 'verOrcamento' => $verOrcamento, 'linkHabilitado' => $linkHabilitado]); ?>

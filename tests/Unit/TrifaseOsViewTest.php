@@ -73,14 +73,33 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('Equipamento e atendimento', $html);
     }
 
-    public function testBlocoDeLinkPublicoSoApareceComOModuloLigado(): void
+    public function testLinkPublicoNaoEBlocoDaPaginaEFicaNoPainelDaBarra(): void
     {
-        $this->assertStringNotContainsString('7. Link público', $this->renderizar(true, false));
-        $env = $_ENV;
+        $sem = $this->renderizar(true, false);
+        $this->assertStringNotContainsString('7. Link público', $sem);
+        $this->assertStringNotContainsString('id="os-link"', $sem);
         $html = $this->renderizar(true, false, false, null, 'anexos', ['pilotoForcarPublico' => true]);
-        $_ENV = $env;
-        $this->assertStringContainsString('7. Link público', $html);
-        $this->assertGreaterThan(strpos($html, '6. Orçamento e resposta do cliente'), strpos($html, '7. Link público'));
+        $this->assertStringNotContainsString('7. Link público', $html, 'Não há mais um bloco 7: o link é gerenciado só pela barra.');
+        $this->assertSame(0, preg_match('#<section[^>]*id="os-link"#', $html));
+        $this->assertStringContainsString('<dialog id="os-dlg-link"', $html);
+        $this->assertStringContainsString('data-modal-abrir="os-dlg-link"', $html);
+        $this->assertStringContainsString('Gerar link público', $html);
+        $this->assertSame(1, substr_count($html, 'Gerar link público'), 'Um único controle para gerar o link, sem duplicação.');
+    }
+
+    public function testRecepcaoTemEditarRecepcaoLocalComTodosOsCampos(): void
+    {
+        $equip = (object) ['equipamento_id' => 5, 'marca' => 'Samsung', 'modelo' => 'DB92', 'selo' => '0077', 'serie' => '', 'imei' => '', 'tipo' => '', 'itens_recebidos' => 'Display', 'estado_entrada' => '', 'correcao_versao' => 3, 'referencia' => null];
+        $html = $this->renderizar(true, false, true, null, 'anexos', ['os' => $this->os(['defeito' => 'Não liga']), 'pilotoEquipamento' => $equip, 'pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_cliente' => false, 'ver_financeiro' => true]]);
+        $this->assertStringContainsString('Editar recepção', $html);
+        $this->assertSame(1, preg_match('#<form id="editar-recepcao" class="os-ref-local" method="post" action="[^"]*os/salvarRecepcao" novalidate hidden data-os-acao="recepcao">#', $html));
+        foreach (['name="selo"', 'name="serie"', 'name="itens_recebidos"', 'name="estado_entrada"', 'name="defeito"', 'name="versao" value="3"'] as $campo) {
+            $this->assertStringContainsString($campo, $html, $campo);
+        }
+        $this->assertStringNotContainsString('name="imei"', $html, 'IMEI não é aplicável a este tipo.');
+        $leitura = $this->renderizar(true, false, false, null, 'anexos', ['pilotoEquipamento' => $equip]);
+        $this->assertStringNotContainsString('Editar recepção', $leitura);
+        $this->assertStringNotContainsString('os/salvarRecepcao', $leitura);
     }
 
     public function testBarraFixaTemExatamenteSeisAcoesComIconeETexto(): void
@@ -255,6 +274,7 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
             public object $permission;
             public object $session;
             public object $security;
+            public object $db;
             private array $dados = [];
 
             public function __construct(bool $financeiro, bool $editarOs)
@@ -267,6 +287,28 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
                     public function checkPermission($perfil, $permissao): bool
                     {
                         return ($permissao === 'vLancamento' && $this->financeiro) || ($permissao === 'eOs' && $this->editarOs);
+                    }
+                };
+                $this->db = new class() {
+                    public function select(): self
+                    {
+                        return $this;
+                    }
+                    public function where(): self
+                    {
+                        return $this;
+                    }
+                    public function get(): self
+                    {
+                        return $this;
+                    }
+                    public function row(): ?object
+                    {
+                        return null;
+                    }
+                    public function table_exists(): bool
+                    {
+                        return false;
                     }
                 };
                 $this->security = new class() {

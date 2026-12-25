@@ -1,6 +1,6 @@
 <?php
 /**
- * Painel Link público: gerar, copiar, renovar e revogar (com confirmação). O bloco 7 mostra só o resumo e abre este painel.
+ * Painel Link público: gerar, copiar, renovar e revogar (com confirmação). O link público não é bloco da página: é gerenciado só aqui, pela barra fixa.
  *
  * @var object      $os
  * @var object|null $pilotoLink
@@ -16,15 +16,15 @@ $idLinkOs = (int) $os->idOs;
     </div>
 <?php } ?>
 <?php if (($pilotoLink ?? null) === null) { ?>
+    <p class="text-muted">O link mostra ao cliente somente esta OS, os anexos que você marcar como públicos e o orçamento publicado.</p>
     <form class="mt-4" method="post" action="<?= e(site_url('trifase/gerar/' . $idLinkOs)) ?>">
         <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
         <input type="hidden" name="voltar" value="resumo">
         <?= component('button', ['label' => 'Gerar link público', 'type' => 'submit']) ?>
     </form>
 <?php } else { ?>
-    <details class="os-ref-detalhes">
-        <summary>Mais opções de compartilhamento</summary>
-        <div class="grid min-w-0 gap-3 p-3">
+    <div class="grid min-w-0 gap-3">
+        <div class="grid min-w-0 gap-3">
             <p class="text-muted">Somente esta OS, anexos autorizados e orçamento publicado.</p>
             <p><?= e('Válido até ' . date('d/m/Y', (int) $pilotoLink->expira_em)) ?></p>
             <?php if (($pilotoUrlPublica ?? null) !== null) { ?>
@@ -44,6 +44,6 @@ $idLinkOs = (int) $os->idOs;
                 <?php } ?>
             </div>
         </div>
-    </details>
+    </div>
     <?= component('modal-confirm', ['id' => 'piloto-revogar-link', 'title' => 'Revogar link público?', 'message' => 'O endereço enviado ao cliente deixará de funcionar. Os anexos continuam guardados na OS.', 'confirm_label' => 'Revogar link', 'confirm_attrs' => ['form' => 'piloto-link-revogar']]) ?>
 <?php } ?>

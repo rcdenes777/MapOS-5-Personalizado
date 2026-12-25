@@ -17,6 +17,7 @@ $temFiltro = $pesquisaCatalogo !== '' || $filtrosCatalogo !== [];
         </div>
     </header>
     <form method="get" role="search" aria-label="Pesquisar no cadastro de equipamentos e placas" class="grid items-end gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <?php if (($osOrigem ?? null) !== null) { ?><input type="hidden" name="os" value="<?= e((int) $osOrigem) ?>"><?php } ?>
         <?= component('input', ['name' => 'pesquisa', 'type' => 'search', 'label' => 'Marca, linha, P/N, PCB ou qualquer código', 'value' => $pesquisaCatalogo, 'help' => 'Com ou sem hífen, espaços e maiúsculas.', 'attrs' => ['maxlength' => 200]]) ?>
         <?= component('select', ['name' => 'marca', 'label' => 'Marca', 'selected' => $filtroSelecionado('marca'), 'options' => $vazioTodos + array_combine($marcasCatalogo, $marcasCatalogo)]) ?>
         <?= component('select', ['name' => 'categoria', 'label' => 'Categoria do equipamento', 'selected' => $filtroSelecionado('categoria'), 'options' => $vazioTodos + $categoriasCatalogo]) ?>
@@ -43,7 +44,7 @@ $temFiltro = $pesquisaCatalogo !== '' || $filtrosCatalogo !== [];
     <ul class="grid gap-3">
         <?php foreach ($modelosCatalogo as $m) { ?>
             <li class="min-w-0 rounded-card border border-border bg-surface p-4">
-                <?= component('link', ['label' => trifaseCatalogoRotulo($m), 'href' => site_url('trifase_cadastros/modelo/' . (int) $m->id)]) ?>
+                <?= component('link', ['label' => trifaseCatalogoRotulo($m), 'href' => site_url('trifase_cadastros/modelo/' . (int) $m->id) . (($osOrigem ?? null) !== null ? '?os=' . (int) $osOrigem : '')]) ?>
                 <p class="mt-2 break-words text-caption text-muted"><?= e(implode(' · ', array_filter([$m->tipo_rotulo, $m->linha, $m->variante !== '' ? 'Variante: ' . $m->variante : null])) ?: 'Sem tipo de equipamento') ?></p>
                 <p class="mt-1 text-caption text-muted"><?= e((int) $m->qtd_codigos . ' códigos · ' . (int) $m->qtd_unidades . ' unidades físicas') ?></p>
             </li>

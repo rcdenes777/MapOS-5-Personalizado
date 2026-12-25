@@ -156,6 +156,139 @@ class Trifase_equipamento_model extends CI_Model
         }
     }
 
+    /**
+     * Uma OS "em atendimento" ainda pode receber a identificação técnica mais nova do cadastro: não finalizada, não faturada, não
+     * cancelada e sem entrega registrada. As demais continuam exatamente como foram registradas.
+     */
+    public function referenciaAtualizavel(object $os): bool
+    {
+        require_once APPPATH . 'helpers/trifase_entrega_helper.php';
+
+        return ! in_array((string) $os->status, ['Finalizado', 'Faturado', 'Cancelado'], true)
+            && (int) ($os->faturado ?? 0) === 0
+            && ! trifaseEntregaTemHistorico($this->db, (int) $os->idOs);
+    }
+
+    /**
+     * Diferenças entre o retrato técnico gravado nesta OS e o cadastro atual da referência (somente leitura). Marca e modelo do retrato
+     * não entram: são a identidade da entrada (e suas correções), não dados técnicos do cadastro.
+     *
+     * @return array{linhas: list<array{rotulo: string, antes: string, depois: string}>, novo: array<string, mixed>, hash: string}|null
+     */
+    public function diferencaDaReferencia(int $osId): ?array
+    {
+        $vinculo = $this->db->where('os_id', $osId)->get('trifase_os_equipamentos', 1)->row();
+        $guardado = is_object($vinculo) && is_string($vinculo->referencia ?? null) ? json_decode($vinculo->referencia, true) : null;
+        $unidade = is_object($vinculo) ? $this->unidade((int) $vinculo->equipamento_id) : null;
+        $atual = $unidade === null ? null : $this->catalogo()->retrato((int) $unidade->modelo_id);
+        if (! is_array($guardado) || $atual === null) {
+            return null;
+        }
+        $novo = $atual;
+        $novo['marca'] = $guardado['marca'] ?? $atual['marca'];
+        $novo['modelo'] = $guardado['modelo'] ?? $atual['modelo'];
+        $linhas = $this->compararReferencias($guardado, $novo);
+
+        return $linhas === [] ? null : ['linhas' => $linhas, 'novo' => $novo, 'hash' => hash('sha256', json_encode($novo, JSON_THROW_ON_ERROR))];
+    }
+
+    /** @return list<array{rotulo: string, antes: string, depois: string}> */
+    private function compararReferencias(array $antes, array $depois): array
+    {
+        $texto = static fn (mixed $v): string => is_string($v) && trim($v) !== '' ? trim($v) : '—';
+        $linhas = [];
+        $comparar = static function (string $rotulo, string $a, string $b) use (&$linhas): void {
+            if ($a !== $b) {
+                $linhas[] = ['rotulo' => $rotulo, 'antes' => $a, 'depois' => $b];
+            }
+        };
+        foreach (['categoria' => 'Categoria', 'tipo' => 'Tipo'] as $campo => $rotulo) {
+            $comparar($rotulo, $texto($antes[$campo]['rotulo'] ?? null), $texto($depois[$campo]['rotulo'] ?? null));
+        }
+        foreach (['linha' => 'Linha / Família', 'revisao' => 'Revisão', 'variante' => 'Variante'] as $campo => $rotulo) {
+            $comparar($rotulo, $texto($antes[$campo] ?? null), $texto($depois[$campo] ?? null));
+        }
+        $mapa = static function (array $r): array {
+            $m = [];
+            foreach (is_array($r['atributos'] ?? null) ? $r['atributos'] : [] as $a) {
+                if (is_array($a) && is_string($a['chave'] ?? null)) {
+                    $m[$a['chave']] = ['rotulo' => (string) ($a['rotulo'] ?? $a['chave']), 'valor' => is_string($a['valor'] ?? null) ? trim($a['valor']) : ''];
+                }
+            }
+
+            return $m;
+        };
+        $ma = $mapa($antes);
+        $mb = $mapa($depois);
+        foreach (array_unique([...array_keys($ma), ...array_keys($mb)]) as $chave) {
+            $comparar($mb[$chave]['rotulo'] ?? $ma[$chave]['rotulo'], $texto($ma[$chave]['valor'] ?? null), $texto($mb[$chave]['valor'] ?? null));
+        }
+        $codigos = static function (array $r): array {
+            $c = [];
+            foreach (is_array($r['codigos'] ?? null) ? $r['codigos'] : [] as $x) {
+                if (is_array($x) && is_string($x['valor'] ?? null) && trim($x['valor']) !== '') {
+                    $c[(string) ($x['tipo'] ?? '') . '|' . trim($x['valor'])] = trim($x['valor']);
+                }
+            }
+
+            return $c;
+        };
+        $ca = $codigos($antes);
+        $cb = $codigos($depois);
+        $rotulos = trifaseCatalogoTiposCodigo();
+        foreach (array_diff_key($cb, $ca) as $chave => $valor) {
+            $comparar('Código ' . mb_strtolower($rotulos[explode('|', $chave)[0]] ?? 'do cadastro') . ' (novo)', '—', $valor);
+        }
+        foreach (array_diff_key($ca, $cb) as $chave => $valor) {
+            $comparar('Código ' . mb_strtolower($rotulos[explode('|', $chave)[0]] ?? 'do cadastro') . ' (removido)', $valor, '—');
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Aplica, SÓ a esta OS e por ação explícita, o retrato técnico atual do cadastro. O retrato anterior fica guardado no histórico
+     * (trifase_cadastros_eventos, tipo ref_os) e o resumo vai para o histórico da OS. O hash confere se a pessoa viu as mesmas diferenças.
+     *
+     * @return list<array{rotulo: string, antes: string, depois: string}> o que mudou
+     */
+    public function atualizarReferencia(int $osId, int $usuario, string $hashEsperado): array
+    {
+        if ($usuario <= 0 || ! preg_match('/\A[a-f0-9]{64}\z/', $hashEsperado)) {
+            throw new DomainException('Operador ou conferência inválidos. Recarregue a OS.');
+        }
+        $lock = new Trifase_os_lock($this->db, $osId);
+        try {
+            if (! $this->referenciaAtualizavel($lock->os)) {
+                throw new DomainException('Esta OS não está mais em atendimento (finalizada, entregue, faturada ou cancelada): a identificação técnica da entrada é preservada.');
+            }
+            $diferenca = $this->diferencaDaReferencia($osId);
+            if ($diferenca === null) {
+                throw new DomainException('A identificação técnica desta OS já está igual ao cadastro.');
+            }
+            if (! hash_equals($diferenca['hash'], $hashEsperado)) {
+                throw new DomainException('O cadastro mudou depois que você abriu esta tela. Recarregue a OS e confira as diferenças.');
+            }
+            $vinculo = $this->db->where('os_id', $osId)->get('trifase_os_equipamentos', 1)->row();
+            $this->db->where('os_id', $osId)->update('trifase_os_equipamentos', ['referencia' => json_encode($diferenca['novo'], JSON_THROW_ON_ERROR)]);
+            if ($this->db->affected_rows() < 1) {
+                throw new RuntimeException('Não foi possível atualizar a identificação técnica desta OS.');
+            }
+            $this->inserir('trifase_cadastros_eventos', ['tipo' => 'ref_os', 'recurso_id' => $osId, 'antes' => (string) $vinculo->referencia,
+                'depois' => json_encode($diferenca['novo'], JSON_THROW_ON_ERROR), 'motivo' => 'Atualização explícita da identificação técnica desta OS a partir do cadastro',
+                'usuario_id' => $usuario, 'criado_em' => date('Y-m-d H:i:s'), 'operacao' => bin2hex(random_bytes(16)), 'payload_hash' => hash('sha256', $hashEsperado . '|' . $usuario)]);
+            $resumo = implode('; ', array_map(static fn (array $l): string => $l['rotulo'] . ': ' . $l['antes'] . ' → ' . $l['depois'], $diferenca['linhas']));
+            $nota = '[Operador #' . $usuario . '] Identificação técnica atualizada pelo cadastro. ' . $resumo;
+            $this->inserir('anotacoes_os', ['os_id' => $osId, 'anotacao' => mb_strlen($nota) > 250 ? mb_substr($nota, 0, 247) . '…' : $nota, 'data_hora' => date('Y-m-d H:i:s')]);
+            $lock->finalizar(true);
+
+            return $diferenca['linhas'];
+        } catch (Throwable $e) {
+            $lock->finalizar(false);
+            throw $e;
+        }
+    }
+
     public function historico(int $unidade): array
     {
         return $this->db->select('os.idOs, os.dataInicial, os.status, vinculo.marca, vinculo.modelo, vinculo.selo, vinculo.serie, vinculo.imei, vinculo.estado_entrada, vinculo.itens_recebidos')

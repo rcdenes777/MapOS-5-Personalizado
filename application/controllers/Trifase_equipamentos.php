@@ -150,6 +150,37 @@ class Trifase_equipamentos extends MY_Controller
         }
     }
 
+    /**
+     * Atualização EXPLÍCITA da identificação técnica de UMA OS em atendimento a partir do cadastro atual da referência. Não altera o
+     * cadastro, outras OS nem a identidade (marca, modelo, selo, série) da entrada. Retrato anterior e resumo ficam no histórico.
+     */
+    public function atualizarReferencia($osId = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            show_error('Sem permissão para atualizar a identificação desta OS.', 403);
+        }
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Use o botão da OS.', 405);
+        }
+        $os = $this->ordem($osId);
+        try {
+            $hash = $this->input->post('hash');
+            if (! is_string($hash) || $this->input->post('confirmar') !== '1') {
+                throw new DomainException('Confirme a atualização e recarregue a OS se a página estiver antiga.');
+            }
+            $linhas = $this->equipamentos->atualizarReferencia((int) $os->idOs, (int) $this->session->userdata('id_admin'), $hash);
+            log_info('Atualizou a identificação técnica de uma OS pelo cadastro. ID (OS): ' . (int) $os->idOs);
+            $this->session->set_flashdata('success', 'Identificação técnica desta OS atualizada (' . count($linhas) . ' item(ns)). As demais OS e o histórico anterior foram preservados.');
+
+            return $this->json(200, ['result' => true, 'redirecionar' => site_url('os/visualizar/' . (int) $os->idOs)]);
+        } catch (DomainException $e) {
+            return $this->json(422, ['result' => false, 'message' => $e->getMessage()]);
+        } catch (RuntimeException) {
+            return $this->json(500, ['result' => false, 'message' => 'Não foi possível confirmar a atualização. Recarregue a OS antes de tentar novamente.']);
+        }
+    }
+
     public function visualizar($id = null)
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {

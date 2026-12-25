@@ -21,7 +21,14 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
         <h1 class="break-words text-heading-lg text-text"><?= e('Equipamento ou placa · ' . trifaseCatalogoRotulo($fichaModelo)) ?></h1>
         <p class="mt-3 text-body-md text-muted"><?= e('Cadastro nº ' . (int) $idCadastro . ' · ' . $unidadesModelo . ($unidadesModelo === 1 ? ' unidade física usa' : ' unidades físicas usam') . ' este cadastro. Correções valem para as próximas OS; os registros das OS anteriores permanecem como foram gravados.') ?></p>
     </header>
-    <?= component('link', ['label' => 'Voltar ao cadastro de equipamentos e placas', 'href' => site_url('trifase_cadastros/catalogo')]) ?>
+    <?php $osOrigem = $osOrigem ?? null; ?>
+    <?php if ($osOrigem !== null) { ?>
+        <div class="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface-subtle p-3" id="contexto-os">
+            <p class="text-body-md text-text"><?= e('Você abriu este cadastro a partir da OS #' . str_pad((string) $osOrigem, 3, '0', STR_PAD_LEFT) . '.') ?></p>
+            <?= component('button', ['label' => 'Voltar à OS de origem', 'icon' => 'chevron-left', 'variant' => 'outline', 'href' => site_url('os/visualizar/' . $osOrigem)]) ?>
+        </div>
+    <?php } ?>
+    <?= component('link', ['label' => 'Voltar ao cadastro de equipamentos e placas', 'href' => site_url('trifase_cadastros/catalogo') . ($osOrigem !== null ? '?os=' . $osOrigem : '')]) ?>
     <?php if ($erroCadastro !== null) { ?><?= component('alert', ['variant' => 'danger', 'message' => $erroCadastro]) ?><?php } ?>
     <?php if (! empty($parecidosFicha)) { ?>
         <section class="rounded-card border border-border bg-surface p-4" aria-label="Cadastros equivalentes">
@@ -35,7 +42,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
         <h2 id="ficha-identificacao" class="text-heading-sm text-text">Identificação</h2>
         <?php if ($podeEditarCadastro) { ?>
             <form method="post" action="<?= e(site_url('trifase_cadastros/modelo/' . $idCadastro)) ?>" class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2" novalidate <?= js_module('formulario/padrao') ?>>
-                <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>">
+                <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><?php if ($osOrigem !== null) { ?><input type="hidden" name="os" value="<?= e($osOrigem) ?>"><?php } ?>
                 <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>"><input type="hidden" name="versao" value="<?= e($versaoCadastro) ?>">
                 <?= component('input', ['name' => 'marca', 'id' => 'ficha-marca', 'label' => 'Marca', 'value' => $v('marca'), 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
                 <?= component('input', ['name' => 'linha', 'id' => 'ficha-linha', 'label' => 'Linha / Família', 'value' => $v('linha'), 'attrs' => ['maxlength' => 100]]) ?>
@@ -46,7 +53,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
                 <?php } ?>
                 <div class="sm:col-span-2"><?= component('textarea', ['name' => 'motivo', 'id' => 'ficha-motivo', 'label' => 'Motivo da alteração', 'required' => true, 'attrs' => ['maxlength' => 2000, 'rows' => 2]]) ?></div>
                 <div class="sm:col-span-2"><?= component('checkbox', ['name' => 'confirmar', 'id' => 'ficha-confirmar', 'value' => '1', 'label' => 'Conferi os dados e confirmo o registro com histórico.', 'required' => true]) ?></div>
-                <div class="sm:col-span-2"><?= component('button', ['label' => 'Salvar identificação', 'type' => 'submit']) ?></div>
+                <div class="sm:col-span-2"><?= component('button', ['label' => 'Salvar identificação', 'type' => 'submit']) ?><?php if ($osOrigem !== null) { ?><?= component('button', ['label' => 'Salvar e voltar à OS de origem', 'type' => 'submit', 'variant' => 'outline', 'attrs' => ['formaction' => site_url('trifase_cadastros/modelo/' . $idCadastro) . '?os=' . $osOrigem . '&voltar_os=1']]) ?><?php } ?></div>
             </form>
         <?php } else { ?>
             <dl class="mt-3 grid gap-2 text-body-md text-text">
@@ -69,7 +76,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
                     <?php if ($podeEditarCadastro && $codigoModelo->tipo !== 'principal') { ?>
                         <details class="mt-2"><summary class="cursor-pointer text-label-md text-text">Remover código</summary>
                             <form method="post" action="<?= e(site_url('trifase_cadastros/codigo/' . $idCadastro)) ?>" class="mt-2 grid gap-3" <?= js_module('formulario/padrao') ?>>
-                                <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="acao" value="remover"><input type="hidden" name="codigo_id" value="<?= e((int) $codigoModelo->id) ?>">
+                                <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><?php if ($osOrigem !== null) { ?><input type="hidden" name="os" value="<?= e($osOrigem) ?>"><?php } ?><input type="hidden" name="acao" value="remover"><input type="hidden" name="codigo_id" value="<?= e((int) $codigoModelo->id) ?>">
                                 <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
                                 <?= component('input', ['name' => 'motivo', 'id' => 'remover-motivo-' . (int) $codigoModelo->id, 'label' => 'Motivo da remoção', 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
                                 <?= component('checkbox', ['name' => 'confirmar', 'id' => 'remover-confirma-' . (int) $codigoModelo->id, 'value' => '1', 'label' => 'Confirmo a remoção; o histórico será preservado.', 'required' => true]) ?>
@@ -85,7 +92,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
             <details class="mt-4" <?= e($codigosVisiveis === [] ? 'open' : '') ?>>
                 <summary class="cursor-pointer text-label-md text-text">Adicionar código</summary>
                 <form method="post" action="<?= e(site_url('trifase_cadastros/codigo/' . $idCadastro)) ?>" class="mt-3 grid min-w-0 gap-3 sm:grid-cols-2" <?= js_module('formulario/padrao') ?>>
-                    <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><input type="hidden" name="acao" value="adicionar">
+                    <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><?php if ($osOrigem !== null) { ?><input type="hidden" name="os" value="<?= e($osOrigem) ?>"><?php } ?><input type="hidden" name="acao" value="adicionar">
                     <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
                     <?= component('select', ['name' => 'tipo', 'id' => 'codigo-tipo', 'label' => 'Classificação do código', 'selected' => 'pn', 'options' => array_diff_key($tiposCodigo, ['principal' => 1]), 'required' => true]) ?>
                     <?= component('input', ['name' => 'valor', 'id' => 'codigo-valor', 'label' => 'Código', 'required' => true, 'help' => 'Zeros à esquerda e sufixos são preservados.', 'attrs' => ['maxlength' => 160, 'autocomplete' => 'off']]) ?>
@@ -104,7 +111,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
         <h2 id="ficha-tecnico" class="text-heading-sm text-text">Características técnicas e informações complementares</h2>
         <p class="mt-1 text-caption text-muted">Tipo de equipamento e os atributos do tipo. Alterar aqui muda o cadastro para as próximas OS; as OS anteriores guardam os dados da época.</p>
         <form method="post" action="<?= e(site_url('trifase_cadastros/tecnico/' . $idCadastro)) ?>" class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2" novalidate <?= js_module('formulario/padrao') ?>>
-            <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>">
+            <input type="hidden" name="<?= e($csrfNome) ?>" value="<?= e($csrfValor) ?>"><?php if ($osOrigem !== null) { ?><input type="hidden" name="os" value="<?= e($osOrigem) ?>"><?php } ?>
             <input type="hidden" name="versao" value="<?= e($versaoCodigos) ?>"><input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
             <div class="sm:col-span-2"><?= component('select', ['name' => 'tipo_id', 'id' => 'ficha-tipo-equipamento', 'label' => 'Tipo de equipamento', 'selected' => $tipoFicha === null ? '' : (string) $tipoFicha,
                 'options' => ['' => 'Não informado'] + trifaseCatalogoTipos($this->db, $tipoFicha), 'disabled' => ! $podeEditarCadastro, 'attrs' => ['data-catalogo-tipo' => true]]) ?></div>
@@ -120,7 +127,7 @@ $tipoFicha = $tipoTecnico === '' || $tipoTecnico === null ? null : (int) $tipoTe
                     <?= component('input', ['name' => 'motivo', 'id' => 'tecnico-motivo', 'label' => 'Motivo da alteração', 'value' => $motivoTecnico, 'required' => true, 'attrs' => ['maxlength' => 2000]]) ?>
                     <?= component('checkbox', ['name' => 'confirmar_troca', 'id' => 'tecnico-troca', 'value' => '1', 'label' => 'Estou trocando o tipo: os valores do tipo atual ficam guardados, sem apagar, e deixam de aparecer aqui.', 'help' => 'Marque somente se trocar o tipo de equipamento.']) ?>
                     <?= component('checkbox', ['name' => 'confirmar', 'id' => 'tecnico-confirma', 'value' => '1', 'label' => 'Conferi os dados e confirmo o registro com histórico.', 'required' => true]) ?>
-                    <div><?= component('button', ['label' => 'Salvar características', 'type' => 'submit']) ?></div>
+                    <div><?= component('button', ['label' => 'Salvar características', 'type' => 'submit']) ?><?php if ($osOrigem !== null) { ?><?= component('button', ['label' => 'Salvar e voltar à OS de origem', 'type' => 'submit', 'variant' => 'outline', 'attrs' => ['formaction' => site_url('trifase_cadastros/tecnico/' . $idCadastro) . '?os=' . $osOrigem . '&voltar_os=1']]) ?><?php } ?></div>
                 </div>
             <?php } ?>
         </form>

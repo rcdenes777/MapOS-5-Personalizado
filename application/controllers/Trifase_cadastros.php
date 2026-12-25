@@ -41,6 +41,26 @@ class Trifase_cadastros extends MY_Controller
         return $this->formulario('unidade', $id);
     }
 
+    /** OS de origem (contexto de navegação): só um número de OS existente; nunca uma URL vinda do navegador. */
+    private function osDeOrigem(): ?int
+    {
+        $bruto = $this->input->post('os') ?? $this->input->get('os');
+        $id = filter_var($bruto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $id !== false && $this->db->where('idOs', $id)->count_all_results('os') > 0 ? (int) $id : null;
+    }
+
+    /** Depois de salvar: volta à OS de origem se a pessoa pediu "Salvar e voltar"; senão fica na ficha, mantendo o contexto. */
+    private function destinoCadastro(int $modeloId): string
+    {
+        $os = $this->osDeOrigem();
+        if ($os !== null && ($this->input->post('voltar_os') ?? $this->input->get('voltar_os')) === '1') {
+            return 'os/visualizar/' . $os;
+        }
+
+        return 'trifase_cadastros/modelo/' . $modeloId . ($os !== null ? '?os=' . $os : '');
+    }
+
     /** Lista pesquisável: marca, modelo, revisão e qualquer código, com filtros por categoria, tipo e atributos do tipo. */
     public function catalogo()
     {
@@ -83,7 +103,8 @@ class Trifase_cadastros extends MY_Controller
         $this->data['totalCatalogo'] = $busca['total'];
         $this->data['podeCriarCatalogo'] = $this->permite('eOs');
         $this->data['podeListasCatalogo'] = $this->permite('cSistema');
-        $this->data['paginacaoCatalogo'] = $this->paginacao(site_url('trifase_cadastros/catalogo'), $busca['total'], $inicio, 'inicio', ['pesquisa' => $termo] + array_filter(array_intersect_key($filtros, array_flip(['marca', 'categoria', 'tipo']))) + $links);
+        $this->data['paginacaoCatalogo'] = $this->paginacao(site_url('trifase_cadastros/catalogo'), $busca['total'], $inicio, 'inicio', ['pesquisa' => $termo] + ($this->osDeOrigem() !== null ? ['os' => $this->osDeOrigem()] : []) + array_filter(array_intersect_key($filtros, array_flip(['marca', 'categoria', 'tipo']))) + $links);
+        $this->data['osOrigem'] = $this->osDeOrigem();
         $this->data['view'] = 'trifase/catalogo';
 
         return $this->layout();
@@ -197,7 +218,7 @@ class Trifase_cadastros extends MY_Controller
             $this->session->set_flashdata('error', 'Não foi possível confirmar a alteração. Recarregue antes de tentar novamente.');
         }
 
-        return redirect('trifase_cadastros/modelo/' . $id);
+        return redirect($this->destinoCadastro((int) $id));
     }
 
     /** Tipo e atributos técnicos da referência, com versão, motivo, confirmação de troca e histórico. */
@@ -237,7 +258,7 @@ class Trifase_cadastros extends MY_Controller
             $this->session->set_flashdata('error', 'Não foi possível confirmar a alteração. Recarregue antes de tentar novamente.');
         }
 
-        return redirect('trifase_cadastros/modelo/' . $id);
+        return redirect($this->destinoCadastro((int) $id));
     }
 
     /** @return list<string>|null chaves (a-z, 0-9, _) separadas por vírgula; null quando o parâmetro não veio */
@@ -644,7 +665,7 @@ class Trifase_cadastros extends MY_Controller
                 }
                 $this->cadastros->alterar($tipo, $id, $dados, $versao, $motivo, (int) $this->session->userdata('id_admin'), $operacao);
                 $this->session->set_flashdata('success', 'Alteração registrada. O histórico das OS foi preservado.');
-                return redirect($tipo === 'cliente' ? 'clientes/visualizar/' . $id : 'trifase_cadastros/' . $tipo . '/' . $id);
+                return redirect($tipo === 'cliente' ? 'clientes/visualizar/' . $id : ($tipo === 'modelo' ? $this->destinoCadastro((int) $id) : 'trifase_cadastros/' . $tipo . '/' . $id));
             } catch (Trifase_catalogo_duplicidade $e) {
                 $erro = $e->getMessage();
                 $parecidos = $e->parecidos;
@@ -661,6 +682,7 @@ class Trifase_cadastros extends MY_Controller
         }
         $this->data['tipoCadastro'] = $tipo;
         $this->data['idCadastro'] = $id;
+        $this->data['osOrigem'] = $this->osDeOrigem();
         $this->data['tituloCadastro'] = match ($tipo) {
             'cliente' => 'Relacionamento interno · ' . $registro->nomeCliente, 'modelo' => 'Equipamento ou placa · ' . trifaseCatalogoRotulo($registro), 'unidade' => 'Identificação atual · Unidade #' . $id
         };

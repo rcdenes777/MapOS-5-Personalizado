@@ -10,12 +10,13 @@
 
 const CHAVE = 'trifase-os-rolagem';
 const VALIDADE_MS = 60_000;
+const VALIDADE_RETORNO_MS = 1_800_000; // quem sai para o cadastro técnico volta à mesma posição por até 30 min
 
 /** Posição guardada para esta OS, ou null se não existe, é de outra OS ou já venceu. */
 export function lerRolagem(texto, os, agora = Date.now()) {
     try {
         const dado = JSON.parse(texto ?? 'null');
-        if (!dado || String(dado.os) !== String(os) || !Number.isFinite(dado.y) || agora - dado.t > VALIDADE_MS) return null;
+        if (!dado || String(dado.os) !== String(os) || !Number.isFinite(dado.y) || agora - dado.t > (Number.isFinite(dado.v) ? dado.v : VALIDADE_MS)) return null;
 
         return { y: dado.y, janela: typeof dado.janela === 'string' ? dado.janela : '' };
     } catch {
@@ -23,7 +24,7 @@ export function lerRolagem(texto, os, agora = Date.now()) {
     }
 }
 
-export const guardarRolagem = (os, y, janela, agora = Date.now()) => JSON.stringify({ os: String(os), y: Math.max(0, Math.round(y)), janela: janela || '', t: agora });
+export const guardarRolagem = (os, y, janela, agora = Date.now(), validade = VALIDADE_MS) => JSON.stringify({ os: String(os), y: Math.max(0, Math.round(y)), janela: janela || '', t: agora, v: validade });
 
 /**
  * Quanto rolar para que um formulário recém-aberto fique inteiro acima da barra fixa, sem levá-lo ao topo nem ao fim da página.
@@ -104,6 +105,20 @@ export default function iniciar(marca, { doc = document, janela = window, armaze
         }
     });
 
+    // ---- ida ao cadastro técnico: a posição e a janela aberta voltam com "Voltar à OS de origem" -------------------------------
+    doc.addEventListener('click', (evento) => {
+        if (evento.target.closest?.('[data-ref-retorno]')) {
+            armazenamento?.setItem(CHAVE, guardarRolagem(os, janela.scrollY, doc.querySelector('dialog[open]')?.id, Date.now(), VALIDADE_RETORNO_MS));
+        }
+    });
+
+    // ---- barra fixa: a ação cuja janela está aberta fica destacada ----------------------------------------------------------
+    doc.addEventListener('click', (evento) => {
+        const botao = evento.target.closest?.('.os-ref-barra [data-modal-abrir]');
+        if (botao) botao.setAttribute('data-ativo', '');
+    });
+    doc.addEventListener('close', () => doc.querySelectorAll('.os-ref-barra [data-ativo]').forEach((x) => x.removeAttribute('data-ativo')), true);
+
     // ---- fotografias ---------------------------------------------------------------------------------------------------
     doc.addEventListener('click', (evento) => {
         const gatilho = evento.target.closest?.('[data-ref-fotografar]');
@@ -122,6 +137,11 @@ export default function iniciar(marca, { doc = document, janela = window, armaze
         const aberta = doc.querySelector('dialog[open]');
         armazenamento?.setItem(CHAVE, guardarRolagem(os, janela.scrollY, aberta?.id));
     }, true);
+
+    // Gravação que recarrega a OS (ex.: atualizar a identificação técnica): a posição e a janela aberta voltam junto.
+    doc.addEventListener('os-vai-navegar', () => {
+        armazenamento?.setItem(CHAVE, guardarRolagem(os, janela.scrollY, doc.querySelector('dialog[open]')?.id));
+    });
 
     const guardada = lerRolagem(armazenamento?.getItem(CHAVE), os);
     if (guardada) {

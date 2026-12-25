@@ -146,7 +146,8 @@ function mostrarErrosDoServidor(form, erros, doc) {
 
         const campo = form.elements.namedItem(nome);
         const alvo = campo instanceof RadioNodeList ? campo[0] : campo;
-        if (alvo && alvo.id) {
+        // Campo dentro de formulário escondido (ex.: o seletor de fotografias) não mostra o erro: cai no aviso geral.
+        if (alvo && alvo.id && alvo.getClientRects().length > 0) {
             mostrarErroDoCampo(alvo, String(mensagem), doc);
             primeiro ??= alvo;
         }
@@ -221,6 +222,7 @@ export default function iniciar(raiz, { post = postPadrao, doc = document, naveg
             }
 
             if (resposta?.redirecionar) {
+                doc.dispatchEvent(new CustomEvent('os-vai-navegar'));
                 navegar(resposta.redirecionar);
                 return;
             }

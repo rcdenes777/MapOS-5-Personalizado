@@ -1850,20 +1850,25 @@ class Os extends MY_Controller
                 $preco = round((float) $informado, 2);
             }
         }
+        // Valor que vale para a linha: o informado quando a pessoa o mudou; senão o efetivo atual (em linha antiga de valor zero, o do cadastro, como o
+        // resto do sistema lê). Todas as conferências abaixo e a gravação usam ESTE valor e o mesmo bruto.
+        $mudouPreco = $verValores && ! isset($erros['preco']) && round((float) $item->preco, 2) !== round($preco, 2);
+        $precoEfetivo = $mudouPreco ? $preco : $precoAtual;
+        $bruto = $erros === [] ? round($precoEfetivo * $quantidade, 2) : 0.0;
         // Tetos das colunas (DECIMAL(10,2) e quantidade) conferidos ANTES de qualquer movimentação: valor acima deles seria truncado em silêncio
         // pelo banco e o estoque já teria mudado.
         if ($erros === []) {
             if ($quantidade > 1000000) {
                 $erros['quantidade'] = 'A quantidade passa do limite permitido (1.000.000).';
-            } elseif ($verValores && $preco > 99999999.99) {
+            } elseif ($precoEfetivo > 99999999.99) {
                 $erros['preco'] = 'O valor passa do limite permitido (R$ 99.999.999,99).';
-            } elseif (round($preco * $quantidade, 2) > 99999999.99) {
+            } elseif ($bruto > 99999999.99) {
                 $erros['quantidade'] = 'O valor da linha (quantidade × valor) passa do limite permitido (R$ 99.999.999,99).';
             }
         }
         // Valor zero é lido pelo sistema como "usar o preço do cadastro" (linhas antigas): gravá-lo agora mostraria um valor e guardaria outro.
         // Brinde é o desconto de 100% do item. Linha que já está com zero e não é tocada no valor segue como estava.
-        if ($erros === [] && $verValores && round($preco, 2) <= 0.0 && round((float) $item->preco, 2) > 0.0) {
+        if ($erros === [] && $mudouPreco && round($preco, 2) <= 0.0) {
             $erros['preco'] = 'Informe um valor maior que zero. Para dar o item sem cobrança, use o desconto de 100% do item.';
         }
         $controleEstoque = (bool) ($this->data['configuration']['control_estoque'] ?? false);
@@ -1878,18 +1883,14 @@ class Os extends MY_Controller
         }
 
         $quantidade = $produto ? (int) $quantidade : (float) $quantidade;
-        $mudouPreco = $verValores && round((float) $item->preco, 2) !== round($preco, 2);
-        if (! $mudouPreco) {
-            $preco = $precoAtual; // valor não tocado: vale o efetivo da linha (em linha antiga de valor zero, o do cadastro), como o resto do sistema lê
-        }
+        $preco = $precoEfetivo;
         if (round((float) $item->quantidade, 3) === round((float) $quantidade, 3) && ! $mudouPreco) {
             $this->responderJson(200, ['result' => true, 'message' => 'Nenhuma alteração para salvar.']);
 
             return;
         }
 
-        $bruto = round($preco * $quantidade, 2);
-        $subTotal = $bruto;
+        $subTotal = $bruto; // o bruto já validado contra os tetos, sem recalcular
         $campos = ['quantidade' => $quantidade] + ($mudouPreco ? ['preco' => $preco] : []);
         if ((float) $item->desconto > 0) {
             if (! $this->os_model->descontoPorItemDisponivel()) {

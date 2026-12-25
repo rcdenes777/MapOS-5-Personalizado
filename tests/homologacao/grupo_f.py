@@ -620,3 +620,27 @@ def f40(m):
         r = post(p, 'os/alterarProduto', idOs=str(os_id), idItem=str(item), **campos)
         ck(r.status == 422, f'POST {campos} recusado', (r.status, r.text()[:100]))
     ck(linha_item(os_id, item) == antes and estoque('Relé 12V') == saldo and len(mov_item(os_id, item)) == ev0, 'linha, estoque e eventos intactos')
+
+
+@cenario('F41', 'Linha antiga de valor zero (usa o preço do cadastro) respeita os tetos e o valor efetivo', 'Serviço de catálogo R$ 150,00 lançado com valor de linha 0,00 (aceito na inclusão).', 'Alterar só a quantidade para 1.000.000 (acima do teto do valor da linha) e depois para 2.',
+         'A quantidade de 1.000.000 é recusada (150 × 1.000.000 passa do teto); com 2 grava, o valor da linha continua 0,00 e o subtotal é 2 × R$ 150,00 = R$ 300,00; o total da prévia bate com os itens.')
+def f41(m):
+    os_id = _os_alt(m)
+    p = m.admin
+    if not um("SELECT COUNT(*) FROM servicos WHERE nome='Serviço premium 150'"):
+        sql("INSERT INTO servicos (nome, descricao, preco) VALUES ('Serviço premium 150', 'teste', 150.00)")
+    add_item(p, os_id, 'servico', 'Serviço premium 150', 1, '0,00')
+    item = item_id(os_id, 'Serviço premium 150', 'servico')
+    antes = linha_item(os_id, item, 'servico')
+    ck(float(antes['preco']) == 0.0, 'pré-condição: a linha foi lançada com valor 0,00 (preço do cadastro vale)', antes)
+    msgs = alterar_item(p, os_id, item, 'servico', quantidade=1000000)
+    ck(any('limite' in x.lower() for x in msgs), 'a quantidade acima do teto do valor da linha é recusada', msgs)
+    r = post(p, 'os/alterarServico', idOs=str(os_id), idItem=str(item), quantidade='1000000', preco='0,00')
+    ck(r.status == 422 and linha_item(os_id, item, 'servico') == antes, 'o servidor recusa o POST direto e a linha fica intacta', (r.status, r.text()[:100]))
+    alterar_item(p, os_id, item, 'servico', quantidade=2)
+    l = linha_item(os_id, item, 'servico')
+    ck(float(l['quantidade']) == 2 and float(l['preco']) == 0.0 and float(l['subTotal']) == 300.0, 'quantidade 2, valor da linha segue 0,00 e subtotal R$ 300,00 (2 × cadastro)', l)
+    p.goto(BASE + f'trifase_orcamentos/visualizar/{os_id}')
+    t = corpo(p)
+    soma = round(sum(float(x['subTotal']) for k in ('pecas', 'servicos') for x in itens_os(os_id)[k]), 2)
+    ck(moeda(t.split('Total do orçamento')[1]) == soma, 'a prévia do orçamento bate com a soma dos subtotais', (soma, t[t.find('Total do orçamento'):][:60]))

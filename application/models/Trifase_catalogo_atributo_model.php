@@ -40,6 +40,49 @@ class Trifase_catalogo_atributo_model extends CI_Model
         return $this->db->get()->result();
     }
 
+    /**
+     * Categorias para o campo pesquisável da OS: id, chave, rotulo. A busca ignora acento, caixa, hífen e espaço.
+     *
+     * @return list<object>
+     */
+    public function categoriasParaBusca(string $termo, int $limite = 25): array
+    {
+        $this->db->where(['grupo' => 'categoria', 'ativo' => 1])->order_by('rotulo');
+        $linhas = $this->db->select('id, chave, rotulo')->get('trifase_catalogo_vocabulario')->result();
+
+        return $this->filtrarPorTermo($linhas, $termo, $limite);
+    }
+
+    /**
+     * Tipos ativos de uma categoria (id da categoria), para o campo pesquisável da OS. recebido: item legado (placa, celular, outro).
+     *
+     * @return list<object>
+     */
+    public function tiposParaBusca(int $categoriaId, string $termo, int $limite = 25): array
+    {
+        $categoria = $this->db->where(['id' => $categoriaId, 'grupo' => 'categoria'])->get('trifase_catalogo_vocabulario', 1)->row();
+        if (! $categoria) {
+            return [];
+        }
+        $linhas = $this->db->select('id, chave, rotulo, recebido')->where(['grupo' => 'tipo_equipamento', 'ativo' => 1, 'categoria_chave' => $categoria->chave])
+            ->order_by('rotulo')->get('trifase_catalogo_vocabulario')->result();
+
+        return $this->filtrarPorTermo($linhas, $termo, $limite);
+    }
+
+    /** @param list<object> $linhas */
+    private function filtrarPorTermo(array $linhas, string $termo, int $limite): array
+    {
+        // Para escolher uma categoria ou tipo na OS, "climatizacao" tem de achar "Climatização".
+        $semAcento = static fn (string $t): string => trifaseCatalogoBusca(strtr($t, ['á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'Á' => 'A', 'À' => 'A', 'Â' => 'A', 'Ã' => 'A', 'É' => 'E', 'Ê' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ú' => 'U', 'Ü' => 'U', 'Ç' => 'C']));
+        $busca = $semAcento(mb_substr($termo, 0, 100));
+        if ($busca !== '') {
+            $linhas = array_values(array_filter($linhas, static fn ($l) => str_contains($semAcento($l->rotulo), $busca)));
+        }
+
+        return array_slice($linhas, 0, max(1, $limite));
+    }
+
     public function tipo(int $id): ?object
     {
         return $this->db->where(['id' => $id, 'grupo' => 'tipo_equipamento'])->get('trifase_catalogo_vocabulario', 1)->row() ?: null;

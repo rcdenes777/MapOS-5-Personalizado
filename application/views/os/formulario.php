@@ -134,91 +134,83 @@ if (function_exists('trifaseFinanceiroHabilitado') && trifaseFinanceiroHabilitad
             </div>
         </section>
 
-        <?php if (! $editando && (($pode['identificar_equipamento'] ?? false) || ($equipamentoNovaOs ?? null) !== null)) { ?>
-            <?php require APPPATH . 'views/trifase/nova-os-unidade.php' ?>
+        <?php
+        $comIdentificacaoNovaOs = ! $editando && (($pode['identificar_equipamento'] ?? false) || ($equipamentoNovaOs ?? null) !== null);
+?>
+        <?php if ($comIdentificacaoNovaOs) { ?>
+            <?php require APPPATH . 'views/trifase/nova-os-identificacao.php' ?>
+        <?php } else { ?>
+            <?php require APPPATH . 'views/os/partes-formulario/identificacao-simples.php' ?>
         <?php } ?>
+
+        <?php require APPPATH . 'views/trifase/nova-os-recepcao.php' ?>
 
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-situacao">
             <h2 id="secao-situacao" class="text-heading-sm text-text">Situação e prazos</h2>
             <div class="<?= e($grade) ?>">
                 <div class="contents"<?= $editando ? '' : ' data-os-opcao-movel' ?>>
                     <?= component('select', [
-                        'name' => 'status',
-                        'label' => 'Status',
-                        'required' => true,
-                        'options' => $statusOpcoes,
-                        'selected' => $valores['status'] !== '' ? $valores['status'] : null,
-                        'error' => $errosDeCampo['status'] ?? null,
-                        'help' => ($cancelamentoFluxoDisponivel ?? false) ? 'Para cancelar, use o bloco Cancelamento da OS, com motivo e conferência.' : ((function_exists('trifaseAtendimentoHabilitado') && trifaseAtendimentoHabilitado()) ? 'Finalizar pela primeira vez registra a conclusão de hoje e o prazo concedido. Cancelar devolve produtos ao estoque.' : ($editando ? 'Cancelar a OS devolve os produtos ao estoque.' : null)),
-                    ]) ?>
+                'name' => 'status',
+                'label' => 'Status',
+                'required' => true,
+                'options' => $statusOpcoes,
+                'selected' => $valores['status'] !== '' ? $valores['status'] : null,
+                'error' => $errosDeCampo['status'] ?? null,
+                'help' => ($cancelamentoFluxoDisponivel ?? false) ? 'Para cancelar, use o bloco Cancelamento da OS, com motivo e conferência.' : ((function_exists('trifaseAtendimentoHabilitado') && trifaseAtendimentoHabilitado()) ? 'Finalizar pela primeira vez registra a conclusão de hoje e o prazo concedido. Cancelar devolve produtos ao estoque.' : ($editando ? 'Cancelar a OS devolve os produtos ao estoque.' : null)),
+            ]) ?>
                 </div>
                 <div class="hidden sm:block" aria-hidden="true"></div>
                 <div class="contents"<?= $editando ? '' : ' data-os-opcao-movel' ?>>
                     <?= component('input', [
-                        'name' => 'dataInicial',
-                        'label' => 'Data inicial',
-                        'type' => 'date',
-                        'required' => true,
-                        'value' => $valores['dataInicial'] !== '' ? $valores['dataInicial'] : null,
-                        'error' => $errosDeCampo['dataInicial'] ?? null,
-                        'attrs' => ['data-msg-vazio' => 'Informe a data inicial.'],
-                    ]) ?>
+                'name' => 'dataInicial',
+                'label' => 'Data inicial',
+                'type' => 'date',
+                'required' => true,
+                'value' => $valores['dataInicial'] !== '' ? $valores['dataInicial'] : null,
+                'error' => $errosDeCampo['dataInicial'] ?? null,
+                'attrs' => ['data-msg-vazio' => 'Informe a data inicial.'],
+            ]) ?>
                 </div>
                 <?= component('input', [
-                    'name' => 'dataFinal',
-                    'label' => 'Data final',
-                    'type' => 'date',
-                    'required' => true,
-                    'value' => $valores['dataFinal'] !== '' ? $valores['dataFinal'] : null,
-                    'error' => $errosDeCampo['dataFinal'] ?? null,
-                    'help' => 'Previsão de entrega ao cliente.',
-                    'attrs' => ['data-msg-vazio' => 'Informe a data final.'],
-                ]) ?>
+            'name' => 'dataFinal',
+            'label' => 'Data final',
+            'type' => 'date',
+            'required' => true,
+            'value' => $valores['dataFinal'] !== '' ? $valores['dataFinal'] : null,
+            'error' => $errosDeCampo['dataFinal'] ?? null,
+            'help' => 'Previsão de entrega ao cliente.',
+            'attrs' => ['data-msg-vazio' => 'Informe a data final.'],
+        ]) ?>
                 <div class="contents"<?= $editando ? '' : ' data-os-opcao-movel' ?>>
                     <?= component('input', [
-                        'name' => 'garantia',
-                        'label' => 'Garantia (dias)',
-                        'type' => 'number',
-                        'value' => $valores['garantia'] !== '' ? $valores['garantia'] : null,
-                        'error' => $errosDeCampo['garantia'] ?? null,
-                        'help' => 'Novas OS começam com 90 dias. Digite outro prazo se necessário; em branco ou 0 quando não há garantia.',
-                        'attrs' => ['min' => 0, 'max' => 9999, 'step' => 1, 'inputmode' => 'numeric', 'data-msg-invalido' => 'Informe a garantia em dias, de 0 a 9999.'],
-                    ]) ?>
+                'name' => 'garantia',
+                'label' => 'Garantia (dias)',
+                'type' => 'number',
+                'value' => $valores['garantia'] !== '' ? $valores['garantia'] : null,
+                'error' => $errosDeCampo['garantia'] ?? null,
+                'help' => 'Novas OS começam com 90 dias. Digite outro prazo se necessário; em branco ou 0 quando não há garantia.',
+                'attrs' => ['min' => 0, 'max' => 9999, 'step' => 1, 'inputmode' => 'numeric', 'data-msg-invalido' => 'Informe a garantia em dias, de 0 a 9999.'],
+            ]) ?>
                     <div<?= componenteAtributos($wrapper(site_url('os/autoCompleteTermoGarantia'), 'garantias_id', ['data-autocomplete-min' => '1'])) ?>>
                         <?= component('input', $visivel('termoGarantia', [
-                            'label' => 'Termo de garantia',
-                            'placeholder' => 'Opcional',
-                            'help' => 'Texto impresso no termo de garantia da OS.',
-                            'attrs' => ['data-msg-invalido' => 'Escolha um termo da lista ou deixe o campo em branco.'],
-                        ])) ?>
+                    'label' => 'Termo de garantia',
+                    'placeholder' => 'Opcional',
+                    'help' => 'Texto impresso no termo de garantia da OS.',
+                    'attrs' => ['data-msg-invalido' => 'Escolha um termo da lista ou deixe o campo em branco.'],
+                ])) ?>
                         <input<?= componenteAtributos($oculto('garantias_id')) ?>>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="<?= e($caixa) ?>" aria-labelledby="secao-equipamento">
-            <h2 id="secao-equipamento" tabindex="-1" class="scroll-mt-20 text-heading-sm text-text">Equipamento e serviço</h2>
-            <?php if ($identificacaoIndisponivel ?? false) { ?>
-                <?= component('alert', ['variant' => 'warning', 'title' => 'Identificação indisponível', 'message' => 'O histórico de correção desta identificação não pôde ser lida. A descrição e os demais campos continuam editáveis; a identificação não é exibida para não mostrar informação incorreta.']) ?>
-            <?php } ?>
+        <section class="<?= e($caixa) ?>" aria-labelledby="secao-analise">
+            <h2 id="secao-analise" tabindex="-1" class="scroll-mt-20 text-heading-sm text-text">Análise técnica</h2>
+            <p class="mt-2 text-caption text-muted">Opcional na abertura. Preencha durante o atendimento.</p>
             <div class="<?= e($grade) ?>">
-                <?php
-                $identificacaoFormulario = $equipamentoDoFormulario ?? null;
-$descricaoAnterior = $editando && $identificacaoFormulario !== null && $valores['descricaoProduto'] !== ''
-    && trim($valores['descricaoProduto']) !== trifaseEquipamentoNome((string) $identificacaoFormulario->marca, (string) $identificacaoFormulario->modelo);
-$esconderDescricao = $editando ? $identificacaoFormulario !== null && ! $descricaoAnterior
-    : (($pode['identificar_equipamento'] ?? false) && ($modoEquipamentoNovaOs ?? 'existente') !== '');
-?>
-                <div data-equipamento-descricao <?= e($esconderDescricao ? 'hidden' : '') ?>>
-                    <?php if ($descricaoAnterior) { ?><details><summary class="text-label-md text-text">Descrição anterior da OS</summary><?php } ?>
-                    <?= component('textarea', $texto('descricaoProduto', 'Descrição do produto ou serviço', $descricaoAnterior ? 'Texto já registrado nesta OS, preservado para consulta e edição.' : 'Descreva o equipamento recebido. Ao selecionar ou cadastrar um equipamento, a descrição será Marca · Modelo.')) ?>
-                    <?php if ($descricaoAnterior) { ?></details><?php } ?>
-                </div>
-                <?= component('textarea', $texto('defeito', 'Defeito', 'O que o cliente relatou.')) ?>
                 <div class="contents"<?= $editando ? '' : ' data-os-opcao-movel' ?>>
-                    <?= component('textarea', $texto('observacoes', 'Observações')) ?>
-                    <?= component('textarea', $texto('laudoTecnico', 'Laudo técnico', 'Diagnóstico e o que foi feito.')) ?>
+                    <?= component('textarea', $texto('laudoTecnico', 'Laudo técnico — público', 'Diagnóstico, defeito constatado e serviço realizado. Pode ser mostrado ao cliente (portal, link público e impressões).')) ?>
+                    <?= component('textarea', $texto('observacoes', 'Observações técnicas — internas', 'Somente a assistência vê: medições, suspeitas, dificuldades, componentes e procedimentos. Nunca é enviado ao cliente.')) ?>
                 </div>
             </div>
         </section>
@@ -241,5 +233,8 @@ $esconderDescricao = $editando ? $identificacaoFormulario !== null && ! $descric
 
     <?php if ($pode['cadastrar_cliente']) { ?>
         <?php $this->load->view('clientes/partes/cadastro-rapido') ?>
+    <?php } ?>
+    <?php if (! empty($comIdentificacaoNovaOs) && trifaseCatalogoTecnicoDisponivel($this->db ?? null)) { ?>
+        <?php $this->load->view('trifase/identificacao-modais', ['identPodeAdicionar' => $pode['configurar_tipos'] ?? false, 'identPodeEditar' => $pode['editar_cadastro'] ?? false]) ?>
     <?php } ?>
 </div>

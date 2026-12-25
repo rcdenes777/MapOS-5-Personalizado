@@ -2,7 +2,7 @@
 $equipamentoDaOs = $pilotoEquipamento ?? null;
 $idEquipamentoOs = (int) $os->idOs;
 ?>
-<section class="trifase-os-painel" aria-labelledby="piloto-identificacao" <?= js_module('trifase/equipamento') ?>>
+<section class="trifase-os-painel" aria-labelledby="piloto-identificacao">
     <h2 id="piloto-identificacao">Identificação do equipamento</h2>
     <?php if ($pilotoIdentificacaoIndisponivel ?? false) { ?>
         <?= component('alert', ['variant' => 'warning', 'title' => 'Identificação indisponível', 'message' => 'O histórico de correção desta identificação não pôde ser lida. Os dados não são exibidos para não mostrar informação incorreta; o histórico e as correções continuam preservados.']) ?>
@@ -41,43 +41,33 @@ $idEquipamentoOs = (int) $os->idOs;
     <?php } else { ?>
         <p class="text-muted">Sem unidade identificada. A descrição original da OS continua preservada.</p>
         <?php if ($pilotoPodeIdentificar ?? false) { ?>
-            <details class="trifase-os-adicionar mt-4">
-                <summary>Cadastrar esta unidade</summary>
-                <form method="post" action="<?= e(site_url('trifase_equipamentos/vincular/' . $idEquipamentoOs)) ?>" class="grid gap-3 p-3" data-os-acao="equipamento">
-                    <input type="hidden" name="modo" value="novo">
-                    <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
-                    <div class="relative" data-modelo-busca data-autocomplete="<?= e(site_url('trifase_equipamentos/modelos')) ?>" data-autocomplete-alvo="piloto-equipamento-modelo-id" data-autocomplete-listar data-autocomplete-livre>
-                        <?= component('input', ['name' => 'busca_modelo', 'id' => 'piloto-equipamento-busca-modelo', 'label' => 'Reaproveitar marca/modelo cadastrado', 'autocomplete' => 'off', 'placeholder' => 'Clique para listar ou digite para filtrar', 'help' => 'Opcional. Se não encontrar, preencha marca e modelo abaixo.']) ?>
-                        <input type="hidden" name="modelo_id" id="piloto-equipamento-modelo-id" value="">
-                    </div>
-                    <?= component('button', ['label' => 'Preencher outra marca/modelo', 'variant' => 'ghost', 'attrs' => ['data-equipamento-limpar-modelo' => '']]) ?>
-                    <?= component('select', ['name' => 'tipo', 'id' => 'piloto-equipamento-tipo', 'label' => 'O que foi recebido', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento'], 'selected' => 'placa', 'required' => true]) ?>
-                    <?= component('input', ['name' => 'marca', 'id' => 'piloto-equipamento-marca', 'label' => 'Marca', 'required' => true, 'attrs' => ['maxlength' => 100]]) ?>
-                    <?= component('input', ['name' => 'modelo', 'id' => 'piloto-equipamento-modelo', 'label' => 'Código principal ou modelo', 'help' => 'Opcional. Sem código, o equipamento continua localizável e pode ser completado depois.', 'attrs' => ['maxlength' => 160]]) ?>
-                    <?php $this->load->view('trifase/catalogo-campos', ['prefixoCampos' => '', 'idCampos' => 'piloto-equipamento', 'valoresCampos' => []]); ?>
-                    <?= component('input', ['name' => 'selo', 'id' => 'piloto-equipamento-selo', 'label' => 'Número do selo de garantia', 'help' => 'Opcional na entrada. Informe depois, quando o selo for colocado; o prazo de garantia não muda.', 'attrs' => ['maxlength' => 100]]) ?>
-                    <?= component('input', ['name' => 'serie', 'id' => 'piloto-equipamento-serie', 'label' => 'Número de série', 'attrs' => ['maxlength' => 100]]) ?>
-                    <?= component('input', ['name' => 'imei', 'id' => 'piloto-equipamento-imei', 'label' => 'IMEI (quando aplicável)', 'attrs' => ['maxlength' => 100]]) ?>
-                    <p class="text-caption text-muted">Selo, série e IMEI são opcionais na entrada. O equipamento recebe um número interno e pode ser identificado depois.</p>
-                    <?= component('textarea', ['name' => 'itens_recebidos', 'id' => 'piloto-equipamento-itens', 'label' => 'Itens recebidos e acessórios', 'help' => 'Opcional. Ex.: placa e dissipador; ou somente o aparelho, sem acessórios.', 'attrs' => ['maxlength' => 10000, 'rows' => 3]]) ?>
+            <form method="post" action="<?= e(site_url('trifase_equipamentos/vincular/' . $idEquipamentoOs)) ?>" class="mt-4 grid min-w-0 gap-4" data-os-acao="equipamento" novalidate>
+                <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
+                <?php require_once APPPATH . 'helpers/trifase_cadastro_helper.php'; ?>
+                <?php $catalogoNaOs = trifaseCatalogoTecnicoDisponivel($this->db); ?>
+                <?php $this->load->view('trifase/identificacao-equipamento', [
+                    'identPrefixo' => '', 'identId' => 'piloto-ident', 'identSimples' => ! $catalogoNaOs, 'identSimplesId' => 'piloto-equipamento',
+                    'identEscolhas' => $catalogoNaOs ? ['cadastrado', 'novo', 'unidade'] : ['novo', 'unidade'], 'identEscolha' => $catalogoNaOs ? 'cadastrado' : 'novo', 'identValores' => [],
+                    'identBloco' => null, 'identCliente' => (int) $os->clientes_id, 'identUnidade' => null,
+                    'identPodeAdicionar' => $pilotoPodeConfigurarTipos ?? false, 'identPodeEditar' => $pilotoPodeEditarCadastro ?? false, 'identAbrirVariante' => false,
+                ]); ?>
+                <fieldset class="grid min-w-0 gap-3 border-0 p-0" data-ident-ativo="cadastrado novo">
+                    <legend class="text-label-md text-text">Recepção do equipamento</legend>
+                    <?= component('input', ['name' => 'selo', 'id' => 'piloto-equipamento-selo', 'label' => 'Número do selo de garantia', 'help' => 'Opcional na entrada. Informe depois, quando o selo for colocado; o prazo de garantia não muda.', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
+                    <?= component('input', ['name' => 'serie', 'id' => 'piloto-equipamento-serie', 'label' => 'Número de série', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
+                </fieldset>
+                <fieldset class="min-w-0 border-0 p-0" data-ident-imei hidden disabled>
+                    <?= component('input', ['name' => 'imei', 'id' => 'piloto-equipamento-imei', 'label' => 'IMEI', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
+                </fieldset>
+                <fieldset class="grid min-w-0 gap-3 border-0 p-0" data-ident-ativo="cadastrado novo unidade" data-ident-requer="unidade">
+                    <?= component('textarea', ['name' => 'itens_recebidos', 'id' => 'piloto-equipamento-itens', 'label' => 'Itens recebidos', 'help' => 'Opcional. Ex.: placa e dissipador; ou somente o aparelho, sem acessórios.', 'attrs' => ['maxlength' => 10000, 'rows' => 3]]) ?>
                     <?= component('textarea', ['name' => 'estado_entrada', 'id' => 'piloto-equipamento-estado', 'label' => 'Estado na entrada', 'help' => 'Opcional.', 'attrs' => ['maxlength' => 10000, 'rows' => 3]]) ?>
-                    <?= component('button', ['label' => 'Salvar identificação', 'type' => 'submit']) ?>
-                </form>
-            </details>
-            <details class="trifase-os-adicionar mt-4">
-                <summary>Usar unidade já cadastrada deste cliente</summary>
-                <form method="post" action="<?= e(site_url('trifase_equipamentos/vincular/' . $idEquipamentoOs)) ?>" class="grid gap-3 p-3" data-os-acao="equipamento">
-                    <input type="hidden" name="modo" value="existente">
-                    <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
-                    <div class="relative" data-autocomplete="<?= e(site_url('trifase_equipamentos/unidades/' . $idEquipamentoOs)) ?>" data-autocomplete-alvo="piloto-equipamento-unidade-id" data-autocomplete-listar>
-                        <?= component('input', ['name' => 'busca_unidade', 'id' => 'piloto-equipamento-busca-unidade', 'label' => 'Buscar selo, série, IMEI ou modelo', 'autocomplete' => 'off', 'required' => true, 'placeholder' => 'Somente equipamentos deste cliente']) ?>
-                        <input type="hidden" name="equipamento_id" id="piloto-equipamento-unidade-id" value="">
-                    </div>
-                    <?= component('textarea', ['name' => 'itens_recebidos', 'id' => 'piloto-equipamento-reuso-itens', 'label' => 'Itens recebidos neste atendimento', 'help' => 'Opcional.', 'attrs' => ['maxlength' => 10000, 'rows' => 3]]) ?>
-                    <?= component('textarea', ['name' => 'estado_entrada', 'id' => 'piloto-equipamento-reuso-estado', 'label' => 'Estado nesta entrada', 'help' => 'Opcional.', 'attrs' => ['maxlength' => 10000, 'rows' => 3]]) ?>
-                    <?= component('button', ['label' => 'Vincular unidade à OS', 'type' => 'submit']) ?>
-                </form>
-            </details>
+                </fieldset>
+                <div><?= component('button', ['label' => 'Salvar identificação', 'type' => 'submit']) ?></div>
+            </form>
+            <?php if (trifaseCatalogoTecnicoDisponivel($this->db)) {
+                $this->load->view('trifase/identificacao-modais', ['identPodeAdicionar' => $pilotoPodeConfigurarTipos ?? false, 'identPodeEditar' => $pilotoPodeEditarCadastro ?? false]);
+            } ?>
         <?php } ?>
     <?php } ?>
 </section>

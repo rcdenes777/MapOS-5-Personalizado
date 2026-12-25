@@ -7,6 +7,8 @@ Planejamento de 24/12/2026. Responsável pela decisão: proprietário. Referênc
 - Tarefa 004: importação em lote com prévia, validação, deduplicação e fontes.
 - Futuro: firmware, EEPROM detalhada, manuais, esquemas, datasheets, medições, bancada técnica e estatísticas. Não bloquear cadastro por ausência desses dados.
 ## Leitura
+
+> Refinamento da integração com a OS (identificação por categoria e tipo, informações técnicas, edição do cadastro e Análise técnica): [REFINAMENTO_OS.md](REFINAMENTO_OS.md).
 1. ESPECIFICACAO.md
 2. PROTOTIPO.html (abrir localmente no navegador; exemplos fictícios/ilustrativos).
 ## Diretrizes

@@ -2,6 +2,7 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 require_once APPPATH . 'helpers/trifase_garantia_helper.php';
+require_once APPPATH . 'helpers/trifase_cadastro_helper.php';
 require_once APPPATH . 'models/Trifase_equipamento_model.php';
 require_once APPPATH . 'models/Trifase_retorno_model.php';
 require_once APPPATH . 'models/Trifase_financeiro_model.php';
@@ -59,7 +60,9 @@ class Trifase_garantia_model extends CI_Model
         $atributos = is_array($d['atributos'] ?? null) ? $d['atributos'] : [];
         $dados = [];
         foreach ($campos as $c) {
-            $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : ($c === 'modelo' ? 160 : 100));
+            $dados[$c] = $this->texto($d[$c] ?? '', in_array($c, ['motivo', 'justificativa_variante'], true) ? 2000 : match ($c) {
+                'codigos_extra' => 4000, 'observacoes_tecnicas' => 5000, 'modelo', 'codigo_pn', 'codigo_pcb', 'codigo_modelo_placa' => 160, default => 100,
+            });
         }
         $d = $dados;
         if (! in_array($d['origem'], ['estoque','externa'], true) || ! in_array($d['destino_antiga'], ['retida_assistencia','devolvida_cliente'], true)
@@ -85,12 +88,22 @@ class Trifase_garantia_model extends CI_Model
             }
             $eq = new Trifase_equipamento_model();
             $eq->db = $this->db;
+            if ($d['origem_cadastro'] === 'cadastrado' && $d['modelo_id'] === '') {
+                throw new DomainException('Escolha, na lista, o equipamento ou placa já cadastrado, ou use "Novo equipamento ou placa".');
+            }
+            if ($d['origem_cadastro'] === 'novo') {
+                $d['modelo_id'] = '';  // equipamento novo: nunca reaproveita uma escolha anterior da lista
+                if ($d['tipo_id'] === '' && trifaseCatalogoTecnicoDisponivel($this->db)) {
+                    throw new DomainException('Escolha o tipo de equipamento do novo equipamento ou placa.');
+                }
+            }
             $modeloId = filter_var($d['modelo_id'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             if ($d['modelo_id'] !== '' && $modeloId === false) {
                 throw new DomainException('Modelo inválido.');
             }
             if ($modeloId === false) {
-                $modeloId = $eq->obterModelo($d['tipo'], $d['marca'], $d['modelo'], $usuario, $eq->extrasReferencia($d + ['atributos' => $atributos]));
+                $eq->conferirCategoriaDoTipo($d['categoria_id'], $d['tipo_id']);
+                $modeloId = $eq->obterModelo($d['tipo'] === '' ? null : $d['tipo'], $d['marca'], $d['modelo'], $usuario, $eq->extrasReferencia($d + ['atributos' => $atributos]));
             }
             $modelo = $this->db->where('id', $modeloId)->get('trifase_equipamento_modelos', 1)->row();
             if (! $modelo) {

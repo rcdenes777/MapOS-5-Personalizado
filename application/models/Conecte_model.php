@@ -5,6 +5,7 @@ if (! defined('BASEPATH')) {
 }
 
 require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
+require_once APPPATH . 'helpers/os_helper.php';
 
 class Conecte_model extends CI_Model
 {
@@ -40,7 +41,7 @@ class Conecte_model extends CI_Model
         $this->db->limit($limite);
         $this->db->order_by('idOs', 'desc');
 
-        return $this->db->get()->result();
+        return osSemCamposInternos($this->db->get()->result());
     }
 
     public function getLastCompras($cliente, int $limite = 10)
@@ -128,7 +129,8 @@ class Conecte_model extends CI_Model
 
         $result = ! $one ? $query->result() : $query->row();
 
-        return $result;
+        // Consulta do portal do cliente: as anotações internas da assistência não saem do servidor.
+        return $table === 'os' && $result !== null ? osSemCamposInternos($result) : $result;
     }
 
     public function getById($id)

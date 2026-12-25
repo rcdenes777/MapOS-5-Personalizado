@@ -575,12 +575,13 @@ class Trifase_catalogo_model extends CI_Model
             $valores[] = $filtros['marca'];
         }
         if (isset($filtros['categoria']) && is_string($filtros['categoria']) && $filtros['categoria'] !== '') {
-            $onde[] = "m.tipo_id IN (SELECT id FROM trifase_catalogo_vocabulario WHERE grupo = 'tipo_equipamento' AND categoria_chave = ?)";
+            // incluir_sem_tipo: cadastros antigos ainda sem tipo continuam localizáveis nas buscas filtradas da OS.
+            $onde[] = "(m.tipo_id IN (SELECT id FROM trifase_catalogo_vocabulario WHERE grupo = 'tipo_equipamento' AND categoria_chave = ?)" . (($filtros['incluir_sem_tipo'] ?? false) === true ? ' OR m.tipo_id IS NULL' : '') . ')';
             $valores[] = $filtros['categoria'];
         }
         $tipoFiltrado = filter_var($filtros['tipo'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($tipoFiltrado !== false) {
-            $onde[] = 'm.tipo_id = ?';
+            $onde[] = (($filtros['incluir_sem_tipo'] ?? false) === true) ? '(m.tipo_id = ? OR m.tipo_id IS NULL)' : 'm.tipo_id = ?';
             $valores[] = $tipoFiltrado;
             [$porAtributo, $valoresAtributo] = $this->atributos()->condicoes($tipoFiltrado, $filtros);
             array_push($onde, ...$porAtributo);
@@ -623,7 +624,10 @@ class Trifase_catalogo_model extends CI_Model
         }
         $filtro = implode(' AND ', $onde);
         $total = (int) $this->db->query("SELECT COUNT(*) AS n FROM trifase_equipamento_modelos m WHERE {$filtro}", $valores)->row()->n;
-        $sql = "SELECT m.*, (SELECT t.rotulo FROM trifase_catalogo_vocabulario t WHERE t.id = m.tipo_id) AS tipo_rotulo, (SELECT COUNT(*) FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id) AS qtd_codigos, (SELECT COUNT(*) FROM trifase_equipamentos u WHERE u.modelo_id = m.id) AS qtd_unidades
+        $sql = "SELECT m.*, (SELECT t.rotulo FROM trifase_catalogo_vocabulario t WHERE t.id = m.tipo_id) AS tipo_rotulo,
+            (SELECT t.recebido FROM trifase_catalogo_vocabulario t WHERE t.id = m.tipo_id) AS tipo_recebido,
+            (SELECT c.id FROM trifase_catalogo_vocabulario t JOIN trifase_catalogo_vocabulario c ON c.grupo = 'categoria' AND c.chave = t.categoria_chave WHERE t.id = m.tipo_id) AS categoria_id,
+            (SELECT c.rotulo FROM trifase_catalogo_vocabulario t JOIN trifase_catalogo_vocabulario c ON c.grupo = 'categoria' AND c.chave = t.categoria_chave WHERE t.id = m.tipo_id) AS categoria_rotulo, (SELECT COUNT(*) FROM trifase_catalogo_codigos c WHERE c.modelo_id = m.id) AS qtd_codigos, (SELECT COUNT(*) FROM trifase_equipamentos u WHERE u.modelo_id = m.id) AS qtd_unidades
             FROM trifase_equipamento_modelos m WHERE {$filtro} ORDER BY m.marca, m.modelo, m.revisao, m.id LIMIT " . max(1, min(100, $limite)) . ' OFFSET ' . max(0, $inicio);
 
         return ['total' => $total, 'linhas' => $this->db->query($sql, $valores)->result()];

@@ -10,12 +10,18 @@ require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
  * @var string|null         $grupoAtributos     'tecnica' | 'complementar' | null (todos)
  * @var bool                $leituraAtributos   mostrar sem permitir edição (referência existente escolhida na OS)
  * @var bool                $exigirAtributos    cadastro técnico completo: obrigatórios viram required
+ * @var list<string>|null   $somenteChavesAtributos  só estas chaves de atributo (null = todas)
+ * @var list<string>        $excetoChavesAtributos   chaves que não entram (ex.: as que a OS mostra em outro lugar)
  */
 $tipoAtributos = isset($tipoAtributos) && $tipoAtributos ? (int) $tipoAtributos : null;
 $grupoAtributos = isset($grupoAtributos) && in_array($grupoAtributos, ['tecnica', 'complementar'], true) ? $grupoAtributos : null;
+$somenteChavesAtributos = $somenteChavesAtributos ?? null;
+$excetoChavesAtributos = $excetoChavesAtributos ?? [];
 $definicoesAtributos = $tipoAtributos === null ? [] : array_values(array_filter(
     trifaseCatalogoAtributos($this->db)->definicoes($tipoAtributos, true),
-    static fn ($d) => $grupoAtributos === null || $d->grupo === $grupoAtributos
+    static fn ($d) => ($grupoAtributos === null || $d->grupo === $grupoAtributos)
+        && ($somenteChavesAtributos === null || in_array($d->chave, $somenteChavesAtributos, true))
+        && ! in_array($d->chave, $excetoChavesAtributos, true)
 ));
 $prefixoAtributos = $prefixoAtributos ?? 'attr';
 $idAtributos = $idAtributos ?? 'attr';
@@ -69,6 +75,6 @@ $valoresAtributos = $valoresAtributos ?? [];
         <?= component('input', $baseAtributo + ['value' => $valorAtributo, 'attrs' => ['maxlength' => 255, 'autocomplete' => 'off']]) ?>
     <?php } ?>
 <?php } ?>
-<?php if ($tipoAtributos !== null && $definicoesAtributos === [] && $grupoAtributos !== 'complementar') { ?>
+<?php if ($tipoAtributos !== null && $definicoesAtributos === [] && $grupoAtributos !== 'complementar' && $somenteChavesAtributos === null) { ?>
     <p class="text-caption text-muted sm:col-span-2">Este tipo ainda não tem atributos nesta seção.</p>
 <?php } ?>

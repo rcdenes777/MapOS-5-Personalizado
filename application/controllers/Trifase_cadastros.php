@@ -240,6 +240,17 @@ class Trifase_cadastros extends MY_Controller
         return redirect('trifase_cadastros/modelo/' . $id);
     }
 
+    /** @return list<string>|null chaves (a-z, 0-9, _) separadas por vírgula; null quando o parâmetro não veio */
+    private function chavesDaQuery(string $nome): ?array
+    {
+        $bruto = $this->input->get($nome);
+        if (! is_string($bruto) || $bruto === '') {
+            return null;
+        }
+
+        return array_values(array_filter(explode(',', $bruto), static fn ($c) => preg_match('/\A[a-z0-9_]{1,40}\z/', $c) === 1));
+    }
+
     /** Campos dos atributos de um tipo (HTML já escapado), para o formulário trocar de tipo sem recarregar a página. */
     public function campos()
     {
@@ -263,9 +274,216 @@ class Trifase_cadastros extends MY_Controller
             'leituraAtributos' => $this->input->get('leitura') === '1',
             'exigirAtributos' => $this->input->get('exigir') === '1',
             'grupoAtributos' => in_array($this->input->get('grupo'), ['tecnica', 'complementar'], true) ? $this->input->get('grupo') : null,
+            'somenteChavesAtributos' => $this->chavesDaQuery('somente'),
+            'excetoChavesAtributos' => array_merge($this->chavesDaQuery('exceto') ?? [], $this->input->get('os') === '1' ? trifaseCatalogoChavesRedundantesNaOs($tipo === null ? null : ($atributos->tipo($tipo)->chave ?? null)) : []),
         ], true);
 
         return $this->output->set_status_header(200)->set_content_type('application/json', 'utf-8')->set_output(json_encode(['html' => $html], JSON_THROW_ON_ERROR));
+    }
+
+    // ---- Identificação do equipamento na OS: categorias, tipos, informações e edição do cadastro geral -------------------------------
+
+    private function responderJson(int $status, array $dados)
+    {
+        return $this->output->set_status_header($status)->set_content_type('application/json', 'utf-8')->set_output(json_encode($dados, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    private function soLeitura(): void
+    {
+        if (! in_array($this->input->method(true), ['GET', 'HEAD'], true)) {
+            show_error('Método não permitido.', 405);
+        }
+    }
+
+    private function termoDeBusca(): string
+    {
+        $termo = $this->input->get('term') ?? $this->input->get('termo');
+
+        return is_string($termo) ? mb_substr(trim($termo), 0, 100) : '';
+    }
+
+    /** Categorias para o campo pesquisável da OS (formato do autocomplete). */
+    public function categorias()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {
+            show_error('Sem permissão para consultar equipamentos.', 403);
+        }
+        $this->soLeitura();
+        $itens = array_map(
+            static fn ($c) => ['id' => (int) $c->id, 'valor' => $c->rotulo, 'detalhe' => '', 'chave' => $c->chave],
+            $this->catalogoModelo()->atributos()->categoriasParaBusca($this->termoDeBusca())
+        );
+
+        return $this->responderJson(200, $itens);
+    }
+
+    /** Tipos de equipamento da categoria escolhida. */
+    public function tiposDaCategoria()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {
+            show_error('Sem permissão para consultar equipamentos.', 403);
+        }
+        $this->soLeitura();
+        $categoria = filter_var($this->input->get('categoria_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $itens = $categoria === false ? [] : array_map(
+            static fn ($t) => ['id' => (int) $t->id, 'valor' => $t->rotulo, 'detalhe' => '', 'recebido' => $t->recebido],
+            $this->catalogoModelo()->atributos()->tiposParaBusca($categoria, $this->termoDeBusca())
+        );
+
+        return $this->responderJson(200, $itens);
+    }
+
+    /** Cadastro rápido de categoria durante a abertura da OS: só o nome; atributos ficam para a tela "Tipos e atributos". */
+    public function categoriaRapida()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'cSistema')) {
+            show_error('Sem permissão para configurar tipos e atributos.', 403);
+        }
+        return $this->cadastroRapido(function (Trifase_catalogo_atributo_model $atributos, int $usuario): array {
+            $texto = $this->input->post('rotulo');
+            $id = $atributos->adicionarCategoria(is_string($texto) ? $texto : '', $usuario);
+            $linha = $this->db->where('id', $id)->get('trifase_catalogo_vocabulario', 1)->row();
+
+            return ['id' => $id, 'valor' => $linha->rotulo, 'detalhe' => '', 'chave' => $linha->chave];
+        });
+    }
+
+    /** Cadastro rápido de tipo de equipamento, já ligado à categoria escolhida. */
+    public function tipoRapido()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'cSistema')) {
+            show_error('Sem permissão para configurar tipos e atributos.', 403);
+        }
+        return $this->cadastroRapido(function (Trifase_catalogo_atributo_model $atributos, int $usuario): array {
+            $texto = $this->input->post('rotulo');
+            $categoriaId = filter_var($this->input->post('categoria_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $categoria = $categoriaId === false ? null : $this->db->where(['id' => $categoriaId, 'grupo' => 'categoria', 'ativo' => 1])->get('trifase_catalogo_vocabulario', 1)->row();
+            if (! $categoria) {
+                throw new DomainException('Escolha a categoria antes de adicionar o tipo.');
+            }
+            $recebido = $this->input->post('usa_imei') === '1' ? 'celular' : 'outro';
+            $id = $atributos->adicionarTipo(is_string($texto) ? $texto : '', (string) $categoria->chave, $usuario, $recebido);
+            $linha = $this->db->where('id', $id)->get('trifase_catalogo_vocabulario', 1)->row();
+
+            return ['id' => $id, 'valor' => $linha->rotulo, 'detalhe' => '', 'recebido' => $linha->recebido];
+        });
+    }
+
+    private function cadastroRapido(callable $criar)
+    {
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Use o formulário.', 405);
+        }
+        $this->db->trans_begin();
+        try {
+            $item = $criar($this->catalogoModelo()->atributos(), (int) $this->session->userdata('id_admin'));
+            if (! $this->db->trans_status() || ! $this->db->trans_commit()) {
+                throw new RuntimeException('Não foi possível confirmar.');
+            }
+
+            return $this->responderJson(200, ['result' => true, 'item' => $item]);
+        } catch (DomainException $e) {
+            $this->db->trans_rollback();
+
+            return $this->responderJson(422, ['result' => false, 'message' => $e->getMessage()]);
+        } catch (Throwable) {
+            $this->db->trans_rollback();
+
+            return $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível cadastrar agora. Tente novamente.']);
+        }
+    }
+
+    /** Dados de uma referência existente para o bloco da OS: resumo, painel de consulta e indicadores (somente leitura). */
+    public function informacoes($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')) {
+            show_error('Sem permissão para consultar equipamentos.', 403);
+        }
+
+        return $this->responderInformacoes($id, 'leitura');
+    }
+
+    /** O mesmo bloco, com os campos do cadastro geral para corrigir ou complementar (janela "Editar cadastro"). */
+    public function informacoesParaEdicao($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            show_error('Sem permissão para editar o cadastro do equipamento.', 403);
+        }
+
+        return $this->responderInformacoes($id, 'edicao');
+    }
+
+    private function responderInformacoes(mixed $id, string $modo)
+    {
+        $this->soLeitura();
+        $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $ref = $id === false ? null : $this->db->where('id', $id)->get('trifase_equipamento_modelos', 1)->row();
+        if (! $ref) {
+            return $this->responderJson(404, ['result' => false, 'message' => 'Equipamento ou placa não encontrado.']);
+        }
+
+        return $this->responderJson(200, $this->dadosDoBloco($ref, $modo, $this->catalogoModelo()));
+    }
+
+    /** @return array<string, mixed> */
+    private function dadosDoBloco(object $ref, string $modo, Trifase_catalogo_model $catalogo, array $entrada = []): array
+    {
+        $codigos = $catalogo->codigos((int) $ref->id);
+        $tipo = $ref->tipo_id === null ? null : $catalogo->atributos()->tipo((int) $ref->tipo_id);
+        $categoria = $tipo === null ? null : ($this->db->where(['grupo' => 'categoria', 'chave' => $tipo->categoria_chave])->get('trifase_catalogo_vocabulario', 1)->row() ?: null);
+        $html = $this->load->view('trifase/equipamento-tecnico', ['modoTecnico' => $modo, 'prefixoTecnico' => $modo === 'edicao' ? 'edit_' : 'equipamento_', 'idTecnico' => $modo === 'edicao' ? 'edit-cadastro' : 'tecnico-ref',
+            'tipoTecnico' => $tipo === null ? null : (int) $tipo->id, 'refTecnica' => $ref, 'codigosTecnico' => $codigos, 'valoresTecnico' => $entrada], true);
+
+        return ['result' => true, 'id' => (int) $ref->id, 'html' => $html, 'resumo' => trifaseCatalogoResumo($ref, $tipo, $categoria, $codigos), 'versao' => $catalogo->versao((int) $ref->id),
+            'tipo_id' => $tipo === null ? '' : (string) $tipo->id, 'categoria_id' => $categoria === null ? '' : (string) $categoria->id, 'tipo_rotulo' => $tipo->rotulo ?? '', 'categoria_rotulo' => $categoria->rotulo ?? '',
+            'recebido' => $tipo->recebido ?? (string) $ref->tipo, 'marca' => (string) $ref->marca, 'rotulo' => trifaseCatalogoRotulo($ref)];
+    }
+
+    /** Corrige ou complementa o cadastro geral a partir da OS, com histórico, e devolve o bloco atualizado. */
+    public function editarPelaOs($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            show_error('Sem permissão para editar o cadastro do equipamento.', 403);
+        }
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Use o formulário.', 405);
+        }
+        $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $ref = $id === false ? null : $this->db->where('id', $id)->get('trifase_equipamento_modelos', 1)->row();
+        if (! $ref) {
+            return $this->responderJson(404, ['result' => false, 'message' => 'Equipamento ou placa não encontrado.']);
+        }
+        $post = fn (string $campo): string => is_string($this->input->post($campo)) ? $this->input->post($campo) : '';
+        $entrada = ['marca' => $post('edit_marca'), 'linha' => $post('edit_linha'), 'revisao' => $post('edit_revisao'), 'codigo_pn' => $post('edit_codigo_pn'), 'codigo_pcb' => $post('edit_codigo_pcb'),
+            'codigo_modelo_placa' => $post('edit_codigo_modelo_placa'), 'observacoes_tecnicas' => $post('edit_observacoes_tecnicas'), 'atributos' => is_array($this->input->post('edit_attr')) ? $this->input->post('edit_attr') : []];
+        if ($this->input->post('edit_principal') !== null) {
+            $entrada['principal'] = $post('edit_principal');
+        }
+        $catalogo = $this->catalogoModelo();
+        try {
+            $versao = filter_var($this->input->post('versao'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($versao === false || $post('confirmar') !== '1') {
+                throw new DomainException('Confirme que a alteração vale para o cadastro geral e informe o motivo.');
+            }
+            $this->cadastros->editarReferenciaPelaOs((int) $id, [
+                'marca' => $entrada['marca'], 'linha' => $entrada['linha'], 'revisao' => $entrada['revisao'], 'codigo_pn' => $entrada['codigo_pn'], 'codigo_pcb' => $entrada['codigo_pcb'],
+                'codigo_modelo_placa' => $entrada['codigo_modelo_placa'], 'atributos' => $entrada['atributos'], 'observacoes' => $entrada['observacoes_tecnicas'],
+            ] + (isset($entrada['principal']) ? ['principal' => $entrada['principal']] : []), $versao, $post('motivo'), (int) $this->session->userdata('id_admin'), $post('operacao'));
+            log_info('Corrigiu o cadastro do equipamento #' . (int) $id . ' pela OS');
+            $atual = $this->db->where('id', (int) $id)->get('trifase_equipamento_modelos', 1)->row();
+
+            return $this->responderJson(200, $this->dadosDoBloco($atual, 'leitura', $catalogo) + ['message' => 'Cadastro geral atualizado. O histórico foi registrado e as OS anteriores não mudaram.']);
+        } catch (Trifase_catalogo_duplicidade $e) {
+            return $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'parecidos' => array_map(static fn ($m) => trifaseCatalogoRotulo($m), $e->parecidos)]);
+        } catch (DomainException $e) {
+            return $this->responderJson(422, ['result' => false, 'message' => $e->getMessage()]);
+        } catch (RuntimeException) {
+            return $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível confirmar a alteração. Recarregue e confira antes de tentar novamente.']);
+        }
     }
 
     /** "Tipos e atributos": cadastro de categorias, tipos, atributos e opções sem alterar o código-fonte. */

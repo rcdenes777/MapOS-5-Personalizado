@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { normalizarItens, proximoIndice, situacao, urlDeBusca } from '../../assets/js/lib/autocomplete.js';
+import { iniciarAutocomplete, normalizarItens, proximoIndice, situacao, urlDeBusca } from '../../assets/js/lib/autocomplete.js';
 
 test('itens com valor e detalhe do servidor são usados como vêm', () => {
     assert.deepEqual(normalizarItens([{ id: 7, label: 'Ana | Telefone: 1', valor: 'Ana', detalhe: '123 · (11) 9' }]), [
@@ -51,4 +51,15 @@ test('situação do campo: vazio, escolhido e pendente', () => {
     assert.equal(situacao(' Ana ', '5', 'Ana'), 'escolhido');
     assert.equal(situacao('Ana', '', 'Ana'), 'pendente');
     assert.equal(situacao('Anabela', '5', 'Ana'), 'pendente');
+});
+
+test('ligar duas vezes o mesmo wrapper não cria uma segunda lista', () => {
+    const criados = [];
+    const campo = Object.assign(new EventTarget(), { value: '', id: 'c', labels: [], setAttribute() {}, getAttribute: () => null, removeAttribute() {}, setCustomValidity() {}, dataset: {}, classList: { add() {}, remove() {} }, offsetTop: 0, offsetHeight: 0 });
+    const oculto = Object.assign(new EventTarget(), { value: '' });
+    const wrapper = { dataset: { autocomplete: '/x', autocompleteAlvo: 'o' }, querySelector: () => campo, append: (e) => criados.push(e), addEventListener() {}, dispatchEvent() {} };
+    const doc = { getElementById: () => oculto, createElement: () => ({ classList: { add() {}, remove() {}, contains: () => true }, append() {}, setAttribute() {}, addEventListener() {}, style: {}, className: '' }), createTextNode: () => ({}) };
+    assert.ok(iniciarAutocomplete(wrapper, { doc, buscar: async () => [] }));
+    assert.equal(iniciarAutocomplete(wrapper, { doc, buscar: async () => [] }), null, 'a segunda chamada é ignorada');
+    assert.equal(criados.length, 1, 'uma só lista foi criada');
 });

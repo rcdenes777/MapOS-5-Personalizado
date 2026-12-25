@@ -38,3 +38,14 @@ A identificação mostrada é a da OS com as correções aplicadas (marca e mode
 5. **Fotografias:** o erro do servidor (tipo, tamanho, megapixels) agora aparece na tela mesmo vindo do seletor escondido.
 6. **Link público:** sem bloco 7; tudo no painel da barra.
 9. **Barra:** fundo `surface-subtle`, borda `border`, texto `text` (tokens do tema; mudam sozinhos no escuro), ação aberta destacada.
+
+## Edição simultânea e edição de itens (25/12/2026)
+- **P-1 — Editar OS não sobrescreve mais o que outra pessoa mudou.** O formulário leva a impressão (hash) de cada campo exatamente como o mostrou (situação, datas, garantia, técnico, cliente, termo de garantia e os quatro textos). No servidor, sob a trava da OS, o que a pessoa **não tocou** não é regravado (fica o valor do momento); o que ela **mudou** e que outra pessoa já tinha mudado é **recusado no campo**, com aviso, sem gravar nada. Nenhuma regra de negócio mudou: transições de situação, garantia, cancelamento, faturamento e cliente continuam validadas como antes. As gravações locais (laudo, observações, recepção) conferem a base e gravam sob a mesma trava.
+- **Alterar quantidade e valor no próprio item.** Cada peça e serviço do bloco 5 tem o botão **Alterar** (formulário local, no padrão do bloco 4).
+  - *Peça:* o estoque muda **só pela diferença** de quantidade, em um único movimento ligado à linha da OS (devolução se diminuir, baixa se aumentar); estoque insuficiente recusa a alteração inteira. Mudar só o valor não mexe no estoque.
+  - *Valor:* só quem vê valores edita o valor; o técnico sem acesso financeiro altera a quantidade e o valor se mantém (e um valor enviado por fora é recusado).
+  - *Descontos:* o desconto do item acompanha o novo valor e a alteração é recusada se ele deixar de caber; o desconto geral da OS cai porque o total mudou (como em adicionar e remover); desconto negociado do orçamento continua bloqueando alterações de itens.
+  - *Orçamento e aprovação:* a prévia recalcula pelos itens atuais, a versão publicada sai do link e a aprovação anterior não vale para os valores novos (precisa de nova versão), como já era ao adicionar ou remover.
+  - *Histórico:* cada alteração registra uma anotação na OS com antes e depois. Alteração sobre um item que outra pessoa já mudou é recusada.
+  - *Bloqueios:* OS cancelada, faturada ou finalizada com cobrança continuam sem aceitar alteração de itens.
+- **Cliente ou equipamento incorreto:** cancelar a OS com justificativa e abrir outra (`DECISAO-IDENTIFICACAO-INCORRETA.md`); a recusa explica o caminho no próprio campo (o autocomplete deixou de apagar a mensagem do servidor).

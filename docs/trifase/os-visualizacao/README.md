@@ -49,3 +49,7 @@ A identificação mostrada é a da OS com as correções aplicadas (marca e mode
   - *Histórico:* cada alteração registra uma anotação na OS com antes e depois. Alteração sobre um item que outra pessoa já mudou é recusada.
   - *Bloqueios:* OS cancelada, faturada ou finalizada com cobrança continuam sem aceitar alteração de itens.
 - **Cliente ou equipamento incorreto:** cancelar a OS com justificativa e abrir outra (`DECISAO-IDENTIFICACAO-INCORRETA.md`); a recusa explica o caminho no próprio campo (o autocomplete deixou de apagar a mensagem do servidor).
+
+
+## Entrega
+Implantada em produção em 25/12/2026 (commit `ac297f12`). Registro da janela, verificações, backup e rollback: [`../ENTREGA-OS-VISUALIZACAO.md`](../ENTREGA-OS-VISUALIZACAO.md).

@@ -439,7 +439,7 @@ class Trifase_cadastros extends MY_Controller
 
         return ['result' => true, 'id' => (int) $ref->id, 'html' => $html, 'resumo' => trifaseCatalogoResumo($ref, $tipo, $categoria, $codigos), 'versao' => $catalogo->versao((int) $ref->id),
             'tipo_id' => $tipo === null ? '' : (string) $tipo->id, 'categoria_id' => $categoria === null ? '' : (string) $categoria->id, 'tipo_rotulo' => $tipo->rotulo ?? '', 'categoria_rotulo' => $categoria->rotulo ?? '',
-            'recebido' => $tipo->recebido ?? (string) $ref->tipo, 'marca' => (string) $ref->marca];
+            'recebido' => $tipo->recebido ?? (string) $ref->tipo, 'marca' => (string) $ref->marca, 'rotulo' => trifaseCatalogoRotulo($ref)];
     }
 
     /** Corrige ou complementa o cadastro geral a partir da OS, com histórico, e devolve o bloco atualizado. */

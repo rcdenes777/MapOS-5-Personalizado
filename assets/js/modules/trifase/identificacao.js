@@ -266,16 +266,34 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         atualizarTipoObrigatorio();
     }
 
-    /** Depois de salvar o cadastro geral, toda ficha guardada ou em uso dele passa a ser a nova. */
+    /**
+     * Depois de salvar o cadastro geral, toda ficha guardada ou em uso dele passa a ser a nova, e a que está na tela é redesenhada, mesmo que
+     * a janela de edição já tenha sido fechada ou reaberta (a vigência da janela não é a vigência da ficha).
+     */
     function atualizarFichas(alvo, resposta) {
         const dadosNovos = { tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' };
         for (const [chave, guardada] of fichas) {
-            if (guardada.dados.id === String(alvo)) {
-                fichas.set(chave, { ...guardada, resposta, dados: { ...guardada.dados, ...dadosNovos } });
-            }
+            if (guardada.dados.id !== String(alvo)) continue;
+            const atualizada = { ...guardada, resposta, dados: { ...guardada.dados, ...dadosNovos } };
+            // O rótulo do cadastro muda com a edição; o do aparelho é "marca · modelo" e é refeito pelo servidor ao gravar a OS.
+            if (chave.startsWith('modelo:') && resposta.rotulo) atualizada.rotulo = resposta.rotulo;
+            fichas.set(chave, atualizada);
         }
         for (const atual of [referencia, referenciaDaUnidade]) {
             if (atual && atual.id === String(alvo)) Object.assign(atual, dadosNovos);
+        }
+        const doModoAtual = escolha === 'cadastrado' ? referencia : escolha === 'unidade' ? referenciaDaUnidade : null;
+        if (!fichas.has(fichaDe) && fichaDe !== '' && doModoAtual?.id === String(alvo)) {
+            fichas.set(fichaDe, { resposta, dados: { ...doModoAtual } });  // ficha que veio pronta da página: passa a ser guardada como as demais
+        }
+        const ativa = fichas.get(fichaDe);
+        const doModo = (escolha === 'cadastrado' && fichaDe.startsWith('modelo:')) || (escolha === 'unidade' && fichaDe.startsWith('unidade:'));
+        if (ativa && doModo && ativa.dados.id === String(alvo)) {
+            mostrarReferencia(ativa);
+            if (modeloTexto && escolha === 'cadastrado' && ativa.rotulo) {
+                modeloTexto.value = ativa.rotulo;
+                descrever(ativa.rotulo);
+            }
         }
     }
 
@@ -294,8 +312,11 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             if (fichaDe !== '') esvaziarFicha();
             return;
         }
-        if (fichaDe === chave) return;
         const guardada = fichas.get(chave);
+        if (fichaDe === chave) {
+            if (guardada?.rotulo) descrever(guardada.rotulo);  // voltando de "novo"/"depois": a descrição é a da seleção, não a do modo anterior
+            return;
+        }
         if (guardada) {
             mostrarReferencia(guardada);
             fichaDe = chave;
@@ -598,22 +619,11 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(alvoEdicao)}`, new FormData(formularioEditar));
             atualizarFichas(alvoEdicao, resposta);  // o cadastro mudou no servidor: as fichas guardadas dele (em qualquer modo) acompanham, mesmo com a janela já fechada
             if (!geracaoEdicao.vigente(minhaJanela)) {
-                // A janela foi fechada ou reaberta para outro cadastro durante o envio: o cadastro foi salvo, mas nada da janela atual muda.
+                // A janela foi fechada ou reaberta durante o envio: o cadastro foi salvo e a ficha já foi atualizada acima; a janela atual não é tocada.
                 mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
                 return null;
             }
             dialogoEditar.close();
-            const atualRef = escolha === 'unidade' ? referenciaDaUnidade : referencia;
-            if (!atualRef || atualRef.id !== String(alvoEdicao)) {
-                mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
-                return null;  // a OS já está com outro equipamento escolhido: nada da tela muda
-            }
-            if (corpoLeitura) corpoLeitura.innerHTML = resposta.html ?? '';
-            if (resumo) resumo.textContent = resposta.resumo ?? '';
-            const atual = escolha === 'unidade' ? referenciaDaUnidade : referencia;
-            if (atual) atual.resumo = resposta.resumo ?? '';
-            if (modeloTexto && escolha === 'cadastrado' && resposta.rotulo) modeloTexto.value = resposta.rotulo;
-            aplicarClassificacao(resposta);
             mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
         } catch (falha) {
             if (!geracaoEdicao.vigente(minhaJanela)) return null;  // erro de uma janela que já não é a atual

@@ -184,6 +184,24 @@ if (! function_exists('osTextoParaEdicao')) {
     }
 }
 
+if (! function_exists('osBaseDoTexto')) {
+    /** Impressão de um texto exatamente como o formulário o mostrou: serve para detectar edição simultânea (a página aberta ficou velha). */
+    function osBaseDoTexto(?string $texto): string
+    {
+        return hash('sha256', trim(str_replace(["\r\n", "\r"], "\n", (string) $texto)));
+    }
+}
+
+if (! function_exists('osBaseDaIdentificacao')) {
+    /** Impressão dos cinco campos editáveis da recepção (selo, série, IMEI, acessórios, estado), na ordem fixa. */
+    function osBaseDaIdentificacao(object|array $valores): string
+    {
+        $v = (array) $valores;
+
+        return osBaseDoTexto(implode("\x1f", array_map(static fn (string $c): string => osBaseDoTexto((string) ($v[$c] ?? '')), ['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'])));
+    }
+}
+
 if (! function_exists('osTextoParaGravar')) {
     /**
      * Texto digitado na textarea, no formato que o banco já guarda: HTML com o

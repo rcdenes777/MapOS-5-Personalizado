@@ -25,6 +25,7 @@ $idForm = 'analise-' . $chaveAnalise;
         <form id="<?= e($idForm) ?>" class="os-ref-local" method="post" action="<?= e(site_url('os/salvarAnalise')) ?>" novalidate hidden data-os-acao="analise">
             <input type="hidden" name="idOs" value="<?= e((int) $os->idOs) ?>">
             <input type="hidden" name="campo" value="<?= e($chaveAnalise) ?>">
+            <input type="hidden" name="base" value="<?= e(osBaseDoTexto(osTextoParaEdicao((string) $valorAnalise))) ?>">
             <?= component('textarea', ['name' => 'texto', 'id' => $idForm . '-texto', 'label' => $tituloAnalise . ' — ' . $visibilidadeAnalise, 'value' => $temTexto ? osTextoParaEdicao((string) $valorAnalise) : '', 'rows' => 5, 'help' => $ajudaAnalise, 'attrs' => ['maxlength' => 20000]]) ?>
             <div class="os-ref-acoes">
                 <button type="button" class="os-ref-botao" data-ref-cancelar="<?= e($idForm) ?>">Cancelar</button>

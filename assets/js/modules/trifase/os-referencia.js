@@ -117,7 +117,10 @@ export default function iniciar(marca, { doc = document, janela = window, armaze
         const botao = evento.target.closest?.('.os-ref-barra [data-modal-abrir]');
         if (botao) botao.setAttribute('data-ativo', '');
     });
-    doc.addEventListener('close', () => doc.querySelectorAll('.os-ref-barra [data-ativo]').forEach((x) => x.removeAttribute('data-ativo')), true);
+    // O 'close' de uma confirmação interna (ex.: excluir anexo) não apaga o destaque da janela que continua aberta.
+    doc.addEventListener('close', () => {
+        if (!doc.querySelector('dialog[open]')) doc.querySelectorAll('.os-ref-barra [data-ativo]').forEach((x) => x.removeAttribute('data-ativo'));
+    }, true);
 
     // ---- fotografias ---------------------------------------------------------------------------------------------------
     doc.addEventListener('click', (evento) => {

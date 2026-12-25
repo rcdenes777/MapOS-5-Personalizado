@@ -33,7 +33,9 @@ $defeitoRecepcao = trim(strip_tags((string) $os->defeito)) !== '' ? osTextoExibi
     <button type="button" class="os-ref-largo os-ref-botao" data-ref-abrir="editar-recepcao" aria-expanded="false" aria-controls="editar-recepcao"><?= icon('pencil', ['class' => 'size-4']) ?>Editar recepção</button>
     <form id="editar-recepcao" class="os-ref-local" method="post" action="<?= e(site_url('os/salvarRecepcao')) ?>" novalidate hidden data-os-acao="recepcao">
         <input type="hidden" name="idOs" value="<?= e((int) $os->idOs) ?>">
+        <input type="hidden" name="base_defeito" value="<?= e(osBaseDoTexto(osTextoParaEdicao((string) $os->defeito))) ?>">
         <?php if ($equipamentoRecepcao !== null) { ?>
+            <input type="hidden" name="base_ident" value="<?= e(osBaseDaIdentificacao($equipamentoRecepcao)) ?>">
             <input type="hidden" name="versao" value="<?= e((string) ($equipamentoRecepcao->correcao_versao ?? 0)) ?>">
             <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
             <?= component('input', ['name' => 'selo', 'id' => 'recepcao-selo', 'label' => 'Selo de garantia', 'value' => (string) $equipamentoRecepcao->selo, 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>

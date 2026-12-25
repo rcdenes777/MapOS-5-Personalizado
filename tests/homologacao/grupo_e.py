@@ -183,3 +183,25 @@ def e11(m):
     ck('MEDIDA-INTERNA' not in r.text(), 'sem login, a tela da OS não é servida com a observação')
     for fonte in (resp.text(),):
         ck('observac' not in fonte.lower() or 'MEDIDA' not in fonte, 'nenhum campo "observacoes" com o texto na resposta pública')
+
+
+@cenario('E12', 'Edição simultânea do laudo em duas abas (aba desatualizada não sobrescreve)', 'OS do E03.', 'Duas abas abrem "Editar laudo técnico"; a 1ª grava; a 2ª (desatualizada) tenta gravar.',
+         'A 2ª é recusada com aviso claro e o laudo da 1ª permanece.')
+def e12(m):
+    os_id = _os_e(m)
+    abas = []
+    for _ in range(2):
+        p = m.nova_aba()
+        abrir_os(p, os_id)
+        p.locator('#os-analise').get_by_role('button', name='Editar laudo técnico').click()
+        abas.append(p)
+    abas[0].locator('#analise-laudo textarea').fill('Laudo da primeira aba')
+    abas[0].locator('#analise-laudo').get_by_role('button', name='Salvar').click()
+    abas[0].wait_for_timeout(2000)
+    abas[1].locator('#analise-laudo textarea').fill('Laudo da aba velha')
+    abas[1].locator('#analise-laudo').get_by_role('button', name='Salvar').click()
+    msgs = esperar_toast_ou_msg(abas[1], 5000)
+    ck(any('outra pessoa' in x.lower() for x in msgs), 'a aba desatualizada é recusada com aviso', msgs)
+    ck('Laudo da primeira aba' in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)) and 'velha' not in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)), 'o laudo da primeira aba permaneceu')
+    for p in abas:
+        p.close()

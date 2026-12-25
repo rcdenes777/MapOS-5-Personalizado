@@ -271,3 +271,24 @@ def j18(m):
     ck('comprovante' in p.locator('#os-dlg-entrega').inner_text().lower(), 'OS entregue: comprovante de entrega acessível')
     abrir_os(p, m.e['os_can1'])
     ck('continuar cancelamento' in p.locator('.os-ref').inner_text().lower() or 'pedido e histórico de cancelamento' in p.locator('.os-ref').inner_text().lower(), 'OS cancelada: acesso ao histórico do cancelamento')
+
+
+@cenario('J19', 'Destaque da ação da barra preservado ao fechar uma confirmação interna', 'OS com anexos.', 'Barra: Anexos; excluir um anexo (abre a confirmação); Esc fecha só a confirmação.',
+         'A janela Anexos continua aberta e a ação continua destacada; ao fechar a janela, o destaque some.')
+def j19(m):
+    os_id = m.e.get('os_d') or m.e['os_a']
+    p = m.admin
+    abrir_os(p, os_id)
+    p.click('.os-ref-barra >> text=Anexos')
+    p.wait_for_selector('#os-dlg-anexos[open]')
+    botao = p.locator('#os-dlg-anexos [data-modal-abrir="excluir-anexo"]').first
+    ck(botao.count() == 1, 'há um anexo para excluir (pré-condição)')
+    botao.click()
+    p.wait_for_selector('dialog#excluir-anexo[open]')
+    p.keyboard.press('Escape')
+    p.wait_for_timeout(300)
+    ck(p.locator('#os-dlg-anexos[open]').count() == 1, 'a janela Anexos continua aberta')
+    ck(p.locator('.os-ref-barra [data-modal-abrir="os-dlg-anexos"][data-ativo]').count() == 1, 'a ação Anexos continua destacada')
+    p.keyboard.press('Escape')
+    p.wait_for_timeout(300)
+    ck(p.locator('.os-ref-barra [data-ativo]').count() == 0, 'ao fechar a janela o destaque sai')

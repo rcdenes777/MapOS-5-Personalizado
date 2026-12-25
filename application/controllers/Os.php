@@ -1816,6 +1816,12 @@ class Os extends MY_Controller
             return;
         }
         $idOs = (int) $os->idOs;
+        $base = $this->input->post('base');
+        if (is_string($base) && ! hash_equals($base, osBaseDoTexto(osTextoParaEdicao((string) $os->$coluna)))) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.', 'erros' => ['_geral' => 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.']]);
+
+            return;
+        }
         try {
             if (trifaseFinanceiroHabilitado()) {
                 $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
@@ -1869,6 +1875,17 @@ class Os extends MY_Controller
         $this->load->helper('trifase_equipamento');
         $alterou = [];
         try {
+            // Edição simultânea: o que vale é o que ESTA pessoa mudou em relação ao que a tela dela mostrou (bases enviadas pelo formulário),
+            // nunca a diferença para o valor de agora. Campo que ela não tocou não é regravado; campo que ela tocou e outra pessoa já mudou é recusado.
+            $baseDefeito = $this->input->post('base_defeito');
+            $mudouDefeito = false;
+            if (is_string($defeito)) {
+                $baseD = is_string($baseDefeito) ? $baseDefeito : osBaseDoTexto(osTextoParaEdicao((string) $os->defeito));
+                $mudouDefeito = ! hash_equals($baseD, osBaseDoTexto($defeito));
+                if ($mudouDefeito && ! hash_equals($baseD, osBaseDoTexto(osTextoParaEdicao((string) $os->defeito)))) {
+                    throw new DomainException('O defeito relatado foi alterado por outra pessoa depois que você abriu esta edição. Recarregue a OS e refaça a alteração.');
+                }
+            }
             if (trifaseEquipamentosHabilitados()) {
                 $this->load->model('Trifase_equipamento_model', 'equipamentos_os');
                 $identificacao = $this->equipamentos_os->identificacaoDaOs($idOs);
@@ -1879,11 +1896,9 @@ class Os extends MY_Controller
                         $enviado = $this->input->post($campo);
                         $novo[$campo] = is_string($enviado) ? $enviado : (string) $atual->$campo;
                     }
-                    $mudou = false;
-                    foreach (['selo', 'serie', 'imei', 'itens_recebidos', 'estado_entrada'] as $campo) {
-                        $mudou = $mudou || trim($novo[$campo]) !== trim((string) $atual->$campo);
-                    }
-                    if ($mudou) {
+                    $baseIdent = $this->input->post('base_ident');
+                    $baseI = is_string($baseIdent) ? $baseIdent : osBaseDaIdentificacao($atual);
+                    if (! hash_equals($baseI, osBaseDaIdentificacao($novo))) {
                         $motivo = $this->input->post('motivo');
                         $motivo = is_string($motivo) && trim($motivo) !== '' ? $motivo : 'Edição da recepção pela OS';
                         $versao = filter_var($this->input->post('versao'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
@@ -1896,8 +1911,7 @@ class Os extends MY_Controller
                     }
                 }
             }
-            // Compara com o texto que o formulário mostrou: salvar sem tocar no campo nunca reescreve o defeito antigo (que pode ter formatação).
-            if (is_string($defeito) && trim(str_replace(["\r\n", "\r"], "\n", $defeito)) !== trim(osTextoParaEdicao((string) $os->defeito))) {
+            if ($mudouDefeito) {
                 if (trifaseFinanceiroHabilitado()) {
                     $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
                     $this->financeiro_analise->salvarTecnico($idOs, ['defeito' => $defeito], $usuario);

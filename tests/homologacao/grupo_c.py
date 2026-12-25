@@ -159,3 +159,39 @@ def c11(m):
     ck(f.locator('[name=selo]').input_value() == 'SELO-C-002' and 'NAO-GRAVAR' not in f.locator('[name=defeito]').input_value(), 'ao reabrir, os valores originais voltaram')
     depois_db = (efetivo(os_id), um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)), um('SELECT COUNT(*) FROM trifase_equipamento_correcoes WHERE os_id=%s', (os_id,)))
     ck(antes_db == depois_db, 'banco inalterado')
+
+
+@cenario('C12', 'Edição simultânea da recepção em duas abas (aba desatualizada não sobrescreve)', 'OS do C10; três abas com "Editar recepção" abertas antes de qualquer gravação.',
+         'Aba 1 grava o defeito; aba 2 grava só a série; aba 3 (desatualizada) tenta gravar o defeito e, em outra tentativa, o selo.',
+         'A aba 2 NÃO desfaz o defeito da aba 1; a aba 3 é recusada com aviso claro nos dois campos que outra pessoa já mudou, e nada é regravado.')
+def c12(m):
+    os_id = _os_c(m)
+    abas = []
+    for _ in range(3):
+        p = m.nova_aba()
+        abrir_os(p, os_id)
+        p.locator('#os-recepcao').get_by_role('button', name='Editar recepção').click()
+        abas.append(p)
+    f1, f2, f3 = (p.locator('#editar-recepcao') for p in abas)
+    f1.locator('[name=defeito]').fill('Defeito gravado pela aba 1')
+    f1.get_by_role('button', name='Salvar').click()
+    abas[0].wait_for_timeout(2200)
+    f2.locator('[name=serie]').fill('SER-C-CONC')
+    f2.get_by_role('button', name='Salvar').click()
+    abas[1].wait_for_timeout(2200)
+    ck(um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)) == 'Defeito gravado pela aba 1', 'a aba 2 (só série) NÃO sobrescreveu o defeito da aba 1', um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)))
+    ck(efetivo(os_id)['serie'] == 'SER-C-CONC', 'a série da aba 2 foi gravada')
+    from lib import esperar_toast_ou_msg
+    f3.locator('[name=defeito]').fill('Defeito vindo da aba velha')
+    f3.get_by_role('button', name='Salvar').click()
+    msgs = esperar_toast_ou_msg(abas[2], 5000)
+    ck(any('outra pessoa' in x.lower() for x in msgs), 'a aba desatualizada é recusada ao mudar o defeito', msgs)
+    ck(um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)) == 'Defeito gravado pela aba 1', 'o defeito continua o da aba 1')
+    f3.locator('[name=defeito]').fill(um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)).replace('<br>', ''))
+    f3.locator('[name=selo]').fill('SELO-VELHO-ABA3')
+    f3.get_by_role('button', name='Salvar').click()
+    msgs = esperar_toast_ou_msg(abas[2], 5000)
+    ck(any(('outra' in x.lower() or 'recarregue' in x.lower()) for x in msgs), 'a aba desatualizada é recusada ao mudar o selo (identificação já mudou)', msgs)
+    ck(efetivo(os_id)['selo'] == 'SELO-C-002', 'o selo não foi regravado', efetivo(os_id)['selo'])
+    for p in abas:
+        p.close()

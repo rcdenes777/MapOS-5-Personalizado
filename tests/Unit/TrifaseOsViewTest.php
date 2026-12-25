@@ -97,6 +97,8 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString($campo, $html, $campo);
         }
         $this->assertStringNotContainsString('name="imei"', $html, 'IMEI não é aplicável a este tipo.');
+        $this->assertStringContainsString('name="base_defeito"', $html, 'O formulário leva a impressão do defeito mostrado (edição simultânea).');
+        $this->assertStringContainsString('name="base_ident"', $html);
         $leitura = $this->renderizar(true, false, false, null, 'anexos', ['pilotoEquipamento' => $equip]);
         $this->assertStringNotContainsString('Editar recepção', $leitura);
         $this->assertStringNotContainsString('os/salvarRecepcao', $leitura);

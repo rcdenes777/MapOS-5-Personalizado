@@ -105,7 +105,9 @@ def d06(m):
     p.locator('dialog#excluir-anexo button:has-text("Excluir")').last.click()
     p.wait_for_timeout(2200)
     ck(n_anexos(os_id) == antes - 1, 'banco: um anexo a menos', (antes, n_anexos(os_id)))
-    ck(um('SELECT COUNT(*) FROM anexos WHERE idAnexos=%s', (idx,)) in (0, 1), 'consulta feita')
+    ck(um('SELECT COUNT(*) FROM anexos WHERE idAnexos=%s', (idx,)) == 0, 'banco: o anexo removido não existe mais', idx)
+    r = p.context.request.get(BASE + f'os/anexo/{idx}', max_redirects=0)
+    ck(r.status in (302, 303, 307, 403, 404), 'o endereço antigo da foto removida deixou de ser servido', r.status)
     abrir_os(p, os_id)
     ck(n_fotos_tela(p) <= antes - 1, 'a foto saiu da tela')
 

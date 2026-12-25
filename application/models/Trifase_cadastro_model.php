@@ -48,11 +48,14 @@ class Trifase_cadastro_model extends CI_Model
         }
         $motivo = $this->texto($motivo, 2000, true);
         $catalogo = $this->catalogo();
+        // O recibo da operação composta é a chave do primeiro subevento, que depende do cadastro, do autor, da versão, do motivo e de todo o
+        // conteúdo enviado: o mesmo identificador com outro conteúdo, autor ou cadastro NÃO é reenvio e passa pela validação de versão.
+        $impressao = hash('sha256', json_encode(['editarReferenciaPelaOs', $id, $usuario, $versao, $motivo, $d], JSON_THROW_ON_ERROR));
         $passo = 0;
-        $op = static function () use (&$passo, $operacao): string {
+        $op = static function () use (&$passo, $operacao, $impressao): string {
             ++$passo;
 
-            return substr(hash('sha256', $operacao . '|' . $passo), 0, 32);
+            return substr(hash('sha256', $operacao . '|' . $impressao . '|' . $passo), 0, 32);
         };
         if (! $this->db->trans_begin()) {
             throw new RuntimeException('Cadastro indisponível.');
@@ -66,7 +69,7 @@ class Trifase_cadastro_model extends CI_Model
                 throw new DomainException('Cadastro não encontrado.');
             }
             // Reenvio da mesma operação: já aplicada, não repete nada.
-            if ($this->db->where('operacao', substr(hash('sha256', $operacao . '|1'), 0, 32))->count_all_results('trifase_cadastros_eventos') > 0) {
+            if ($this->db->where('operacao', substr(hash('sha256', $operacao . '|' . $impressao . '|1'), 0, 32))->count_all_results('trifase_cadastros_eventos') > 0) {
                 $this->confirmar();
 
                 return ['versao' => $catalogo->versao($id), 'alterado' => false];

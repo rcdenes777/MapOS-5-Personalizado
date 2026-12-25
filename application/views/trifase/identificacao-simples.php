@@ -8,6 +8,7 @@
  * @var string               $simplesId      base dos ids
  * @var array<string, mixed> $simplesValores o que foi digitado antes (nova tentativa após erro)
  * @var bool                 $simplesAbrirVariante
+ * @var bool                 $simplesEmbutido quando a escolha de como identificar já traz modo e origem (identificacao-equipamento.php)
  */
 $p = $simplesPrefixo ?? '';
 $i = $simplesId ?? 'simples';
@@ -15,8 +16,9 @@ $v = is_array($simplesValores ?? null) ? $simplesValores : [];
 $t = static fn (string $campo): string => is_scalar($v[$campo] ?? null) ? (string) $v[$campo] : '';
 ?>
 <div class="grid min-w-0 gap-4 sm:grid-cols-2" data-identificacao-simples>
-    <input type="hidden" name="<?= e($p . 'origem_cadastro') ?>" value="simples">
-    <?php if ($p === '') { ?><input type="hidden" name="modo" value="novo"><?php } else { ?><input type="hidden" name="<?= e($p . 'modo') ?>" value="novo"><?php } ?>
+    <?php if (empty($simplesEmbutido)) { ?>
+        <input type="hidden" name="<?= e($p . 'origem_cadastro') ?>" value="simples"><input type="hidden" name="<?= e($p . 'modo') ?>" value="novo">
+    <?php } ?>
     <?= component('input', ['name' => $p . 'marca', 'id' => $i . '-marca', 'label' => 'Marca', 'value' => $t('marca'), 'required' => true, 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
     <?= component('input', ['name' => $p . 'modelo', 'id' => $i . '-modelo', 'label' => 'Código ou modelo', 'value' => $t('modelo'), 'help' => 'Opcional. Sem código, o equipamento continua localizável e pode ser completado depois.', 'attrs' => ['maxlength' => 160, 'autocomplete' => 'off']]) ?>
     <?= component('select', ['name' => $p . 'tipo', 'id' => $i . '-tipo', 'label' => 'Tipo de item', 'selected' => $t('tipo') ?: 'placa', 'options' => ['placa' => 'Placa eletrônica', 'celular' => 'Celular', 'outro' => 'Outro equipamento']]) ?>

@@ -19,12 +19,16 @@ require_once APPPATH . 'helpers/trifase_equipamento_helper.php';
  * @var bool                   $identPodeAdicionar pode cadastrar categoria e tipo na hora (cSistema)
  * @var bool                   $identPodeEditar   pode corrigir o cadastro geral (eOs)
  * @var bool                   $identAbrirVariante mostra aberto o bloco de variante
+ * @var bool                   $identSimples      módulo de cadastros desligado: sem categoria, tipo configurável nem informações técnicas;
+ *                                                "novo" mostra só os campos universais (identificacao-simples.php)
+ * @var string                 $identSimplesId    base dos ids dos campos simples
  */
 $p = $identPrefixo ?? '';
 $i = $identId ?? 'ident';
 $escolhas = $identEscolhas ?? ['cadastrado', 'novo'];
 $valores = is_array($identValores ?? null) ? $identValores : [];
 $escolha = in_array($identEscolha ?? '', $escolhas, true) ? $identEscolha : $escolhas[0];
+$simples = ! empty($identSimples);
 $bloco = $identBloco ?? null;
 $unidade = $identUnidade ?? null;
 $texto = static fn (string $campo): string => is_scalar($valores[$campo] ?? null) ? (string) $valores[$campo] : '';
@@ -46,19 +50,22 @@ if ($bloco !== null) {
 $modeloTexto = $bloco !== null ? trifaseCatalogoRotulo($bloco['ref']) : $texto('modelo_texto');
 $unidadeTexto = $unidade !== null ? trifaseEquipamentoNome((string) $unidade->marca, (string) $unidade->modelo) : '';
 $abrirNovo = $escolha === 'novo';
-$painelVisivel = $abrirNovo || $bloco !== null;
+$painelVisivel = ! $simples && ($abrirNovo || $bloco !== null);
+$refInicial = $bloco === null ? '' : json_encode(['id' => (string) $bloco['ref']->id, 'tipo_id' => $bloco['tipo'] === null ? '' : (string) $bloco['tipo']->id,
+    'categoria_id' => $bloco['categoria'] === null ? '' : (string) $bloco['categoria']->id, 'resumo' => $bloco['resumo'], 'marca' => (string) $bloco['ref']->marca], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 $modoPainel = $abrirNovo ? 'novo' : 'leitura';
 $dadosNovo = $valores + ['marca' => '', 'extras' => [], 'atributos' => is_array($valores['atributos'] ?? null) ? $valores['atributos'] : []];
 $acNovo = static fn (string $modal, string $rotulo): array => $modal === '' ? [] : ['data-autocomplete-novo-modal' => $modal, 'data-autocomplete-novo-rotulo' => $rotulo];
 $wrapper = static fn (string $url, string $oculto, array $extras = []): array => ['class' => 'relative min-w-0', 'data-autocomplete' => $url, 'data-autocomplete-alvo' => $oculto] + $extras;
-$rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo' => 'Novo equipamento ou placa', 'unidade' => 'Aparelho já atendido deste cliente', 'depois' => 'Identificar depois'];
+$rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo' => $simples ? 'Informar o equipamento' : 'Novo equipamento ou placa', 'unidade' => 'Aparelho já atendido deste cliente', 'depois' => 'Identificar depois'];
 ?>
 <div class="grid min-w-0 gap-4" data-identificacao data-prefixo="<?= e($p) ?>" data-id-base="<?= e($i) ?>" data-escolha-inicial="<?= e($escolha) ?>"
      data-url-categorias="<?= e(site_url('trifase_cadastros/categorias')) ?>" data-url-tipos="<?= e(site_url('trifase_cadastros/tiposDaCategoria')) ?>"
      data-url-modelos="<?= e(site_url('trifase_equipamentos/modelos')) ?>" data-url-informacoes="<?= e(site_url('trifase_cadastros/informacoes')) ?>"
      data-url-campos="<?= e(site_url('trifase_cadastros/campos')) ?>" data-url-editar="<?= e(site_url('trifase_cadastros/editarPelaOs')) ?>"
      data-url-unidades="<?= e(site_url('trifase_equipamentos/unidadesCliente')) ?>" data-recebido="<?= e($tipoRegistro->recebido ?? ($bloco['ref']->tipo ?? '')) ?>"
-     data-pode-editar="<?= e(! empty($identPodeEditar) ? '1' : '0') ?>" <?= js_module('trifase/identificacao') ?>>
+     data-pode-editar="<?= e(! empty($identPodeEditar) ? '1' : '0') ?>" data-simples="<?= e($simples ? '1' : '0') ?>" data-ref-inicial="<?= e($refInicial) ?>" <?= js_module('trifase/identificacao') ?>>
+    <?php if (! $simples) { ?>
     <div class="grid min-w-0 gap-4 sm:grid-cols-2" data-ident-classificacao <?= e($escolha === 'depois' ? 'hidden' : '') ?>>
         <div<?= componenteAtributos($wrapper(site_url('trifase_cadastros/categorias'), $i . '-categoria-id', ['data-ident-categoria' => ''] + (! empty($identPodeAdicionar) ? $acNovo('categoria-rapida', 'Adicionar categoria') : []))) ?>>
             <?= component('input', ['name' => $p . 'categoria_texto', 'id' => $i . '-categoria', 'label' => 'Categoria', 'value' => $categoriaTexto, 'autocomplete' => 'off',
@@ -71,6 +78,7 @@ $rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo'
             <input type="hidden" id="<?= e($i . '-tipo-id') ?>" name="<?= e($p . 'tipo_id') ?>" value="<?= e($tipoId) ?>">
         </div>
     </div>
+    <?php } ?>
 
     <fieldset class="min-w-0" data-ident-escolha>
         <legend class="text-label-md text-text">Como identificar o equipamento?</legend>
@@ -80,9 +88,15 @@ $rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo'
             <?php } ?>
         </div>
         <input type="hidden" name="<?= e($p . 'modo') ?>" value="<?= e(in_array($escolha, ['cadastrado', 'novo'], true) ? 'novo' : ($escolha === 'unidade' ? 'existente' : '')) ?>" data-ident-modo>
-        <input type="hidden" name="<?= e($p . 'origem_cadastro') ?>" value="<?= e($escolha === 'novo' ? 'novo' : 'cadastrado') ?>" data-ident-origem>
+        <input type="hidden" name="<?= e($p . 'origem_cadastro') ?>" value="<?= e($escolha === 'novo' ? ($simples ? 'simples' : 'novo') : 'cadastrado') ?>" data-ident-origem>
     </fieldset>
 
+    <?php if ($simples) { ?>
+    <fieldset class="min-w-0 border-0 p-0" data-ident-painel="novo" <?= e($escolha === 'novo' ? '' : 'hidden disabled') ?>>
+        <legend class="sr-only">Dados do equipamento</legend>
+        <?php $this->load->view('trifase/identificacao-simples', ['simplesPrefixo' => $p, 'simplesId' => $identSimplesId ?? ($i . '-simples'), 'simplesValores' => $valores, 'simplesAbrirVariante' => ! empty($identAbrirVariante), 'simplesEmbutido' => true]); ?>
+    </fieldset>
+    <?php } else { ?>
     <fieldset class="min-w-0" data-ident-painel="cadastrado" <?= e($escolha === 'cadastrado' ? '' : 'hidden disabled') ?>>
         <legend class="sr-only">Equipamento ou placa já cadastrado</legend>
         <div<?= componenteAtributos($wrapper(site_url('trifase_equipamentos/modelos'), $i . '-modelo-id', ['data-ident-modelo' => '', 'data-autocomplete-listar' => ''])) ?>>
@@ -92,6 +106,7 @@ $rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo'
             <input type="hidden" id="<?= e($i . '-modelo-id') ?>" name="<?= e($p . 'modelo_id') ?>" value="<?= e($modeloId) ?>">
         </div>
     </fieldset>
+    <?php } ?>
 
     <?php if (in_array('unidade', $escolhas, true)) { ?>
         <fieldset class="min-w-0" data-ident-painel="unidade" <?= e($escolha === 'unidade' ? '' : 'hidden disabled') ?>>
@@ -105,6 +120,7 @@ $rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo'
         </fieldset>
     <?php } ?>
 
+    <?php if (! $simples) { ?>
     <details class="min-w-0 rounded-card border border-border" data-ident-tecnico <?= e($painelVisivel ? ($abrirNovo ? 'open' : '') : 'hidden') ?>>
         <summary class="cursor-pointer p-3 text-label-md text-text">
             Informações técnicas do equipamento
@@ -130,4 +146,5 @@ $rotulosEscolha = ['cadastrado' => 'Equipamento ou placa já cadastrado', 'novo'
             </div>
         <?php } ?>
     </details>
+    <?php } ?>
 </div>

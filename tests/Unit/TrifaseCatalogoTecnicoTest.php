@@ -1310,8 +1310,10 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->eq->vincular(1, $this->dados(['modo' => 'novo', 'modelo_id' => (string) $id, 'marca' => '', 'modelo' => '', 'tipo' => '', 'selo' => 'S-EDIT-1']), 7, $this->chave());
         $snapshotAntes = $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row();
         $this->assertSame('EBR-ERRADO', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->modelo);
-        $r = $this->cad->editarReferenciaPelaOs($id, ['marca' => 'Samsung Electronics', 'linha' => 'WindFree', 'revisao' => 'R3', 'codigo_pcb' => 'EBR80236601', 'codigo_pn' => 'DB92-05593L', 'observacoes' => 'Corrigido pela OS',
-            'atributos' => [(string) $this->atr('placa_condensadora', 'aplicacao') => (string) $this->opc($this->atr('placa_condensadora', 'aplicacao'), 'split_hi_wall')]], $this->cat->versao($id), 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
+        $dados0 = ['marca' => 'Samsung Electronics', 'linha' => 'WindFree', 'revisao' => 'R3', 'codigo_pcb' => 'EBR80236601', 'codigo_pn' => 'DB92-05593L', 'observacoes' => 'Corrigido pela OS',
+            'atributos' => [(string) $this->atr('placa_condensadora', 'aplicacao') => (string) $this->opc($this->atr('placa_condensadora', 'aplicacao'), 'split_hi_wall')]];
+        $versao0 = $this->cat->versao($id);
+        $r = $this->cad->editarReferenciaPelaOs($id, $dados0, $versao0, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
         $this->assertTrue($r['alterado']);
         $ref = $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row();
         $this->assertSame(['Samsung Electronics', 'WindFree', 'R3', 'Corrigido pela OS'], [$ref->marca, $ref->linha, $ref->revisao, $ref->observacoes]);
@@ -1324,11 +1326,36 @@ final class TrifaseCatalogoTecnicoTest extends MaposTestCase
         $this->assertNotEmpty($eventos);
         $this->assertSame(['Etiqueta conferida na bancada'], array_values(array_unique(array_map(static fn ($e) => $e->motivo, array_filter($eventos, static fn ($e) => str_contains($e->motivo, 'Etiqueta'))))), 'O motivo fica no histórico.');
         $this->assertEquals($snapshotAntes, $this->db->where('os_id', 1)->get('trifase_os_equipamentos')->row(), 'O snapshot da OS já vinculada não muda.');
-        // Reenvio idêntico: não repete nada.
+        // Reenvio IDÊNTICO (mesmo cadastro, autor, versão, motivo e conteúdo): confirma sem repetir nada.
         $versao = $this->cat->versao($id);
-        $again = $this->cad->editarReferenciaPelaOs($id, ['marca' => 'Samsung Electronics'], $versao, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
+        $again = $this->cad->editarReferenciaPelaOs($id, $dados0, $versao0, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
         $this->assertFalse($again['alterado']);
         $this->assertSame($versao, $this->cat->versao($id));
+        // O mesmo identificador com OUTRO conteúdo, motivo, autor ou cadastro não é reenvio: passa pela validação de versão e é recusado.
+        $outro = $this->cat->criar(null, 'Outra', '', 7, ['tipo_id' => $cond])['id'];
+        foreach ([
+            'conteúdo' => [$id, ['marca' => 'Marca trocada'] + $dados0, $versao0, 'Etiqueta conferida na bancada', 7],
+            'motivo' => [$id, $dados0, $versao0, 'Outro motivo qualquer', 7],
+            'autor' => [$id, $dados0, $versao0, 'Etiqueta conferida na bancada', 8],
+            'versão' => [$id, $dados0, $versao0 + 1, 'Etiqueta conferida na bancada', 7],
+        ] as $variacao => [$alvo, $d, $v, $m, $u]) {
+            try {
+                $this->cad->editarReferenciaPelaOs($alvo, $d, $v, $m, $u, 'operacao-edicao-os-0001');
+                $this->fail("Aceitou como reenvio com $variacao diferente.");
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('Outra alteração', $e->getMessage(), $variacao);
+            }
+        }
+        $this->cad->editarReferenciaPelaOs($outro, ['linha' => 'preparo'], $this->cat->versao($outro), 'Preparo do cadastro vizinho', 7, 'operacao-edicao-os-prep');  // dá ao outro cadastro uma versão própria
+        $antesOutro = $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row();
+        try {
+            $this->cad->editarReferenciaPelaOs($outro, $dados0, $versao0, 'Etiqueta conferida na bancada', 7, 'operacao-edicao-os-0001');
+            $this->fail('Aceitou a mesma operação em outro cadastro como reenvio.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('Outra alteração', $e->getMessage());
+        }
+        $this->assertEquals($antesOutro, $this->db->where('id', $outro)->get('trifase_equipamento_modelos')->row(), 'Nada foi alterado no outro cadastro.');
+        $this->assertSame('Samsung Electronics', $this->db->where('id', $id)->get('trifase_equipamento_modelos')->row()->marca);
     }
 
     public function testEdicaoPelaOsRecusaEquivalenteVersaoVelhaSemMotivoEDesfazTudo(): void

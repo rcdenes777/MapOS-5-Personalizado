@@ -45,3 +45,16 @@ test('resumo e descrição do equipamento novo usam só o que foi digitado', () 
     assert.equal(descricaoDoNovo({ marca: 'LG', pcb: 'EBR1' }), 'LG · EBR1');
     assert.equal(descricaoDoNovo({ marca: 'LG' }), 'LG');
 });
+
+test('geração: só a resposta da escolha vigente pode alterar a tela (A→B resolvida B depois A)', async () => {
+    const { criarGeracao } = await import('../../assets/js/modules/trifase/identificacao.js');
+    const g = criarGeracao();
+    const a = g.nova();
+    const b = g.nova();
+    assert.equal(g.vigente(a), false, 'a resposta de A chegou depois da escolha de B e é descartada');
+    assert.equal(g.vigente(b), true);
+    g.invalidar();
+    assert.equal(g.vigente(b), false, 'limpar ou reabrir invalida o que ainda estava a caminho');
+    const c = g.nova();
+    assert.equal(g.vigente(c), true);
+});

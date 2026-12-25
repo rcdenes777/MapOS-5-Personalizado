@@ -4,6 +4,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 require_once APPPATH . '/libraries/REST_Controller.php';
 
+require_once APPPATH . 'helpers/os_helper.php';
 require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
 require_once APPPATH . 'helpers/trifase_entrega_helper.php';
 require_once APPPATH . 'helpers/trifase_estoque_helper.php';
@@ -1769,6 +1770,7 @@ class OsController extends REST_Controller
         if (! isset($dados['result']->email)) {
             return false;
         }
+        $dados['result'] = osSemCamposInternos($dados['result']);  // e-mail ao cliente: sem anotações internas
 
         $dados['produtos'] = $this->os_model->getProdutos($idOs);
         $dados['servicos'] = $this->os_model->getServicos($idOs);
@@ -1841,7 +1843,7 @@ class OsController extends REST_Controller
             strip_tags($os->descricaoProduto),
             ($emitente ? $emitente->nome : ''),
             ($emitente ? $emitente->telefone : ''),
-            strip_tags($os->observacoes),
+            '',  // {OBS_OS}: observações são internas e nunca entram na mensagem ao cliente
             strip_tags($os->defeito),
             strip_tags($os->laudoTecnico),
             date(

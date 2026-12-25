@@ -32,7 +32,6 @@ if (! defined('CONFIG_MARCADORES_WHATSAPP')) {
         '{DESCRI_PRODUTOS}' => 'Descrição do produto',
         '{EMITENTE}' => 'Nome do emitente',
         '{TELEFONE_EMITENTE}' => 'Telefone do emitente',
-        '{OBS_OS}' => 'Observações',
         '{DEFEITO_OS}' => 'Defeito',
         '{LAUDO_OS}' => 'Laudo',
         '{DATA_INICIAL}' => 'Data inicial',

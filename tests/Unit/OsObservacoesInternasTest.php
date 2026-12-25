@@ -155,6 +155,23 @@ final class OsObservacoesInternasTest extends MaposTestCase
         $this->assertSame(4, $renderizadas);
     }
 
+    public function testMensagemDeWhatsAppNaoLevaAsObservacoesNemOferecemOMarcador(): void
+    {
+        $fonte = (string) file_get_contents(APPPATH . 'controllers/Os.php');
+        $this->assertMatchesRegularExpression("/'\\{OBS_OS\\}' => '',/", $fonte, 'O marcador antigo continua aceito nos modelos, mas sempre vazio (WhatsApp da tela).');
+        $this->assertStringNotContainsString('(string) $os->observacoes', $fonte);
+        $api = (string) file_get_contents(APPPATH . 'controllers/api/v1/OsController.php');
+        $this->assertDoesNotMatchRegularExpression('/strip_tags\(\$os->observacoes\)/', $api, 'A mensagem de WhatsApp da API não usa as observações.');
+        $this->assertStringContainsString('osSemCamposInternos($dados[\'result\'])', $api, 'O e-mail da API também recebe a linha sem as anotações internas.');
+        require_once APPPATH . 'helpers/configuracoes_helper.php';
+        $this->assertArrayNotHasKey('{OBS_OS}', CONFIG_MARCADORES_WHATSAPP);
+        // O texto montado com um modelo antigo que ainda tem o marcador não leva a anotação; o laudo público (controle) leva.
+        $modelo = 'OS {NUMERO_OS} obs: {OBS_OS} laudo: {LAUDO_OS}';
+        $texto = osTextoWhatsApp($modelo, ['{NUMERO_OS}' => '7', '{OBS_OS}' => '', '{LAUDO_OS}' => self::LAUDO]);
+        $this->assertStringNotContainsString(self::SEGREDO, $texto);
+        $this->assertStringContainsString(self::LAUDO, $texto);
+    }
+
     public function testAsViewsDeSuperficieDoClienteNaoReferenciamOCampo(): void
     {
         foreach (['conecte/visualizar_os', 'conecte/imprimirOs', 'os/emails/os', 'os/imprimirOs', 'os/imprimirOsTermica'] as $view) {

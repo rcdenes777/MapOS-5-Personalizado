@@ -788,7 +788,7 @@ class Os extends MY_Controller
             '{DESCRI_PRODUTOS}' => (string) $os->descricaoProduto,
             '{EMITENTE}' => (string) ($emitente->nome ?? ''),
             '{TELEFONE_EMITENTE}' => (string) ($emitente->telefone ?? ''),
-            '{OBS_OS}' => (string) $os->observacoes,
+            '{OBS_OS}' => '',  // observações são internas: o marcador de modelos antigos continua aceito, mas vazio
             '{DEFEITO_OS}' => (string) $os->defeito,
             '{LAUDO_OS}' => (string) $os->laudoTecnico,
             '{DATA_FINAL}' => dataBr($os->dataFinal),

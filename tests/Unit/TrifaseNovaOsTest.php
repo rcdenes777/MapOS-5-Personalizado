@@ -187,10 +187,20 @@ final class TrifaseNovaOsTest extends \PHPUnit\Framework\TestCase
                     }
                 };
             }
-            public function view($nome): void
+            public function view($nome, array $mais = [], $retornar = false)
             {
-                extract($this->dados);
-                include APPPATH . 'views/' . $nome . '.php';
+                $variaveis = array_merge($this->dados, $mais);
+                $html = (function () use ($nome, $variaveis) {
+                    extract($variaveis);
+                    ob_start();
+                    include APPPATH . 'views/' . $nome . '.php';
+
+                    return (string) ob_get_clean();
+                })();
+                if ($retornar) {
+                    return $html;
+                }
+                echo $html;
             }
         };
         ob_start();

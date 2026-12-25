@@ -11,7 +11,7 @@ $origemNovaOs = is_string($entradaNovaOs['origem_cadastro'] ?? null) ? $entradaN
 $escolhaNovaOs = match (true) {
     $modoNovaOs === 'existente' => 'unidade',
     $modoNovaOs === '' => 'depois',
-    $origemNovaOs === 'novo' => 'novo',
+    $origemNovaOs === 'novo', $origemNovaOs === 'simples' => 'novo',
     default => 'cadastrado',
 };
 $valoresIdent = [
@@ -28,18 +28,15 @@ $catalogoCompleto = trifaseCatalogoTecnicoDisponivel($this->db ?? null);
 <section class="<?= e($caixa) ?>" aria-labelledby="secao-identificacao">
     <h2 id="secao-identificacao" class="text-heading-sm text-text">Identificação do equipamento</h2>
     <p class="mt-2 text-caption text-muted">Escolha a categoria e o tipo, e depois selecione um equipamento já cadastrado ou cadastre um novo. O que já existe no sistema não precisa ser digitado de novo.</p>
-    <?php if (! $catalogoCompleto) { ?>
-        <?php // Módulo de cadastros desligado: identificação simples (marca, código opcional e tipo do item), sem categoria nem informações técnicas.?>
-        <div class="mt-4"><?php $this->load->view('trifase/identificacao-simples', ['simplesPrefixo' => 'equipamento_', 'simplesId' => 'nova-os-simples', 'simplesValores' => $valoresIdent + ['modelo' => (string) ($entradaNovaOs['modelo'] ?? ''), 'tipo' => (string) ($entradaNovaOs['tipo'] ?? '')], 'simplesAbrirVariante' => stripos($errosIdent, 'equivalente') !== false || stripos($errosIdent, 'variante') !== false]); ?></div>
-    <?php } else { ?>
     <div class="mt-4">
         <?php $this->load->view('trifase/identificacao-equipamento', [
-            'identPrefixo' => 'equipamento_', 'identId' => 'nova-os', 'identEscolhas' => ['cadastrado', 'novo', 'unidade', 'depois'], 'identEscolha' => $escolhaNovaOs, 'identValores' => $valoresIdent,
+            'identPrefixo' => 'equipamento_', 'identId' => 'nova-os', 'identSimples' => ! $catalogoCompleto, 'identSimplesId' => 'nova-os-simples',
+            'identEscolhas' => $catalogoCompleto ? ['cadastrado', 'novo', 'unidade', 'depois'] : ['novo', 'unidade', 'depois'],
+            'identEscolha' => ! $catalogoCompleto && $escolhaNovaOs === 'cadastrado' ? 'novo' : $escolhaNovaOs, 'identValores' => $valoresIdent + ['modelo' => (string) ($entradaNovaOs['modelo'] ?? ''), 'tipo' => (string) ($entradaNovaOs['tipo'] ?? '')],
             'identBloco' => $blocoReferenciaNovaOs ?? null, 'identCliente' => $valores['clientes_id'] !== '' ? (int) $valores['clientes_id'] : null, 'identUnidade' => $unidadeNovaOs,
             'identPodeAdicionar' => $pode['configurar_tipos'] ?? false, 'identPodeEditar' => $pode['editar_cadastro'] ?? false, 'identAbrirVariante' => stripos($errosIdent, 'equivalente') !== false || stripos($errosIdent, 'variante') !== false,
         ]); ?>
     </div>
-    <?php } ?>
     <div class="mt-4" data-equipamento-descricao <?= e($escolhaNovaOs === 'depois' ? '' : 'hidden') ?>>
         <?= component('textarea', $texto('descricaoProduto', 'Descrição do produto ou serviço', 'Descreva o equipamento recebido. Ao selecionar ou cadastrar um equipamento acima, a descrição é preenchida sozinha.')) ?>
     </div>

@@ -44,21 +44,19 @@ $idEquipamentoOs = (int) $os->idOs;
             <form method="post" action="<?= e(site_url('trifase_equipamentos/vincular/' . $idEquipamentoOs)) ?>" class="mt-4 grid min-w-0 gap-4" data-os-acao="equipamento" novalidate>
                 <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
                 <?php require_once APPPATH . 'helpers/trifase_cadastro_helper.php'; ?>
-                <?php if (trifaseCatalogoTecnicoDisponivel($this->db)) { ?>
-                    <?php $this->load->view('trifase/identificacao-equipamento', [
-                        'identPrefixo' => '', 'identId' => 'piloto-ident', 'identEscolhas' => ['cadastrado', 'novo', 'unidade'], 'identEscolha' => 'cadastrado', 'identValores' => [],
-                        'identBloco' => null, 'identCliente' => (int) $os->clientes_id, 'identUnidade' => null,
-                        'identPodeAdicionar' => $pilotoPodeConfigurarTipos ?? false, 'identPodeEditar' => $pilotoPodeEditarCadastro ?? false, 'identAbrirVariante' => false,
-                    ]); ?>
-                <?php } else { ?>
-                    <?php $this->load->view('trifase/identificacao-simples', ['simplesPrefixo' => '', 'simplesId' => 'piloto-equipamento', 'simplesValores' => []]); ?>
-                <?php } ?>
+                <?php $catalogoNaOs = trifaseCatalogoTecnicoDisponivel($this->db); ?>
+                <?php $this->load->view('trifase/identificacao-equipamento', [
+                    'identPrefixo' => '', 'identId' => 'piloto-ident', 'identSimples' => ! $catalogoNaOs, 'identSimplesId' => 'piloto-equipamento',
+                    'identEscolhas' => $catalogoNaOs ? ['cadastrado', 'novo', 'unidade'] : ['novo', 'unidade'], 'identEscolha' => $catalogoNaOs ? 'cadastrado' : 'novo', 'identValores' => [],
+                    'identBloco' => null, 'identCliente' => (int) $os->clientes_id, 'identUnidade' => null,
+                    'identPodeAdicionar' => $pilotoPodeConfigurarTipos ?? false, 'identPodeEditar' => $pilotoPodeEditarCadastro ?? false, 'identAbrirVariante' => false,
+                ]); ?>
                 <fieldset class="grid min-w-0 gap-3 border-0 p-0" data-ident-ativo="cadastrado novo">
                     <legend class="text-label-md text-text">Recepção do equipamento</legend>
                     <?= component('input', ['name' => 'selo', 'id' => 'piloto-equipamento-selo', 'label' => 'Número do selo de garantia', 'help' => 'Opcional na entrada. Informe depois, quando o selo for colocado; o prazo de garantia não muda.', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
                     <?= component('input', ['name' => 'serie', 'id' => 'piloto-equipamento-serie', 'label' => 'Número de série', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
                 </fieldset>
-                <fieldset class="min-w-0 border-0 p-0" data-ident-imei <?= e(trifaseCatalogoTecnicoDisponivel($this->db) ? 'hidden disabled' : '') ?>>
+                <fieldset class="min-w-0 border-0 p-0" data-ident-imei hidden disabled>
                     <?= component('input', ['name' => 'imei', 'id' => 'piloto-equipamento-imei', 'label' => 'IMEI', 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off']]) ?>
                 </fieldset>
                 <fieldset class="grid min-w-0 gap-3 border-0 p-0" data-ident-ativo="cadastrado novo unidade" data-ident-requer="unidade">

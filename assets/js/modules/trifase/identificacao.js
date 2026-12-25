@@ -72,6 +72,16 @@ export function escolhaContinuaValida(referencia, { categoria = '', tipo = '' } 
     return true;
 }
 
+/**
+ * Controle de respostas assíncronas fora de ordem: cada nova escolha, limpeza ou reabertura chama `nova()`; ao voltar do servidor,
+ * só a resposta cuja geração ainda é a vigente pode alterar a tela ou o formulário.
+ */
+export function criarGeracao() {
+    let atual = 0;
+
+    return { nova: () => ++atual, vigente: (n) => n === atual, invalidar: () => { atual += 1; } };
+}
+
 const ocultar = (elemento, oculto) => {
     elemento.hidden = oculto;
     if ('disabled' in elemento) elemento.disabled = oculto;
@@ -112,14 +122,24 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     const blocoDescricao = escopoPagina.querySelector('[data-equipamento-descricao]');
     const podeEditar = raiz.dataset.podeEditar === '1';
 
+    const semCatalogo = raiz.dataset.simples === '1';
     let escolha = raiz.dataset.escolhaInicial || 'cadastrado';
     let recebido = raiz.dataset.recebido ?? '';
-    let referencia = modeloId?.value ? { id: modeloId.value, tipo_id: tipoId?.value ?? '', categoria_id: categoriaId?.value ?? '' } : null;
-    let referenciaDaUnidade = null;
+    let referencia = modeloId?.value && escolha !== 'unidade' ? { id: modeloId.value, tipo_id: tipoId?.value ?? '', categoria_id: categoriaId?.value ?? '' } : null;
+    let inicial = null;
+    try {
+        inicial = raiz.dataset.refInicial ? JSON.parse(raiz.dataset.refInicial) : null;
+    } catch {
+        inicial = null;
+    }
+    let referenciaDaUnidade = escolha === 'unidade' && inicial ? inicial : null;
     let versaoDoCadastro = 0;
     let rotuloAutomatico = descricao?.value ?? '';
     let descricaoManual = descricao?.value ?? '';
     let aplicandoClassificacao = false;
+    const geracaoModelo = criarGeracao();
+    const geracaoUnidade = criarGeracao();
+    const geracaoEdicao = criarGeracao();
 
     iniciarAutocompletes(raiz, { doc });
     if (corpoNovo) iniciarCodigos(corpoNovo);
@@ -142,6 +162,15 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         });
         resumo.textContent = texto || 'Preencha a marca e os códigos que conhecer. Só tipo e marca são obrigatórios.';
         descrever(descricaoDoNovo({ marca: valorDoCampo('marca'), pn: valorDoCampo('codigo_pn'), pcb: valorDoCampo('codigo_pcb'), modelo_placa: valorDoCampo('codigo_modelo_placa') }));
+    }
+
+    const tipoSimples = raiz.querySelector('[data-identificacao-simples] select');
+    if (tipoSimples) {
+        recebido = tipoSimples.value;
+        tipoSimples.addEventListener('change', () => {
+            recebido = tipoSimples.value;
+            atualizarImei();
+        });
     }
 
     function atualizarImei() {
@@ -175,7 +204,8 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     function aplicarEscolha() {
         const { modo, origem } = modoDaEscolha(escolha);
         if (modoOculto) modoOculto.value = modo;
-        if (origemOculta) origemOculta.value = origem;
+        // Sem o módulo de cadastros técnicos não há categoria nem referência nova com atributos: a origem é "simples".
+        if (origemOculta) origemOculta.value = semCatalogo && escolha === 'novo' ? 'simples' : origem;
         for (const painel of raiz.querySelectorAll('[data-ident-painel]')) ocultar(painel, painel.dataset.identPainel !== escolha);
         if (classificacao) ocultar(classificacao, ['depois', 'unidade'].includes(escolha));
         if (blocoDescricao) blocoDescricao.hidden = escolha !== 'depois';
@@ -221,6 +251,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     }
 
     function limparReferencia(aviso = false) {
+        geracaoModelo.invalidar();
         if (!referencia && !modeloId?.value) return;
         referencia = null;
         if (modeloId) modeloId.value = '';
@@ -314,43 +345,54 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
 
     async function carregarReferencia(id) {
         const resposta = await get(`${raiz.dataset.urlInformacoes}/${encodeURIComponent(id)}`);
+
+        return { resposta, dados: { id: String(id), tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' } };
+    }
+
+    /** Aplica na tela uma referência já carregada. Só é chamada se a escolha ainda for a vigente. */
+    function mostrarReferencia({ resposta }) {
         if (corpoLeitura) corpoLeitura.innerHTML = resposta.html ?? '';
         if (resumo) resumo.textContent = resposta.resumo ?? '';
         versaoDoCadastro = Number(resposta.versao ?? 0);
         aplicarClassificacao(resposta);
-        const dados = { id: String(id), tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' };
-
-        return dados;
     }
 
     modeloWrapper?.addEventListener('autocomplete-escolha', async (evento) => {
         const item = evento.detail?.item;
         if (!item) return;
+        const minha = geracaoModelo.nova();
         try {
-            referencia = await carregarReferencia(item.id);
+            const carregada = await carregarReferencia(item.id);
+            if (!geracaoModelo.vigente(minha) || modeloId?.value !== String(item.id)) return;  // outra escolha ou limpeza aconteceu enquanto carregava
+            mostrarReferencia(carregada);
+            referencia = carregada.dados;
             descrever(item.valor);
             definirTecnicoVisivel();
             atualizarEscopoDaEscolha();
         } catch {
+            if (!geracaoModelo.vigente(minha)) return;
             limparReferencia();
             mostrarToast({ variante: 'danger', mensagem: 'Não foi possível carregar o equipamento. Tente de novo.' });
         }
     });
     modeloId?.addEventListener('change', () => {
+        geracaoModelo.invalidar();
         if (!modeloId.value && referencia) limparReferencia();
     });
 
     // ---- aparelho já atendido deste cliente ---------------------------------------------------------------------------------
 
-    function atualizarCliente() {
+    /** `trocou`: o cliente mudou de verdade (limpa o aparelho); na inicialização só prepara a busca e mantém o que veio da página. */
+    function atualizarCliente(trocou = false) {
         if (!unidadeWrapper || !cliente) return;
         unidadeWrapper.dataset.autocomplete = urlDeUnidades(raiz.dataset.urlUnidades, cliente.value);
         if (unidadeTexto) unidadeTexto.disabled = cliente.value === '';
-        if (unidadeId?.value) limparUnidade();
+        if (trocou && unidadeId?.value) limparUnidade();
         atualizarEscopoDaEscolha();
     }
 
     function limparUnidade() {
+        geracaoUnidade.invalidar();
         referenciaDaUnidade = null;
         if (unidadeId) unidadeId.value = '';
         if (unidadeTexto) {
@@ -363,18 +405,25 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         atualizarEscopoDaEscolha();
     }
 
-    cliente?.addEventListener('change', atualizarCliente);
+    cliente?.addEventListener('change', () => atualizarCliente(true));
     unidadeId?.addEventListener('change', () => {
+        geracaoUnidade.invalidar();
         if (!unidadeId.value) limparUnidade();
     });
     unidadeWrapper?.addEventListener('autocomplete-escolha', async (evento) => {
         const dados = evento.detail?.dados;
         const item = evento.detail?.item;
+        const minha = geracaoUnidade.nova();
         if (confirmada) confirmada.textContent = item?.detalhe || `Aparelho #${unidadeId.value}`;
+        referenciaDaUnidade = null;
         if (dados?.modelo_id) {
             try {
-                referenciaDaUnidade = await carregarReferencia(dados.modelo_id);
+                const carregada = await carregarReferencia(dados.modelo_id);
+                if (!geracaoUnidade.vigente(minha) || unidadeId?.value !== String(item?.id)) return;  // outro aparelho foi escolhido ou a escolha foi limpa
+                mostrarReferencia(carregada);
+                referenciaDaUnidade = carregada.dados;
             } catch {
+                if (!geracaoUnidade.vigente(minha)) return;
                 referenciaDaUnidade = null;
             }
         }
@@ -439,9 +488,11 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     const formularioEditar = doc.querySelector('[data-ident-form="editar"]');
     const dialogoEditar = formularioEditar?.closest('dialog');
     const abrirEditar = raiz.querySelector('[data-ident-editar-abrir]');
+    dialogoEditar?.addEventListener('close', () => geracaoEdicao.invalidar());
     abrirEditar?.addEventListener('click', async () => {
         const id = (escolha === 'unidade' ? referenciaDaUnidade?.id : referencia?.id) ?? '';
         if (!id || !formularioEditar || !dialogoEditar) return;
+        const minha = geracaoEdicao.nova();
         const erro = formularioEditar.querySelector('[data-editar-erro]');
         erro.classList.add('hidden');
         formularioEditar.reset();
@@ -450,10 +501,12 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         dialogoEditar.showModal?.();
         try {
             const resposta = await get(`${raiz.dataset.urlInformacoes.replace(/informacoes$/, 'informacoesParaEdicao')}/${encodeURIComponent(id)}`);
+            if (!geracaoEdicao.vigente(minha) || formularioEditar.dataset.modelo !== String(id)) return;  // a janela foi reaberta para outro cadastro
             formularioEditar.querySelector('[data-editar-corpo]').innerHTML = resposta.html ?? '';
             formularioEditar.elements.namedItem('versao').value = String(resposta.versao ?? 0);
             formularioEditar.elements.namedItem('operacao').value = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().replaceAll('-', '') : String(Date.now()) + Math.random().toString(16).slice(2, 20);
         } catch {
+            if (!geracaoEdicao.vigente(minha)) return;
             erro.textContent = 'Não foi possível carregar o cadastro para edição. Feche e tente de novo.';
             erro.classList.remove('hidden');
         }
@@ -468,8 +521,14 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         }
         erro.classList.add('hidden');
         try {
-            const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(formularioEditar.dataset.modelo)}`, new FormData(formularioEditar));
+            const alvoEdicao = formularioEditar.dataset.modelo;
+            const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(alvoEdicao)}`, new FormData(formularioEditar));
             dialogoEditar.close();
+            const atualRef = escolha === 'unidade' ? referenciaDaUnidade : referencia;
+            if (!atualRef || atualRef.id !== String(alvoEdicao)) {
+                mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });
+                return null;  // a OS já está com outro equipamento escolhido: nada da tela muda
+            }
             if (corpoLeitura) corpoLeitura.innerHTML = resposta.html ?? '';
             if (resumo) resumo.textContent = resposta.resumo ?? '';
             const atual = escolha === 'unidade' ? referenciaDaUnidade : referencia;
@@ -495,5 +554,5 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     atualizarUrls();
     aplicarEscolha();
     if (escolha === 'novo') atualizarResumoDoNovo();
-    if (cliente && unidadeWrapper) atualizarCliente();
+    if (cliente && unidadeWrapper) atualizarCliente(false);
 }

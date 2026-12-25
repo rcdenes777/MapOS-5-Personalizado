@@ -72,17 +72,17 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 
 ## Grupo B — Correções de cliente e equipamento
 
-### B01 — Alterar o cliente vinculado à OS
+### B01 — Cliente incorreto: a OS é cancelada com justificativa e uma nova OS é aberta com o cliente certo
 
-- **Pré-condições:** OS do A06 (cliente A); cliente B cadastrado.
-- **Procedimento:** Editar OS: trocar o cliente no campo Cliente e salvar.
-- **Resultado esperado:** A OS passa a pertencer ao cliente B e a alteração é gravada.
+- **Pré-condições:** OS aberta no nome do cliente A com equipamento; o correto era o cliente B (regra do proprietário).
+- **Procedimento:** Tentar trocar o cliente em Editar OS (a mensagem explica o caminho); cancelar a OS com a justificativa; abrir nova OS para o cliente B.
+- **Resultado esperado:** A troca é recusada com a mensagem da regra; a OS errada fica Cancelada com a justificativa no histórico; a nova OS nasce no cliente B.
 
-### B02 — Conferir se o cliente correto aparece na OS
+### B02 — Conferir se o cliente correto aparece na nova OS e o histórico da errada foi preservado
 
 - **Pré-condições:** B01 concluído.
-- **Procedimento:** Abrir a OS e recarregar.
-- **Resultado esperado:** Cabeçalho mostra o cliente B e não mais o cliente A.
+- **Procedimento:** Abrir a nova OS e a OS cancelada.
+- **Resultado esperado:** A nova OS mostra o cliente B; a OS cancelada continua mostrando o cliente A como foi registrada.
 
 ### B03 — Complementar informações técnicas do equipamento (abrir o cadastro técnico a partir da OS)
 
@@ -114,23 +114,23 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Na OS, bloco 1: conferir as diferenças e usar "Atualizar identificação técnica desta OS".
 - **Resultado esperado:** A OS passa a mostrar Inverter e 220 V; a diferença some; o registro anterior e a alteração ficam no histórico; só esta OS muda.
 
-### B08 — Substituir completamente o equipamento vinculado (de uma placa LG para uma Samsung)
+### B08 — Equipamento incorreto: a OS é cancelada com justificativa e uma nova OS é aberta com o equipamento certo
 
-- **Pré-condições:** OS vinculada ao cadastro LG (A04).
-- **Procedimento:** Na OS, bloco 1: procurar a operação de trocar o equipamento; usar a que existir (Editar identificação).
-- **Resultado esperado:** O vínculo passa para o cadastro Samsung, com códigos, marca, modelo e atributos do novo equipamento.
+- **Pré-condições:** OS aberta com a placa LG (A04); o correto era a Samsung (regra do proprietário).
+- **Procedimento:** Conferir que não há operação de trocar o equipamento; cancelar a OS com a justificativa; abrir nova OS com a placa Samsung.
+- **Resultado esperado:** A OS da LG fica Cancelada com a justificativa; a nova OS nasce vinculada à Samsung.
 
-### B09 — Conferir códigos, marca, modelo e atributos do novo equipamento
-
-- **Pré-condições:** B08.
-- **Procedimento:** Conferir o bloco 1 da OS depois da troca.
-- **Resultado esperado:** Dados do equipamento novo, sem sobras do anterior.
-
-### B10 — Verificar se não permaneceram atributos do equipamento anterior
+### B09 — Conferir códigos, marca, modelo e atributos da nova OS (equipamento correto)
 
 - **Pré-condições:** B08.
-- **Procedimento:** Conferir o bloco 1 e as informações complementares.
-- **Resultado esperado:** Nenhum atributo do equipamento anterior.
+- **Procedimento:** Abrir a nova OS e conferir o bloco 1.
+- **Resultado esperado:** Marca, modelo e códigos da Samsung.
+
+### B10 — Verificar se a nova OS não traz atributos do equipamento incorreto
+
+- **Pré-condições:** B08.
+- **Procedimento:** Procurar dados da LG na nova OS.
+- **Resultado esperado:** Nada da LG (marca, código PCB, linha).
 
 ### B11 — Verificar se outras OS vinculadas ao cadastro anterior permaneceram preservadas
 
@@ -211,6 +211,12 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Pré-condições:** OS do C10.
 - **Procedimento:** Editar recepção; alterar campos; Cancelar; reabrir.
 - **Resultado esperado:** Nada é gravado; o formulário reaberto mostra os dados originais.
+
+### C12 — Edição simultânea da recepção em duas abas (aba desatualizada não sobrescreve)
+
+- **Pré-condições:** OS do C10; três abas com "Editar recepção" abertas antes de qualquer gravação.
+- **Procedimento:** Aba 1 grava o defeito; aba 2 grava só a série; aba 3 (desatualizada) tenta gravar o defeito e, em outra tentativa, o selo.
+- **Resultado esperado:** A aba 2 NÃO desfaz o defeito da aba 1; a aba 3 é recusada com aviso claro nos dois campos que outra pessoa já mudou, e nada é regravado.
 
 ## Grupo D — Fotografias e anexos
 
@@ -342,6 +348,48 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Procurar a observação em: link público, A4, térmica e respostas do servidor sem login.
 - **Resultado esperado:** Nenhuma ocorrência fora do painel autenticado.
 
+### E12 — Edição simultânea do laudo em duas abas (aba desatualizada não sobrescreve)
+
+- **Pré-condições:** OS do E03.
+- **Procedimento:** Duas abas abrem "Editar laudo técnico"; a 1ª grava; a 2ª (desatualizada) tenta gravar.
+- **Resultado esperado:** A 2ª é recusada com aviso claro e o laudo da 1ª permanece.
+
+### E13 — Gravações simultâneas do mesmo texto (duas sessões no mesmo instante)
+
+- **Pré-condições:** OS com observação e defeito iguais para as duas pessoas (admin e técnico).
+- **Procedimento:** Repetir 8 vezes: as duas sessões enviam ao mesmo tempo o mesmo campo com a mesma base (observação técnica; depois o defeito da recepção).
+- **Resultado esperado:** Em cada rodada exatamente uma grava e a outra é recusada com aviso; o banco fica com o texto de quem gravou, nunca misturado.
+
+### E14 — Editor geral (Editar OS) desatualizado não desfaz o que outra aba salvou
+
+- **Pré-condições:** OS editável; "Editar OS" aberto numa aba enquanto a análise é salva em outra.
+- **Procedimento:** Salvar o laudo pela análise técnica; no editor geral antigo mudar SÓ o defeito e salvar; depois mudar o laudo antigo e salvar.
+- **Resultado esperado:** Na 1ª vez o defeito novo grava e o laudo novo permanece; na 2ª o editor geral recusa o laudo desatualizado e nada é sobrescrito.
+
+### E15 — P-1: Editar OS antigo, alterando só o defeito, não desfaz a situação mudada em outra aba
+
+- **Pré-condições:** OS Aberta com o Editar OS aberto numa aba.
+- **Procedimento:** Em outra aba, "Atualizar andamento" para Em Andamento; na aba antiga mudar SÓ o defeito e salvar.
+- **Resultado esperado:** O defeito novo grava e a situação continua Em Andamento (e o histórico mostra uma só mudança).
+
+### E16 — P-1: previsão, técnico e garantia mudados em outra aba permanecem
+
+- **Pré-condições:** OS com o Editar OS aberto numa aba.
+- **Procedimento:** Em outra aba do Editar OS, mudar a previsão de entrega e a garantia e salvar; na aba antiga mudar SÓ o defeito e salvar.
+- **Resultado esperado:** Defeito grava; previsão e garantia continuam as da outra aba.
+
+### E17 — P-1: mudar de propósito um campo que outra pessoa já mudou é recusado no campo
+
+- **Pré-condições:** OS com o Editar OS aberto numa aba.
+- **Procedimento:** Em outra aba, mudar a previsão e salvar; na aba antiga mudar a previsão para outra data e salvar.
+- **Resultado esperado:** A aba antiga é recusada com aviso no campo e a previsão da outra aba permanece.
+
+### E18 — P-1: duas abas mudando datas diferentes não deixam a previsão antes da entrada
+
+- **Pré-condições:** OS com entrada 25/12 e previsão 20/01; duas abas do Editar OS abertas.
+- **Procedimento:** A aba 1 muda só a entrada para 12/01 e salva; a aba 2 (velha) muda só a previsão para 06/01 e salva.
+- **Resultado esperado:** A aba 2 é recusada com aviso (o par resultante seria entrada 12/01 e previsão 06/01); o banco fica coerente.
+
 ## Grupo F — Peças, serviços e estoque
 
 ### F01 — Adicionar peça à OS
@@ -362,17 +410,17 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Adicionar Fusível 10A, quantidade 3.
 - **Resultado esperado:** Duas peças na lista; Fusível baixa para 27.
 
-### F04 — Alterar a quantidade de uma peça
+### F04 — Alterar a quantidade de uma peça no próprio item
 
-- **Pré-condições:** F03.
-- **Procedimento:** Procurar, na lista de peças, um controle para editar a quantidade.
-- **Resultado esperado:** A quantidade é alterada no próprio item.
+- **Pré-condições:** OS com 1 Relé 12V (lançado nesta execução); estoque conhecido.
+- **Procedimento:** Bloco 5: Alterar o Fusível; quantidade 1 → 4; Salvar.
+- **Resultado esperado:** A peça mostra Qtd. 4, o subtotal é recalculado e o estoque baixa só 3 (a diferença).
 
-### F05 — Conferir o ajuste correspondente no estoque
+### F05 — Conferir o ajuste correspondente no estoque (só pela diferença, sem duplicar)
 
 - **Pré-condições:** F04.
-- **Procedimento:** Conferir o saldo depois da alteração de quantidade.
-- **Resultado esperado:** Estoque ajustado pela diferença.
+- **Procedimento:** Conferir os eventos da linha; depois reduzir de 4 para 2.
+- **Resultado esperado:** Evento da inclusão (1) + evento da diferença (3); ao reduzir, devolução de 2; saldo final coerente e nenhum evento repetido.
 
 ### F06 — Retirar uma peça lançada incorretamente
 
@@ -398,11 +446,11 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Conferir o evento do Resistor.
 - **Resultado esperado:** Um evento de saída 100→95.
 
-### F10 — Corrigir o valor de uma peça lançada por R$ 100 para R$ 120
+### F10 — Corrigir o valor de uma peça lançada por R$ 100 para R$ 120 (no próprio item)
 
 - **Pré-condições:** OS aberta.
-- **Procedimento:** Lançar peça a R$ 100; corrigir: remover e lançar de novo a R$ 120 (não há edição no lugar).
-- **Resultado esperado:** Subtotal passa de R$ 100 para R$ 120 e o estoque fica coerente.
+- **Procedimento:** Lançar peça a R$ 100; Alterar o valor para R$ 120 e salvar.
+- **Resultado esperado:** O subtotal das peças sobe exatamente R$ 20, o estoque não se mexe (só o valor mudou) e a peça fica com R$ 120.
 
 ### F11 — Conferir o recálculo do orçamento
 
@@ -416,11 +464,11 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Bloco 5: Adicionar serviço; Troca de capacitor; quantidade 1.
 - **Resultado esperado:** Serviço listado e subtotal dos serviços R$ 80,00.
 
-### F13 — Corrigir o valor de um serviço
+### F13 — Corrigir o valor de um serviço (no próprio item)
 
 - **Pré-condições:** F12.
-- **Procedimento:** Remover o serviço e lançar de novo com valor R$ 95 (não há edição no lugar).
-- **Resultado esperado:** O serviço fica com o valor corrigido.
+- **Procedimento:** Alterar o serviço para R$ 95 e salvar.
+- **Resultado esperado:** O serviço fica com o valor corrigido e o subtotal dos serviços é R$ 95.
 
 ### F14 — Remover serviço lançado incorretamente
 
@@ -451,6 +499,132 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Pré-condições:** F01 a F16.
 - **Procedimento:** Abrir "Consultar custos internos do reparo".
 - **Resultado esperado:** Lista as peças, serviços e os custos registrados.
+
+### F19 — Aumentar a quantidade de uma peça: estoque baixa só a diferença
+
+- **Pré-condições:** Peça com 5 unidades na OS.
+- **Procedimento:** Alterar de 5 para 8.
+- **Resultado esperado:** Estoque baixa 3; um só evento novo; subtotal 8 × valor.
+
+### F20 — Diminuir a quantidade de uma peça: estoque devolve só a diferença
+
+- **Pré-condições:** F19.
+- **Procedimento:** Alterar de 8 para 6.
+- **Resultado esperado:** Estoque volta 2; evento de devolução ligado à linha; subtotal R$ 60,00.
+
+### F21 — Alterar só o valor de uma peça não mexe no estoque
+
+- **Pré-condições:** F20.
+- **Procedimento:** Mudar o valor de R$ 10,00 para R$ 12,50 e salvar.
+- **Resultado esperado:** Subtotal 6 × 12,50 = R$ 75,00; estoque e eventos iguais.
+
+### F22 — Salvar sem alterar nada não grava nem movimenta
+
+- **Pré-condições:** F21.
+- **Procedimento:** Abrir Alterar e salvar sem mudar.
+- **Resultado esperado:** Aviso de nenhuma alteração; nenhuma linha de histórico nova e nenhum evento.
+
+### F23 — Estoque insuficiente recusa a alteração e não grava nada
+
+- **Pré-condições:** Resistor com saldo conhecido.
+- **Procedimento:** Pedir uma quantidade acima do saldo disponível.
+- **Resultado esperado:** Mensagem de estoque insuficiente; quantidade, estoque e eventos intactos.
+
+### F24 — Quantidade inválida (zero, decimal em peça, vazia) é recusada
+
+- **Pré-condições:** F23.
+- **Procedimento:** Tentar 0, 2,5 e vazio.
+- **Resultado esperado:** Mensagem em cada caso e a linha continua com 6.
+
+### F25 — Alterar quantidade e valor de um serviço
+
+- **Pré-condições:** Serviço Diagnóstico R$ 50,00 na OS.
+- **Procedimento:** Alterar para quantidade 2 e valor R$ 60,00.
+- **Resultado esperado:** Subtotal R$ 120,00; serviço não tem estoque.
+
+### F26 — Desconto do item acompanha o novo valor
+
+- **Pré-condições:** Peça com desconto de 10% no item.
+- **Procedimento:** Alterar a quantidade.
+- **Resultado esperado:** O subtotal é calculado sobre o novo bruto com o mesmo desconto de 10%.
+
+### F27 — Desconto em reais que deixa de caber é recusado
+
+- **Pré-condições:** Peça com desconto de R$ 15 no item.
+- **Procedimento:** Reduzir o valor de modo que o bruto fique abaixo do desconto.
+- **Resultado esperado:** Recusado com explicação; nada muda e o estoque não se mexe.
+
+### F28 — Desconto geral da OS cai quando o total muda (regra existente)
+
+- **Pré-condições:** OS sem orçamento publicado, com desconto geral de R$ 5.
+- **Procedimento:** Alterar a quantidade de um item.
+- **Resultado esperado:** O desconto geral é removido e o aviso diz isso.
+
+### F29 — Desconto negociado do orçamento bloqueia a alteração (regra existente)
+
+- **Pré-condições:** OS com orçamento publicado e desconto geral negociado.
+- **Procedimento:** Alterar o item (pela tela e por POST direto).
+- **Resultado esperado:** Recusado com a mensagem de desconto negociado; nada muda.
+
+### F30 — Orçamento: alterar o item recalcula a prévia e tira a versão publicada do ar
+
+- **Pré-condições:** OS com orçamento v1 publicado e link.
+- **Procedimento:** Alterar quantidade e valor de um item; abrir a prévia e o link.
+- **Resultado esperado:** A prévia mostra o total novo; o link deixa de exibir a versão antiga; nova publicação cria a v2.
+
+### F31 — Aprovação anterior não vale para os valores alterados
+
+- **Pré-condições:** v2 do F30 aprovada pelo cliente.
+- **Procedimento:** Aprovar a v2 pelo link; alterar o valor de um item.
+- **Resultado esperado:** A aprovação fica na v2, marcada como de versão alterada; nova publicação (v3) volta a aguardar resposta.
+
+### F32 — Registro no histórico da OS
+
+- **Pré-condições:** F19 a F31.
+- **Procedimento:** Abrir o histórico da OS de apoio.
+- **Resultado esperado:** Cada alteração aparece como anotação com peça, quantidade e valor antes/depois.
+
+### F33 — Custos internos acompanham a nova quantidade
+
+- **Pré-condições:** F19 a F21.
+- **Procedimento:** Abrir "Consultar custos internos do reparo".
+- **Resultado esperado:** A linha do Resistor mostra a quantidade atual (6) e a soma dos custos bate com as linhas.
+
+### F34 — Persistência: recarregar e reabrir o formulário mostra os valores atuais
+
+- **Pré-condições:** F19 a F21.
+- **Procedimento:** Recarregar a OS; abrir Alterar.
+- **Resultado esperado:** O formulário vem preenchido com quantidade 6 e valor 12,50; cancelar não grava.
+
+### F35 — Duas abas alterando o mesmo item: a desatualizada é recusada, sem estoque duplicado
+
+- **Pré-condições:** Duas abas com Alterar aberto para o mesmo item.
+- **Procedimento:** A primeira muda a quantidade; a segunda tenta mudar para outro valor.
+- **Resultado esperado:** A segunda recebe o aviso de item alterado por outra pessoa; só um movimento de estoque.
+
+### F36 — Dois envios simultâneos do mesmo item: só um vale, um único movimento de estoque
+
+- **Pré-condições:** Item de peça com base conhecida.
+- **Procedimento:** 8 rodadas de dois envios no mesmo instante (admin e técnico) com a mesma base.
+- **Resultado esperado:** Em cada rodada [200, 422]; estoque e eventos mudam uma só vez, só pela diferença de quem gravou.
+
+### F37 — Permissões no servidor: leitura não altera; técnico sem financeiro altera só a quantidade
+
+- **Pré-condições:** Perfis leitura e restrito (sem vLancamento).
+- **Procedimento:** POST direto de cada perfil; o técnico tenta enviar valor.
+- **Resultado esperado:** Leitura: 403, nada muda. Técnico: quantidade ok; com valor enviado: 403; valor da linha intacto.
+
+### F39 — Valor zero não é aceito na alteração (zero seria lido como preço do cadastro)
+
+- **Pré-condições:** Serviço Diagnóstico 1,25 × R$ 60,00 e uma peça com valor.
+- **Procedimento:** Alterar o valor para 0,00 (serviço e peça), pela tela e por POST direto.
+- **Resultado esperado:** Recusado com a explicação (brinde = desconto de 100%); linha e totais intactos; o desconto de 100% do item é o caminho do brinde.
+
+### F40 — Tetos de quantidade e valor são recusados antes de mexer no estoque
+
+- **Pré-condições:** Peça com 3 unidades a R$ 10,00 (estoque conhecido).
+- **Procedimento:** Alterar para 2 × R$ 99.999.999,99, para valor acima do teto e para quantidade acima de 1.000.000, pela tela e por POST direto.
+- **Resultado esperado:** Recusado com a explicação; linha, subtotal e estoque intactos; nenhum evento novo.
 
 ## Grupo G — Orçamento
 
@@ -746,6 +920,12 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Abrir as duas OS e procurar os controles de edição.
 - **Resultado esperado:** Entregue/faturada: itens travados, textos técnicos editáveis. Cancelada: nada editável, e o servidor recusa.
 
+### I16 — Alterar item de OS cancelada, entregue ou de outra OS: o servidor recusa
+
+- **Pré-condições:** OS cancelada (I10), OS entregue/quitada (I01–I07) e item de outra OS.
+- **Procedimento:** POST direto em cada caso.
+- **Resultado esperado:** Cancelada, entregue e item alheio recusados; nenhum evento de estoque criado.
+
 ## Grupo J — Interface, navegação e permissões
 
 ### J01 — Conferir a organização visual aprovada pelo proprietário
@@ -855,4 +1035,10 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Pré-condições:** OS entregue com tudo.
 - **Procedimento:** Conferir cada controle do inventário.
 - **Resultado esperado:** Todos os 24 itens do inventário (docs/trifase/os-visualizacao/INVENTARIO.md) estão acessíveis.
+
+### J19 — Destaque da ação da barra preservado ao fechar uma confirmação interna
+
+- **Pré-condições:** OS com anexos.
+- **Procedimento:** Barra: Anexos; excluir um anexo (abre a confirmação); Esc fecha só a confirmação.
+- **Resultado esperado:** A janela Anexos continua aberta e a ação continua destacada; ao fechar a janela, o destaque some.
 

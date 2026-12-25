@@ -140,6 +140,9 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
     const geracaoModelo = criarGeracao();
     const geracaoUnidade = criarGeracao();
     const geracaoEdicao = criarGeracao();
+    // Seleção "resolvida": o id que está no campo e cuja ficha já foi carregada e mostrada. Id diferente = escolha ainda em trânsito.
+    let modeloResolvido = modeloId?.value ?? '';
+    let unidadeResolvida = unidadeId?.value ?? '';
     let pendentes = 0;  // cadastros em carregamento: enquanto houver, a OS não deve ser enviada com a informação anterior
 
     iniciarAutocompletes(raiz, { doc });
@@ -235,6 +238,9 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             // Respostas ainda a caminho pertencem ao painel anterior: não podem escrever no novo.
             geracaoModelo.invalidar();
             geracaoUnidade.invalidar();
+            // Escolha ainda em trânsito (o id já está no campo, a ficha não chegou): é descartada em vez de ficar com id e ficha de itens diferentes.
+            if (modeloId?.value && modeloId.value !== modeloResolvido) limparReferencia();
+            if (unidadeId?.value && unidadeId.value !== unidadeResolvida) limparUnidade();
             escolha = radio.value;
             aplicarEscolha();
         });
@@ -256,6 +262,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
 
     function limparReferencia(aviso = false) {
         geracaoModelo.invalidar();
+        modeloResolvido = '';
         if (!referencia && !modeloId?.value) return;
         referencia = null;
         if (modeloId) modeloId.value = '';
@@ -376,6 +383,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             if (!geracaoModelo.vigente(minha) || escolha !== 'cadastrado' || modeloId?.value !== String(item.id)) return;  // outra escolha, outro modo ou limpeza aconteceu enquanto carregava
             mostrarReferencia(carregada);
             referencia = carregada.dados;
+            modeloResolvido = String(item.id);
             descrever(item.valor);
             definirTecnicoVisivel();
             atualizarEscopoDaEscolha();
@@ -403,6 +411,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
 
     function limparUnidade() {
         geracaoUnidade.invalidar();
+        unidadeResolvida = '';
         referenciaDaUnidade = null;
         if (unidadeId) unidadeId.value = '';
         if (unidadeTexto) {
@@ -437,6 +446,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
                 referenciaDaUnidade = null;
             }
         }
+        unidadeResolvida = String(item?.id ?? '');
         descrever(item?.valor ?? '');
         definirTecnicoVisivel();
         atualizarEscopoDaEscolha();
@@ -564,7 +574,10 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
 
     // Não deixa enviar a OS enquanto o cadastro escolhido ainda está carregando: a tela e o envio ficariam com a informação anterior.
     formulario?.addEventListener('submit', (evento) => {
-        if (pendentes > 0) {
+        const emTransito = pendentes > 0
+            || (escolha === 'cadastrado' && Boolean(modeloId?.value) && modeloId.value !== modeloResolvido)
+            || (escolha === 'unidade' && Boolean(unidadeId?.value) && unidadeId.value !== unidadeResolvida);
+        if (emTransito) {
             evento.preventDefault();
             evento.stopImmediatePropagation();
             mostrarToast({ variante: 'info', mensagem: 'Aguarde o equipamento terminar de carregar e envie de novo.' });

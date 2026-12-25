@@ -44,7 +44,7 @@ Selo e série pertencem à unidade física. **IMEI** só aparece quando o tipo e
 ## Provas (laboratório sintético, dados fictícios)
 - PHPUnit 2572, PHPStan limpo, JS 234, escape e script inline sem novidades.
 - MySQL real 24/24 em duas rodadas (incluídos C13: criação rápida simultânea de categoria e tipo; C14: edição simultânea pela OS).
-- Navegador: identificação na OS 145, cadastros antigos 9, cadastro geral (regressão) 148, troca em garantia 9, matriz de flag 16 (desligada, ligada, falha de histórico), anotações internas (portal real, impressões, WhatsApp por teste de unidade) 11. Mutação confirmada: sem a checagem de geração e com a limpeza de unidade na inicialização, as provas de corrida e do link antigo falham.
+- Navegador: identificação na OS 148, cadastros antigos 9, cadastro geral (regressão) 148, troca em garantia 9, matriz de flag 16 (desligada, ligada, falha de histórico), anotações internas (portal real, impressões, WhatsApp por teste de unidade) 11. Mutação confirmada: sem a checagem de geração e com a limpeza de unidade na inicialização, as provas de corrida e do link antigo falham.
 - Capturas (claro, escuro, 1280 e 390 px) em `testes/tarefa-002/evidencias/`: 01 abertura completa; 02 categoria; 03 tipo; 04 placa selecionada (recolhido); 05 informações expandidas; 06 editar cadastro; 07 categoria rápida; 08 tipo rápido; 09 equipamento novo; 10 recepção; 11 situação e prazos; 12 recepção com IMEI; 13 outra categoria (fonte ATX).
 
 ## Ressalvas

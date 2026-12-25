@@ -626,6 +626,12 @@ Cenário bloqueado ou não executado **nunca** conta como aprovado.
 - **Procedimento:** Alterar para 2 × R$ 99.999.999,99, para valor acima do teto e para quantidade acima de 1.000.000, pela tela e por POST direto.
 - **Resultado esperado:** Recusado com a explicação; linha, subtotal e estoque intactos; nenhum evento novo.
 
+### F41 — Linha antiga de valor zero (usa o preço do cadastro) respeita os tetos e o valor efetivo
+
+- **Pré-condições:** Serviço de catálogo R$ 150,00 lançado com valor de linha 0,00 (aceito na inclusão).
+- **Procedimento:** Alterar só a quantidade para 1.000.000 (acima do teto do valor da linha) e depois para 2.
+- **Resultado esperado:** A quantidade de 1.000.000 é recusada (150 × 1.000.000 passa do teto); com 2 grava, o valor da linha continua 0,00 e o subtotal é 2 × R$ 150,00 = R$ 300,00; o total da prévia bate com os itens.
+
 ## Grupo G — Orçamento
 
 ### G01 — Gerar orçamento

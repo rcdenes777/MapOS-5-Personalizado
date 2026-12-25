@@ -6,12 +6,12 @@ Rodada de 2026-12-25. Ambiente: laboratório sintético (MySQL 8.4, PHP 8.5, lim
 
 | Situação | Cenários |
 | --- | ---: |
-| APROVADO | 167 |
+| APROVADO | 168 |
 | REPROVADO | 0 |
 | BLOQUEADO | 0 |
 | NÃO EXECUTADO | 0 |
 | NÃO APLICÁVEL | 0 |
-| **Total** | **167** |
+| **Total** | **168** |
 
 ## Resultado por cenário
 
@@ -116,6 +116,7 @@ Rodada de 2026-12-25. Ambiente: laboratório sintético (MySQL 8.4, PHP 8.5, lim
 | F37 | Permissões no servidor: leitura não altera; técnico sem financeiro altera só a quantidade | APROVADO |  | F37.png |
 | F39 | Valor zero não é aceito na alteração (zero seria lido como preço do cadastro) | APROVADO |  | F39.png |
 | F40 | Tetos de quantidade e valor são recusados antes de mexer no estoque | APROVADO |  | F40.png |
+| F41 | Linha antiga de valor zero (usa o preço do cadastro) respeita os tetos e o valor efetivo | APROVADO |  | F41.png |
 | G01 | Gerar orçamento | APROVADO |  | G01.png |
 | G02 | Conferir individualmente peças, serviços e valores | APROVADO |  | G02.png |
 | G03 | Conferir o valor total | APROVADO |  | G03.png |
@@ -188,6 +189,6 @@ Rodada de 2026-12-25. Ambiente: laboratório sintético (MySQL 8.4, PHP 8.5, lim
 ## Observações da rodada
 - **Regra do proprietário para cliente ou equipamento incorretos:** cancelar a OS com justificativa e abrir outra (`DECISAO-IDENTIFICACAO-INCORRETA.md`). B01, B02, B08, B09 e B10 verificam esse caminho de ponta a ponta; não são funcionalidades pendentes.
 - **P-1 (Editar OS desatualizado):** E15 a E18 (situação, previsão, garantia, técnico, datas cruzadas e conflito explícito) e E13/E14 (envios simultâneos).
-- **Alterar quantidade e valor no item:** F04, F05, F10, F13 e F19 a F40 (estoque só pela diferença, descontos, orçamento, permissões, concorrência, tetos, valor zero) e I16 (bloqueios do servidor).
+- **Alterar quantidade e valor no item:** F04, F05, F10, F13 e F19 a F41 (estoque só pela diferença, descontos, orçamento, permissões, concorrência, tetos, valor zero) e I16 (bloqueios do servidor).
 - **Achado já existente (fora do escopo):** token CSRF por aba. O sistema renova o token a cada gravação; uma aba antiga que tenta enviar um formulário comum depois de outra aba ter gravado recebe a página 403 do CodeIgniter.
 - **E10:** o link público não mostra o laudo (por desenho); o cliente vê o laudo na impressão A4 e no portal, ambos conferidos.

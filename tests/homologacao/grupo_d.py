@@ -97,10 +97,12 @@ def d06(m):
     p = m.admin
     abrir_os(p, os_id)
     antes = n_anexos(os_id)
-    idx = sql('SELECT idAnexos FROM anexos WHERE os_id=%s ORDER BY idAnexos DESC LIMIT 1', (os_id,))[0]['idAnexos']
     p.click('.os-ref-barra >> text=Anexos')
     p.wait_for_selector('#os-dlg-anexos[open]')
-    p.locator('#os-dlg-anexos button[aria-label^="Excluir"], #os-dlg-anexos [data-modal-abrir="excluir-anexo"]').first.click()
+    alvo = p.locator('#os-dlg-anexos button[aria-label^="Excluir"], #os-dlg-anexos [data-modal-abrir="excluir-anexo"]').first
+    idx = int(alvo.get_attribute('data-valor-id'))  # exatamente a foto que será removida
+    ck(um('SELECT COUNT(*) FROM anexos WHERE idAnexos=%s', (idx,)) == 1, 'a foto escolhida existe antes de remover', idx)
+    alvo.click()
     p.wait_for_selector('dialog#excluir-anexo[open]')
     p.locator('dialog#excluir-anexo button:has-text("Excluir")').last.click()
     p.wait_for_timeout(2200)

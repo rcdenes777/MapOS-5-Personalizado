@@ -584,3 +584,39 @@ def f37(m):
     ck(r.status == 200 and float(l['quantidade']) == 4 and float(l['preco']) == 3.0 and float(l['subTotal']) == 12.0, 'técnico: só a quantidade muda e o valor se mantém (R$ 3,00 × 4 = R$ 12,00)', (r.status, l))
     abrir_os(tec, os_id)
     ck(tec.locator(f'#alterar-produto-{item} [name=preco]').count() == 0, 'o formulário do técnico não tem o campo de valor')
+
+
+@cenario('F39', 'Valor zero não é aceito na alteração (zero seria lido como preço do cadastro)', 'Serviço Diagnóstico 1,25 × R$ 60,00 e uma peça com valor.', 'Alterar o valor para 0,00 (serviço e peça), pela tela e por POST direto.',
+         'Recusado com a explicação (brinde = desconto de 100%); linha e totais intactos; o desconto de 100% do item é o caminho do brinde.')
+def f39(m):
+    os_id = _os_alt(m)
+    p = m.admin
+    add_item(p, os_id, 'servico', 'Diagnóstico', 1.25, '60,00')
+    item = item_id(os_id, 'Diagnóstico', 'servico')
+    antes = linha_item(os_id, item, 'servico')
+    msgs = alterar_item(p, os_id, item, 'servico', preco='0,00')
+    ck(any('maior que zero' in x.lower() for x in msgs), 'a tela recusa com a explicação', msgs)
+    ck(linha_item(os_id, item, 'servico') == antes, 'a linha do serviço ficou intacta', linha_item(os_id, item, 'servico'))
+    r = post(p, 'os/alterarServico', idOs=str(os_id), idItem=str(item), quantidade='1.25', preco='0,00')
+    ck(r.status == 422 and linha_item(os_id, item, 'servico') == antes, 'o servidor recusa o POST direto', (r.status, r.text()[:100]))
+    peca = item_id(os_id, 'Resistor 10k')
+    antes_peca = linha_item(os_id, peca)
+    r = post(p, 'os/alterarProduto', idOs=str(os_id), idItem=str(peca), quantidade=str(int(antes_peca['quantidade'])), preco='0')
+    ck(r.status == 422 and linha_item(os_id, peca) == antes_peca, 'peça: valor zero também é recusado', r.status)
+    p.goto(BASE + f'trifase_orcamentos/visualizar/{os_id}')
+    soma = round(sum(float(x['subTotal']) for k in ('pecas', 'servicos') for x in itens_os(os_id)[k]), 2)
+    ck(moeda(corpo(p).split('Total do orçamento')[1]) == soma, 'a prévia do orçamento continua igual à soma dos itens (sem divergência de zero)', soma)
+
+
+@cenario('F40', 'Tetos de quantidade e valor são recusados antes de mexer no estoque', 'Peça com 3 unidades a R$ 10,00 (estoque conhecido).', 'Alterar para 2 × R$ 99.999.999,99, para valor acima do teto e para quantidade acima de 1.000.000, pela tela e por POST direto.',
+         'Recusado com a explicação; linha, subtotal e estoque intactos; nenhum evento novo.')
+def f40(m):
+    os_id, item = _peca(m, 'Relé 12V', 3, '10,00')
+    p = m.admin
+    antes, saldo, ev0 = linha_item(os_id, item), estoque('Relé 12V'), len(mov_item(os_id, item))
+    msgs = alterar_item(p, os_id, item, quantidade=2, preco='99.999.999,99')
+    ck(any('limite' in x.lower() for x in msgs), 'a tela recusa a linha acima do teto', msgs)
+    for campos in ({'quantidade': '2', 'preco': '99999999,99'}, {'quantidade': '3', 'preco': '100000000,00'}, {'quantidade': '1000001', 'preco': '10,00'}):
+        r = post(p, 'os/alterarProduto', idOs=str(os_id), idItem=str(item), **campos)
+        ck(r.status == 422, f'POST {campos} recusado', (r.status, r.text()[:100]))
+    ck(linha_item(os_id, item) == antes and estoque('Relé 12V') == saldo and len(mov_item(os_id, item)) == ev0, 'linha, estoque e eventos intactos')

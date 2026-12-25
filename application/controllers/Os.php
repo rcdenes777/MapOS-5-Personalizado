@@ -518,6 +518,14 @@ class Os extends MY_Controller
                     $dados[$campoProtegido] = osValorAtualDoCampo($lock->os, $campoProtegido);
                 }
             }
+            // O par entrada/previsão foi validado com os valores que a tela mostrava; depois de trazer para dentro os campos que a pessoa não tocou, o
+            // registro combinado precisa continuar coerente (uma pessoa mudou só a entrada e outra só a previsão).
+            if ($this->camposNaoTocados !== [] && ($dados['dataInicial'] ?? '') !== '' && ($dados['dataFinal'] ?? '') !== '' && $dados['dataFinal'] < $dados['dataInicial']) {
+                $lock->finalizar(false);
+                $this->erroEquipamentoNovaOs = 'A previsão ficaria anterior à entrada, porque outra pessoa alterou uma das duas datas depois que você abriu a edição. Recarregue a OS e confira as datas.';
+
+                return null;
+            }
             if ($this->db->table_exists('trifase_cancelamentos') && $dados['status'] !== $lock->os->status
                 && ($dados['status'] === 'Cancelado' || $lock->os->status === 'Cancelado')) {
                 $this->erroEquipamentoNovaOs = 'Use o fluxo de cancelamento com conferência. Preserve a OS cancelada e abra outro atendimento.';
@@ -1842,6 +1850,22 @@ class Os extends MY_Controller
                 $preco = round((float) $informado, 2);
             }
         }
+        // Tetos das colunas (DECIMAL(10,2) e quantidade) conferidos ANTES de qualquer movimentação: valor acima deles seria truncado em silêncio
+        // pelo banco e o estoque já teria mudado.
+        if ($erros === []) {
+            if ($quantidade > 1000000) {
+                $erros['quantidade'] = 'A quantidade passa do limite permitido (1.000.000).';
+            } elseif ($verValores && $preco > 99999999.99) {
+                $erros['preco'] = 'O valor passa do limite permitido (R$ 99.999.999,99).';
+            } elseif (round($preco * $quantidade, 2) > 99999999.99) {
+                $erros['quantidade'] = 'O valor da linha (quantidade × valor) passa do limite permitido (R$ 99.999.999,99).';
+            }
+        }
+        // Valor zero é lido pelo sistema como "usar o preço do cadastro" (linhas antigas): gravá-lo agora mostraria um valor e guardaria outro.
+        // Brinde é o desconto de 100% do item. Linha que já está com zero e não é tocada no valor segue como estava.
+        if ($erros === [] && $verValores && round($preco, 2) <= 0.0 && round((float) $item->preco, 2) > 0.0) {
+            $erros['preco'] = 'Informe um valor maior que zero. Para dar o item sem cobrança, use o desconto de 100% do item.';
+        }
         $controleEstoque = (bool) ($this->data['configuration']['control_estoque'] ?? false);
         $diferenca = $erros === [] && $produto ? (int) $quantidade - (int) $item->quantidade : 0;
         if ($erros === [] && $produto && $controleEstoque && $diferenca > 0 && $cadastro !== null && $diferenca > (float) $cadastro->estoque) {
@@ -1855,6 +1879,9 @@ class Os extends MY_Controller
 
         $quantidade = $produto ? (int) $quantidade : (float) $quantidade;
         $mudouPreco = $verValores && round((float) $item->preco, 2) !== round($preco, 2);
+        if (! $mudouPreco) {
+            $preco = $precoAtual; // valor não tocado: vale o efetivo da linha (em linha antiga de valor zero, o do cadastro), como o resto do sistema lê
+        }
         if (round((float) $item->quantidade, 3) === round((float) $quantidade, 3) && ! $mudouPreco) {
             $this->responderJson(200, ['result' => true, 'message' => 'Nenhuma alteração para salvar.']);
 

@@ -419,3 +419,22 @@ def e17(m):
     ck(str(um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,))) == '2027-02-01', 'a previsão da outra aba permaneceu', um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,)))
     antiga.close()
     nova.close()
+
+
+@cenario('E18', 'P-1: duas abas mudando datas diferentes não deixam a previsão antes da entrada', 'OS com entrada 25/12 e previsão 20/01; duas abas do Editar OS abertas.',
+         'A aba 1 muda só a entrada para 12/01 e salva; a aba 2 (velha) muda só a previsão para 06/01 e salva.', 'A aba 2 é recusada com aviso (o par resultante seria entrada 12/01 e previsão 06/01); o banco fica coerente.')
+def e18(m):
+    os_id = _os_p1(m)
+    sql("UPDATE os SET dataInicial='2026-12-25', dataFinal='2027-01-20' WHERE idOs=%s", (os_id,))
+    a, b = m.nova_aba(), m.nova_aba()
+    for p in (a, b):
+        p.goto(BASE + f'os/editar/{os_id}')
+        p.wait_for_selector('[name=dataInicial]')
+    _salvar_geral(a, dataInicial='2027-01-12')
+    ck(str(um('SELECT dataInicial FROM os WHERE idOs=%s', (os_id,))) == '2027-01-12', 'a aba 1 gravou a nova entrada')
+    _salvar_geral(b, dataFinal='2027-01-06')
+    ck('anterior à entrada' in corpo(b), 'a aba 2 é recusada com aviso das datas', corpo(b)[:200])
+    dados = sql('SELECT dataInicial, dataFinal FROM os WHERE idOs=%s', (os_id,))[0]
+    ck(str(dados['dataInicial']) == '2027-01-12' and str(dados['dataFinal']) == '2027-01-20', 'o banco continua coerente (entrada 12/01, previsão 20/01)', dados)
+    a.close()
+    b.close()

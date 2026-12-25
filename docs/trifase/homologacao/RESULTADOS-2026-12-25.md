@@ -6,12 +6,12 @@ Rodada de 2026-12-25. Ambiente: laboratório sintético (MySQL 8.4, PHP 8.5, lim
 
 | Situação | Cenários |
 | --- | ---: |
-| APROVADO | 135 |
-| REPROVADO | 3 |
-| BLOQUEADO | 4 |
-| NÃO EXECUTADO | 1 |
-| NÃO APLICÁVEL | 3 |
-| **Total** | **146** |
+| APROVADO | 134 |
+| REPROVADO | 2 |
+| BLOQUEADO | 3 |
+| NÃO EXECUTADO | 0 |
+| NÃO APLICÁVEL | 2 |
+| **Total** | **141** |
 
 ## Resultado por cenário
 

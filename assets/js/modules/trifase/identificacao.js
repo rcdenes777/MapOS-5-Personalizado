@@ -266,6 +266,19 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         atualizarTipoObrigatorio();
     }
 
+    /** Depois de salvar o cadastro geral, toda ficha guardada ou em uso dele passa a ser a nova. */
+    function atualizarFichas(alvo, resposta) {
+        const dadosNovos = { tipo_id: resposta.tipo_id ?? '', categoria_id: resposta.categoria_id ?? '', resumo: resposta.resumo ?? '', marca: resposta.marca ?? '' };
+        for (const [chave, guardada] of fichas) {
+            if (guardada.dados.id === String(alvo)) {
+                fichas.set(chave, { ...guardada, resposta, dados: { ...guardada.dados, ...dadosNovos } });
+            }
+        }
+        for (const atual of [referencia, referenciaDaUnidade]) {
+            if (atual && atual.id === String(alvo)) Object.assign(atual, dadosNovos);
+        }
+    }
+
     function esvaziarFicha() {
         if (corpoLeitura) corpoLeitura.replaceChildren();
         if (resumo) resumo.textContent = '';
@@ -286,6 +299,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         if (guardada) {
             mostrarReferencia(guardada);
             fichaDe = chave;
+            if (guardada.rotulo) descrever(guardada.rotulo);  // a descrição do produto acompanha a seleção reexibida
             if (escolha === 'cadastrado') referencia = guardada.dados;
             else referenciaDaUnidade = guardada.dados;
             return;
@@ -418,7 +432,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
             referencia = carregada.dados;
             modeloResolvido = String(item.id);
             fichaDe = `modelo:${item.id}`;
-            fichas.set(fichaDe, carregada);
+            fichas.set(fichaDe, { ...carregada, rotulo: item.valor });
             descrever(item.valor);
             definirTecnicoVisivel();
             atualizarEscopoDaEscolha();
@@ -478,7 +492,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
                 mostrarReferencia(carregada);
                 referenciaDaUnidade = carregada.dados;
                 fichaDe = `unidade:${item?.id}`;
-                fichas.set(fichaDe, carregada);
+                fichas.set(fichaDe, { ...carregada, rotulo: item?.valor ?? '' });
             } catch {
                 if (!geracaoUnidade.vigente(minha)) return;
                 referenciaDaUnidade = null;
@@ -582,6 +596,7 @@ export default function iniciar(raiz, { get = getPadrao, post = postPadrao, doc 
         try {
             const alvoEdicao = formularioEditar.dataset.modelo;
             const resposta = await post(`${raiz.dataset.urlEditar}/${encodeURIComponent(alvoEdicao)}`, new FormData(formularioEditar));
+            atualizarFichas(alvoEdicao, resposta);  // o cadastro mudou no servidor: as fichas guardadas dele (em qualquer modo) acompanham, mesmo com a janela já fechada
             if (!geracaoEdicao.vigente(minhaJanela)) {
                 // A janela foi fechada ou reaberta para outro cadastro durante o envio: o cadastro foi salvo, mas nada da janela atual muda.
                 mostrarToast({ variante: 'success', mensagem: resposta.message || 'Cadastro atualizado.' });

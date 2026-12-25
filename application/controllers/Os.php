@@ -203,22 +203,28 @@ class Os extends MY_Controller
                 [$dados, $erros] = osDadosDoFormulario($this->input->post());
             }
 
-            // Edição simultânea: texto que esta pessoa não tocou não é regravado (preserva o que outra pessoa salvou depois pelos editores locais);
-            // texto que ela mudou e que outra pessoa já tinha mudado é recusado, e não sobrescrito.
+            // Edição simultânea: campo que esta pessoa não tocou não é regravado (preserva o que outra pessoa salvou depois, inclusive a situação
+            // pelo "Atualizar andamento"); campo que ela mudou e que outra pessoa já tinha mudado é recusado no próprio campo, e não sobrescrito.
             if ($erros === [] && $os !== null) {
-                foreach (self::TEXTOS_DA_OS as $campoTexto) {
-                    $baseEnviada = $this->input->post('base_' . $campoTexto);
+                $atuais = osBasesDoRegistro($os);
+                foreach (OS_CAMPOS_PROTEGIDOS as $campoProtegido) {
+                    $baseEnviada = $this->input->post('base_' . $campoProtegido);
                     if (! is_string($baseEnviada)) {
                         continue;
                     }
-                    if (hash_equals($baseEnviada, osBaseDoTexto((string) $this->input->post($campoTexto)))) {
-                        unset($dados[$campoTexto]);
+                    if (hash_equals($baseEnviada, osBaseDoTexto((string) $this->input->post($campoProtegido)))) {
+                        $this->camposNaoTocados[] = $campoProtegido;
+                        if (in_array($campoProtegido, self::TEXTOS_DA_OS, true)) {
+                            unset($dados[$campoProtegido]);
+                        } else {
+                            $dados[$campoProtegido] = osValorAtualDoCampo($os, $campoProtegido);
+                        }
 
                         continue;
                     }
-                    $this->basesTexto[$campoTexto] = $baseEnviada;
-                    if (! hash_equals($baseEnviada, osBaseDoTexto(osTextoParaEdicao((string) $os->$campoTexto)))) {
-                        $erros[$campoTexto] = 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Copie o que escreveu, recarregue a OS e refaça a alteração.';
+                    $this->basesTexto[$campoProtegido] = $baseEnviada;
+                    if (! hash_equals($baseEnviada, $atuais[$campoProtegido])) {
+                        $erros[OS_CAMPO_VISIVEL[$campoProtegido] ?? $campoProtegido] = 'Este campo foi alterado por outra pessoa depois que você abriu a edição. Copie o que escreveu, recarregue a OS e refaça a alteração.';
                     }
                 }
             }
@@ -239,7 +245,7 @@ class Os extends MY_Controller
                 $erros['cliente'] = 'Este equipamento pertence a outro cliente. Escolha o cliente cadastrado na unidade.';
             }
             if ($erros === [] && $os !== null && ! trifaseEquipamentoClienteValido($this->db, (int) $os->idOs, (int) $dados['clientes_id'])) {
-                $erros['cliente'] = 'A OS identifica uma unidade deste cliente. A troca de proprietário exige um fluxo próprio.';
+                $erros['cliente'] = 'Esta OS já identifica um equipamento do cliente atual. Para corrigir o cliente, cancele esta OS com a justificativa e abra uma nova OS com o cliente correto.';
             }
 
             if ($erros === []) {
@@ -269,9 +275,10 @@ class Os extends MY_Controller
         $this->data['os'] = $os;
         $this->data['basesTexto'] = [];
         if ($os !== null) {
-            foreach (self::TEXTOS_DA_OS as $campoTexto) {
-                $postada = $this->input->post('base_' . $campoTexto);
-                $this->data['basesTexto'][$campoTexto] = is_string($postada) ? $postada : osBaseDoTexto(osTextoParaEdicao((string) $os->$campoTexto));
+            $atuaisParaView = osBasesDoRegistro($os);
+            foreach (OS_CAMPOS_PROTEGIDOS as $campoProtegido) {
+                $postada = $this->input->post('base_' . $campoProtegido);
+                $this->data['basesTexto'][$campoProtegido] = is_string($postada) ? $postada : $atuaisParaView[$campoProtegido];
             }
         }
         $this->data['valores'] = osValoresDoFormulario(
@@ -475,8 +482,11 @@ class Os extends MY_Controller
     /** Textos que o formulário geral só regrava quando a PESSOA os mudou (base = o que a tela dela mostrou). */
     private const TEXTOS_DA_OS = ['descricaoProduto', 'defeito', 'laudoTecnico', 'observacoes'];
 
-    /** @var array<string, string> bases dos textos realmente alterados nesta gravação (conferidas de novo sob a trava da OS) */
+    /** @var array<string, string> bases dos campos realmente alterados nesta gravação (conferidas de novo sob a trava da OS) */
     private array $basesTexto = [];
+
+    /** @var list<string> campos que a pessoa não tocou: sob a trava, recebem o valor do momento em vez do que a tela dela mostrava */
+    private array $camposNaoTocados = [];
 
     private function salvarOs(object $os, array $dados): ?int
     {
@@ -494,12 +504,18 @@ class Os extends MY_Controller
         }
         $lock = new Trifase_os_lock($this->db, (int) $os->idOs);
         try {
-            foreach ($this->basesTexto as $campoTexto => $baseTexto) {
-                if (! hash_equals($baseTexto, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->$campoTexto)))) {
+            $atuaisSobTrava = osBasesDoRegistro($lock->os);
+            foreach ($this->basesTexto as $campoProtegido => $baseEnviada) {
+                if (! hash_equals($baseEnviada, $atuaisSobTrava[$campoProtegido])) {
                     $lock->finalizar(false);
-                    $this->erroEquipamentoNovaOs = 'O texto "' . $campoTexto . '" foi alterado por outra pessoa enquanto você salvava. Recarregue a OS e refaça a alteração.';
+                    $this->erroEquipamentoNovaOs = 'O campo "' . $campoProtegido . '" foi alterado por outra pessoa enquanto você salvava. Recarregue a OS e refaça a alteração.';
 
                     return null;
+                }
+            }
+            foreach ($this->camposNaoTocados as $campoProtegido) {
+                if (! in_array($campoProtegido, self::TEXTOS_DA_OS, true)) {
+                    $dados[$campoProtegido] = osValorAtualDoCampo($lock->os, $campoProtegido);
                 }
             }
             if ($this->db->table_exists('trifase_cancelamentos') && $dados['status'] !== $lock->os->status
@@ -510,7 +526,7 @@ class Os extends MY_Controller
             }
             if (! trifaseEquipamentoClienteValido($this->db, (int) $os->idOs, (int) $dados['clientes_id'])) {
                 $lock->finalizar(false);
-                $this->erroEquipamentoNovaOs = 'Não é possível trocar o cliente de uma OS com unidade identificada.';
+                $this->erroEquipamentoNovaOs = 'Esta OS já identifica um equipamento do cliente atual. Para corrigir o cliente, cancele esta OS com a justificativa e abra uma nova OS com o cliente correto.';
                 return null;
             }
             if (trifaseFinanceiroHabilitado() && ((int) $lock->os->faturado === 1 || trifaseFinanceiroOsGerida($this->db, (int) $os->idOs))) {

@@ -326,3 +326,94 @@ def e14(m):
     ck(um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)) == 'Laudo da terceira versão ' + rodada, 'o laudo da terceira versão permanece', um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)))
     for p in (geral, geral2, local):
         p.close()
+
+
+def _mudar_situacao_pela_os(m, os_id, rotulo):
+    p = m.nova_aba()
+    abrir_os(p, os_id)
+    p.locator('#os-situacao').get_by_role('button', name='Atualizar andamento').click()
+    p.wait_for_selector('#os-dlg-andamento[open]')
+    d = p.locator('#os-dlg-andamento')
+    d.locator('select[name=status]').select_option(label=rotulo)
+    d.locator('input[name=confirmar]').check()
+    with p.expect_navigation():
+        d.get_by_role('button', name='Salvar andamento').click()
+    p.close()
+
+
+def _os_p1(m):
+    if not m.e.get('os_p1'):
+        m.e['os_p1'] = criar_os_existente(m, CLIENTE_A, 'DB92', 'Samsung', 'SELO-P1', 'Defeito do P-1')
+        m.salvar()
+    return m.e['os_p1']
+
+
+def _salvar_geral(p, **campos):
+    _renovar_token(p)
+    for nome, valor in campos.items():
+        p.fill(f'[name={nome}]', valor)
+    p.click('button:has-text("Salvar alterações")')
+    p.wait_for_timeout(3200)
+
+
+@cenario('E15', 'P-1: Editar OS antigo, alterando só o defeito, não desfaz a situação mudada em outra aba', 'OS Aberta com o Editar OS aberto numa aba.',
+         'Em outra aba, "Atualizar andamento" para Em Andamento; na aba antiga mudar SÓ o defeito e salvar.', 'O defeito novo grava e a situação continua Em Andamento (e o histórico mostra uma só mudança).')
+def e15(m):
+    import time
+    os_id = _os_p1(m)
+    rodada = str(int(time.time()))
+    sql("UPDATE os SET status='Aberto', defeito=%s WHERE idOs=%s", ('Defeito P-1 ' + rodada, os_id))
+    inicio = um('SELECT COALESCE(MAX(idHistorico),0) FROM os_historico')
+    antiga = m.nova_aba()
+    antiga.goto(BASE + f'os/editar/{os_id}')
+    antiga.wait_for_selector('[name=defeito]')
+    _mudar_situacao_pela_os(m, os_id, 'Em Andamento')
+    ck(um('SELECT status FROM os WHERE idOs=%s', (os_id,)) == 'Em Andamento', 'a situação foi mudada pela OS (pré-condição)')
+    _salvar_geral(antiga, defeito='Defeito alterado no editor antigo ' + rodada)
+    ck('Defeito alterado no editor antigo ' + rodada in um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)), 'o defeito novo foi gravado')
+    ck(um('SELECT status FROM os WHERE idOs=%s', (os_id,)) == 'Em Andamento', 'a situação NÃO voltou para Aberto', um('SELECT status FROM os WHERE idOs=%s', (os_id,)))
+    historico = [r['status_novo'] for r in sql('SELECT status_novo FROM os_historico WHERE os_id=%s AND idHistorico > %s ORDER BY idHistorico', (os_id, inicio))]
+    ck(historico == ['Em Andamento'], 'o histórico desta rodada tem uma só mudança (para Em Andamento), sem retorno falso a Aberto', historico)
+    antiga.close()
+
+
+@cenario('E16', 'P-1: previsão, técnico e garantia mudados em outra aba permanecem', 'OS com o Editar OS aberto numa aba.',
+         'Em outra aba do Editar OS, mudar a previsão de entrega e a garantia e salvar; na aba antiga mudar SÓ o defeito e salvar.', 'Defeito grava; previsão e garantia continuam as da outra aba.')
+def e16(m):
+    import time
+    os_id = _os_p1(m)
+    rodada = str(int(time.time()))
+    sql("UPDATE os SET dataFinal='2026-12-30', garantia=90, defeito=%s WHERE idOs=%s", ('Defeito E16 ' + rodada, os_id))
+    antiga = m.nova_aba()
+    antiga.goto(BASE + f'os/editar/{os_id}')
+    antiga.wait_for_selector('[name=defeito]')
+    nova = m.nova_aba()
+    nova.goto(BASE + f'os/editar/{os_id}')
+    nova.wait_for_selector('[name=dataFinal]')
+    _salvar_geral(nova, dataFinal='2027-01-15', garantia='120')
+    ck(str(um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,))) == '2027-01-15' and int(um('SELECT garantia FROM os WHERE idOs=%s', (os_id,))) == 120, 'a outra aba gravou previsão e garantia')
+    _salvar_geral(antiga, defeito='Defeito da aba antiga ' + rodada)
+    ck('Defeito da aba antiga ' + rodada in um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)), 'o defeito da aba antiga foi gravado')
+    ck(str(um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,))) == '2027-01-15', 'a previsão da outra aba permaneceu', um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,)))
+    ck(int(um('SELECT garantia FROM os WHERE idOs=%s', (os_id,))) == 120, 'a garantia da outra aba permaneceu', um('SELECT garantia FROM os WHERE idOs=%s', (os_id,)))
+    antiga.close()
+    nova.close()
+
+
+@cenario('E17', 'P-1: mudar de propósito um campo que outra pessoa já mudou é recusado no campo', 'OS com o Editar OS aberto numa aba.',
+         'Em outra aba, mudar a previsão e salvar; na aba antiga mudar a previsão para outra data e salvar.', 'A aba antiga é recusada com aviso no campo e a previsão da outra aba permanece.')
+def e17(m):
+    os_id = _os_p1(m)
+    sql("UPDATE os SET dataFinal='2026-12-30' WHERE idOs=%s", (os_id,))
+    antiga = m.nova_aba()
+    antiga.goto(BASE + f'os/editar/{os_id}')
+    antiga.wait_for_selector('[name=dataFinal]')
+    nova = m.nova_aba()
+    nova.goto(BASE + f'os/editar/{os_id}')
+    nova.wait_for_selector('[name=dataFinal]')
+    _salvar_geral(nova, dataFinal='2027-02-01')
+    _salvar_geral(antiga, dataFinal='2027-03-01')
+    ck('alterado por outra pessoa' in corpo(antiga), 'a aba antiga é recusada com aviso', corpo(antiga)[:200])
+    ck(str(um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,))) == '2027-02-01', 'a previsão da outra aba permaneceu', um('SELECT dataFinal FROM os WHERE idOs=%s', (os_id,)))
+    antiga.close()
+    nova.close()

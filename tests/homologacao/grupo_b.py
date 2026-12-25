@@ -49,8 +49,18 @@ def _salvar_tecnico(p, campos, motivo, voltar=False):
         f.locator('button:has-text("Salvar e voltar à OS de origem")' if voltar else 'button:has-text("Salvar características")').click()
 
 
-@cenario('B01', 'Alterar o cliente vinculado à OS', 'OS do A06 (cliente A); cliente B cadastrado.', 'Editar OS: trocar o cliente no campo Cliente e salvar.',
-         'A OS passa a pertencer ao cliente B e a alteração é gravada.')
+def _cancelar_com_justificativa(m, os_id):
+    """Cancelamento completo da OS (pedido com motivo, conferência técnica e acerto financeiro), como a regra de negócio manda."""
+    from grupo_i import conferencia_tecnica, concluir_acerto, solicitar_cancelamento
+    p = m.admin
+    solicitar_cancelamento(p, os_id, 'Cliente identificado incorretamente na abertura (teste)')
+    conferencia_tecnica(p)
+    concluir_acerto(p)
+
+
+@cenario('B01', 'Cliente incorreto: a OS é cancelada com justificativa e uma nova OS é aberta com o cliente certo', 'OS aberta no nome do cliente A com equipamento; o correto era o cliente B (regra do proprietário).',
+         'Tentar trocar o cliente em Editar OS (a mensagem explica o caminho); cancelar a OS com a justificativa; abrir nova OS para o cliente B.',
+         'A troca é recusada com a mensagem da regra; a OS errada fica Cancelada com a justificativa no histórico; a nova OS nasce no cliente B.')
 def b01(m):
     ck(m.e.get('os_a'), 'pré-condição: OS do grupo A')
     base(m)
@@ -61,26 +71,29 @@ def b01(m):
     autocomplete(p, '#campo-cliente', 'Homolog B', CLIENTE_B)
     p.click('button:has-text("Salvar alterações")')
     p.wait_for_timeout(2500)
-    mensagem = ' '.join(p.evaluate("[...document.querySelectorAll('form [id$=-erro], form [role=alert], form .text-danger-ink, [role=alert]')].map(e=>e.innerText.replace(/\\s+/g,' ').trim()).filter(t=>t.length>3)"))
-    m.e['b01_mensagem'] = mensagem[:300]
-    # Um cliente errado numa OS SEM equipamento identificado pode ser trocado livremente; com equipamento identificado, a regra
-    # existente (Tarefa 002) bloqueia: "a troca de proprietário exige um fluxo próprio" e esse fluxo não existe.
-    ck(um('SELECT clientes_id FROM os WHERE idOs=%s', (m.e['os_a'],)) == m.e['cliente_b'],
-       'a OS passou a pertencer ao cliente B (com equipamento identificado a troca é recusada pela regra de proprietário da unidade)', mensagem)
+    ck(um('SELECT clientes_id FROM os WHERE idOs=%s', (m.e['os_a'],)) == m.e['cliente_a'], 'a troca direta foi recusada: a OS continua no cliente A')
+    ck('cancele esta OS com a justificativa e abra uma nova OS' in corpo(p), 'a mensagem diz o caminho (cancelar com justificativa e abrir nova OS)', corpo(p)[:300])
+    _cancelar_com_justificativa(m, m.e['os_a'])
+    ck(um('SELECT status FROM os WHERE idOs=%s', (m.e['os_a'],)) == 'Cancelado', 'a OS errada ficou Cancelada')
+    ck('Cliente identificado incorretamente' in (um('SELECT motivo FROM trifase_cancelamentos WHERE os_id=%s ORDER BY id LIMIT 1', (m.e['os_a'],)) or ''), 'a justificativa ficou registrada no pedido de cancelamento')
+    m.e['os_a_errada'] = m.e['os_a']
+    m.e['os_a'] = criar_os_existente(m, CLIENTE_B, 'DB92', 'Samsung', 'SELO-CORRETA', 'Reinicia sozinha')
+    m.salvar()
+    m.obs.append(f"OS cancelada #{m.e['os_a_errada']}; nova OS #{m.e['os_a']}")
 
 
-@cenario('B02', 'Conferir se o cliente correto aparece na OS', 'B01 concluído.', 'Abrir a OS e recarregar.', 'Cabeçalho mostra o cliente B e não mais o cliente A.')
+@cenario('B02', 'Conferir se o cliente correto aparece na nova OS e o histórico da errada foi preservado', 'B01 concluído.', 'Abrir a nova OS e a OS cancelada.',
+         'A nova OS mostra o cliente B; a OS cancelada continua mostrando o cliente A como foi registrada.')
 def b02(m):
     p = m.admin
-    if um('SELECT clientes_id FROM os WHERE idOs=%s', (m.e['os_a'],)) != m.e['cliente_b']:
-        from lib import Bloqueado
-        raise Bloqueado('B01 não alterou o cliente (bloqueio da regra de proprietário da unidade); não há troca a conferir')
     abrir_os(p, m.e['os_a'])
     topo = p.inner_text('.os-ref-topo')
-    ck(CLIENTE_B in topo and CLIENTE_A not in topo, 'o cabeçalho mostra o cliente B', topo[:200])
+    ck(CLIENTE_B in topo and CLIENTE_A not in topo, 'a nova OS mostra o cliente B', topo[:200])
     p.reload()
     p.wait_for_selector('.os-ref')
     ck(CLIENTE_B in p.inner_text('.os-ref-topo'), 'persistiu após recarregar')
+    abrir_os(p, m.e['os_a_errada'])
+    ck(CLIENTE_A in p.inner_text('.os-ref-topo') and 'Cancelado' in p.inner_text('.os-ref-topo'), 'a OS cancelada preserva o cliente A e a situação Cancelado')
 
 
 @cenario('B03', 'Complementar informações técnicas do equipamento (abrir o cadastro técnico a partir da OS)', 'OS do A06.',
@@ -164,29 +177,43 @@ def b07(m):
     ck(um("SELECT COUNT(*) FROM anotacoes_os WHERE os_id=%s AND anotacao LIKE 'Identificação técnica atualizada%%' OR (os_id=%s AND anotacao LIKE '%%Identificação técnica atualizada%%')", (os_id, os_id)) >= 1, 'o histórico da OS registra a atualização')
 
 
-@cenario('B08', 'Substituir completamente o equipamento vinculado (de uma placa LG para uma Samsung)', 'OS vinculada ao cadastro LG (A04).',
-         'Na OS, bloco 1: procurar a operação de trocar o equipamento; usar a que existir (Editar identificação).',
-         'O vínculo passa para o cadastro Samsung, com códigos, marca, modelo e atributos do novo equipamento.')
+@cenario('B08', 'Equipamento incorreto: a OS é cancelada com justificativa e uma nova OS é aberta com o equipamento certo', 'OS aberta com a placa LG (A04); o correto era a Samsung (regra do proprietário).',
+         'Conferir que não há operação de trocar o equipamento; cancelar a OS com a justificativa; abrir nova OS com a placa Samsung.',
+         'A OS da LG fica Cancelada com a justificativa; a nova OS nasce vinculada à Samsung.')
 def b08(m):
     os_id = m.e.get('os_lg')
     ck(os_id, 'pré-condição: OS do A04')
     p = m.admin
     abrir_os(p, os_id)
-    botoes = [b.inner_text().strip() for b in p.locator('#os-identificacao button, #os-identificacao a').all()]
-    trocar = [b for b in botoes if 'trocar' in b.lower() or 'substituir' in b.lower()]
-    ck(trocar, 'existe uma operação para trocar/substituir o equipamento vinculado da OS', botoes)
+    botoes = [b.inner_text().strip().lower() for b in p.locator('#os-identificacao button, #os-identificacao a').all()]
+    ck(not [b for b in botoes if 'trocar' in b or 'substituir' in b], 'não existe operação de trocar o equipamento (regra: cancelar e abrir outra OS)', botoes)
+    _cancelar_com_justificativa(m, os_id)
+    ck(um('SELECT status FROM os WHERE idOs=%s', (os_id,)) == 'Cancelado', 'a OS da LG ficou Cancelada')
+    ck('identificado incorretamente' in (um('SELECT motivo FROM trifase_cancelamentos WHERE os_id=%s ORDER BY id LIMIT 1', (os_id,)) or ''), 'a justificativa ficou registrada')
+    m.e['os_equip_nova'] = criar_os_existente(m, CLIENTE_A, 'DB92', 'Samsung', 'SELO-EQUIP-CERTO', 'Equipamento correto')
+    m.salvar()
+    m.obs.append(f"OS cancelada #{os_id}; nova OS #{m.e['os_equip_nova']}")
 
 
-@cenario('B09', 'Conferir códigos, marca, modelo e atributos do novo equipamento', 'B08.', 'Conferir o bloco 1 da OS depois da troca.', 'Dados do equipamento novo, sem sobras do anterior.')
+@cenario('B09', 'Conferir códigos, marca, modelo e atributos da nova OS (equipamento correto)', 'B08.', 'Abrir a nova OS e conferir o bloco 1.', 'Marca, modelo e códigos da Samsung.')
 def b09(m):
-    from lib import Bloqueado
-    raise Bloqueado('B08 não pôde ser executado: o sistema não tem a operação de substituir o equipamento vinculado (apenas corrigir marca/modelo do texto da OS).')
+    p = m.admin
+    abrir_os(p, m.e['os_equip_nova'])
+    t = p.locator('#os-identificacao').inner_text()
+    ck('Samsung' in t and 'DB92-05593L' in t, 'a nova OS mostra a placa Samsung', t[:300])
+    v = sql('SELECT marca, modelo FROM trifase_os_equipamentos WHERE os_id=%s', (m.e['os_equip_nova'],))[0]
+    ck((v['marca'], v['modelo']) == ('Samsung', 'DB92-05593L'), 'banco: vínculo da nova OS com a Samsung', v)
 
 
-@cenario('B10', 'Verificar se não permaneceram atributos do equipamento anterior', 'B08.', 'Conferir o bloco 1 e as informações complementares.', 'Nenhum atributo do equipamento anterior.')
+@cenario('B10', 'Verificar se a nova OS não traz atributos do equipamento incorreto', 'B08.', 'Procurar dados da LG na nova OS.', 'Nada da LG (marca, código PCB, linha).')
 def b10(m):
-    from lib import Bloqueado
-    raise Bloqueado('Depende do B08 (substituição do equipamento vinculado), que não existe no sistema.')
+    p = m.admin
+    abrir_os(p, m.e['os_equip_nova'])
+    p.locator('#os-identificacao details summary').click()
+    t = p.locator('#os-identificacao').inner_text()
+    ck('LG' not in t.split() and 'EBR80236601' not in t and 'Dual Inverter' not in t, 'sem dados da LG na nova OS', t[:300])
+    antiga = abrir_os(p, m.e['os_lg'])
+    ck('EBR80236601' in p.locator('#os-identificacao').inner_text() or 'LG' in p.locator('#os-identificacao').inner_text(), 'a OS cancelada preserva o equipamento como foi registrado')
 
 
 @cenario('B11', 'Verificar se outras OS vinculadas ao cadastro anterior permaneceram preservadas', 'Segunda OS com o mesmo cadastro Samsung (apoio) e a OS LG.',

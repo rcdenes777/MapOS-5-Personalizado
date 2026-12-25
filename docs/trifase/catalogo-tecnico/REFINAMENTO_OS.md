@@ -26,19 +26,25 @@ Selo e série pertencem à unidade física. **IMEI** só aparece quando o tipo e
 ### Análise técnica e anotações internas
 - **Laudo técnico — público** (`os.laudoTecnico`): pode aparecer ao cliente.
 - **Observações técnicas — internas** (`os.observacoes`): nunca saem para o cliente. A coluna e os dados foram preservados; só a regra mudou. Antes, o campo "Observações" era impresso na impressão do cliente, no e-mail, no portal e na API do cliente.
-- Garantia **no servidor**, não só na tela: `osSemCamposInternos()` retira o campo da linha antes de ela chegar a qualquer resposta ao cliente (portal `Mine`, `Conecte_model`, API `/client/os`, e-mail, impressões A4 e térmica do cliente). As views do cliente também deixaram de ter o campo (defesa em profundidade). O link público e o orçamento público já selecionavam colunas fixas, sem o campo (conferido por teste). A impressão técnica interna (para quem não vê valores) continua com as anotações.
+- Garantia **no servidor**, não só na tela: `osSemCamposInternos()` retira o campo da linha antes de ela chegar a qualquer resposta ao cliente (portal `Mine`, `Conecte_model`, API `/client/os`, e-mail, impressões A4 e térmica do cliente). As views do cliente também deixaram de ter o campo (defesa em profundidade). A mensagem de **WhatsApp** (botão da OS e API) montada a partir do modelo `notifica_whats` também não leva o campo: o marcador `{OBS_OS}` de modelos já gravados continua aceito, mas é sempre substituído por vazio, e deixou de ser oferecido na ajuda de configuração (use `{LAUDO_OS}` para texto público). O e-mail da API também recebe a linha sem o campo. O link público e o orçamento público já selecionavam colunas fixas, sem o campo (conferido por teste). A impressão técnica interna (para quem não vê valores) continua com as anotações.
 - Portal: a observação que o cliente digita ao abrir uma OS agora vai para a assistência; o campo foi renomeado "Observações para a assistência" e avisa que só a assistência vê.
 
 ## Uma implementação para todas as telas
 `trifase/identificacao-equipamento.php` + `trifase/equipamento-tecnico.php` + módulo `trifase/identificacao.js` servem a Nova OS, a identificação de uma OS existente e a troca em garantia. Com `TRIFASE_CADASTROS_ENABLED` desligada, `trifase/identificacao-simples.php` oferece só os campos universais (marca, código opcional, tipo do item, linha, revisão, variante em conflito) e nenhuma rota do catálogo é chamada. No servidor, o vínculo e a troca aceitam os mesmos campos (`Trifase_equipamento_model::CAMPOS_REFERENCIA`), conferem se o tipo pertence à categoria e distinguem a origem (`cadastrado`, `novo`, `simples`).
 
+## Garantias de consistência
+- Respostas assíncronas fora de ordem: cada escolha, limpeza ou reabertura da janela de edição abre uma nova "geração"; só a resposta da geração vigente altera a tela, o id enviado ou o formulário de edição.
+- Link antigo `?equipamento_id=`: a unidade e o cadastro vêm da página e só são limpos quando o cliente muda de verdade; também voltam preenchidos após erro de servidor.
+- Edição pela OS: o recibo da operação composta é derivado do cadastro, do autor, da versão, do motivo e de todo o conteúdo enviado. O mesmo identificador com outro conteúdo, autor, versão ou cadastro **não** é reenvio: passa pela validação de versão e pelas proteções do cadastro.
+- Módulo de cadastros desligado: a mesma tela oferece "Informar o equipamento" (campos universais), "Aparelho já atendido" e "Identificar depois", sem chamar rotas do catálogo.
+
 ## Rotas novas (`Trifase_cadastros`)
 `categorias`, `tiposDaCategoria`, `informacoes/{id}` (vOs); `informacoesParaEdicao/{id}`, `editarPelaOs/{id}` (vOs + eOs); `categoriaRapida`, `tipoRapido` (vOs + cSistema). Todas em `permissions_map.php`, com teste de aderência.
 
 ## Provas (laboratório sintético, dados fictícios)
-- PHPUnit 2571+, PHPStan limpo, JS 233, escape e script inline sem novidades.
+- PHPUnit 2572, PHPStan limpo, JS 234, escape e script inline sem novidades.
 - MySQL real 24/24 em duas rodadas (incluídos C13: criação rápida simultânea de categoria e tipo; C14: edição simultânea pela OS).
-- Navegador: identificação na OS 134, cadastros antigos 9, cadastro geral (regressão) 148, troca em garantia 9, flags 11, anotações internas 11.
+- Navegador: identificação na OS 141, cadastros antigos 9, cadastro geral (regressão) 148, troca em garantia 9, matriz de flag 16 (desligada, ligada, falha de histórico), anotações internas (portal real, impressões, WhatsApp por teste de unidade) 11. Mutação confirmada: sem a checagem de geração e com a limpeza de unidade na inicialização, as provas de corrida e do link antigo falham.
 - Capturas (claro, escuro, 1280 e 390 px) em `testes/tarefa-002/evidencias/`: 01 abertura completa; 02 categoria; 03 tipo; 04 placa selecionada (recolhido); 05 informações expandidas; 06 editar cadastro; 07 categoria rápida; 08 tipo rápido; 09 equipamento novo; 10 recepção; 11 situação e prazos; 12 recepção com IMEI; 13 outra categoria (fonte ATX).
 
 ## Ressalvas

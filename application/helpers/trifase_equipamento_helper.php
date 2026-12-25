@@ -120,6 +120,95 @@ function trifaseCatalogoChavesRedundantesNaOs(?string $tipoChave): array
 }
 
 /**
+ * Campos da identificação do equipamento para a visualização da OS, na ordem do protótipo aprovado:
+ * "principais" (categoria, tipo, marca, linha, aplicação e cada código da placa, um por linha) e "complementares"
+ * (demais atributos do tipo, revisão, variante), estes recolhidos por padrão. Só entra o que é aplicável ao tipo:
+ * atributos de outros tipos nunca aparecem e um atributo do tipo sem valor é mostrado como "Não informado".
+ * Sem retrato técnico (OS anterior ao catálogo), só marca e código/modelo, sem inventar tipo nem atributos.
+ *
+ * @return array{principais: list<array{0: string, 1: string}>, complementares: list<array{0: string, 1: string}>, retrato: bool, imei: bool}
+ */
+function trifaseOsReferenciaCampos(object $db, object $equipamento): array
+{
+    $retrato = is_string($equipamento->referencia ?? null) ? json_decode($equipamento->referencia, true) : null;
+    $retrato = is_array($retrato) ? $retrato : null;
+    $tipoChave = is_array($retrato['tipo'] ?? null) && is_string($retrato['tipo']['chave'] ?? null) ? $retrato['tipo']['chave'] : null;
+    $limpo = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? trim($v) : null;
+    $principais = [];
+    // IMEI só existe em aparelho recebido como celular (o tipo do cadastro ou o tipo legado) ou quando já foi informado.
+    $tipoLegado = (string) ($equipamento->tipo ?? '');
+    $registro = $tipoChave === null ? null : $db->select('id, recebido')->where(['grupo' => 'tipo_equipamento', 'chave' => $tipoChave])->get('trifase_catalogo_vocabulario', 1)->row();
+    $imei = $limpo($equipamento->imei ?? null) !== null || ($registro->recebido ?? $tipoLegado) === 'celular';
+    if ($retrato === null) {
+        $principais[] = ['Marca', $limpo($equipamento->marca ?? null) ?? 'Não informada'];
+        $principais[] = ['Modelo ou código', $limpo($equipamento->modelo ?? null) ?? 'Não informado'];
+
+        return ['principais' => $principais, 'complementares' => [], 'retrato' => false, 'imei' => $imei];
+    }
+    foreach (['categoria' => 'Categoria', 'tipo' => 'Tipo'] as $campo => $rotulo) {
+        if (is_array($retrato[$campo] ?? null) && $limpo($retrato[$campo]['rotulo'] ?? null) !== null) {
+            $principais[] = [$rotulo, $limpo($retrato[$campo]['rotulo'])];
+        }
+    }
+    $principais[] = ['Marca', $limpo($retrato['marca'] ?? $equipamento->marca ?? null) ?? 'Não informada'];
+    if ($limpo($retrato['linha'] ?? null) !== null) {
+        $principais[] = ['Linha / Família', $limpo($retrato['linha'])];
+    }
+    $valores = [];
+    foreach (is_array($retrato['atributos'] ?? null) ? $retrato['atributos'] : [] as $atributo) {
+        if (is_array($atributo) && is_string($atributo['chave'] ?? null) && $limpo($atributo['valor'] ?? null) !== null) {
+            $valores[$atributo['chave']] = ['rotulo' => (string) ($atributo['rotulo'] ?? $atributo['chave']), 'valor' => $limpo($atributo['valor']), 'unidade' => $limpo($atributo['unidade'] ?? null)];
+        }
+    }
+    if (isset($valores['aplicacao'])) {
+        $principais[] = [$valores['aplicacao']['rotulo'], $valores['aplicacao']['valor']];
+        unset($valores['aplicacao']);
+    }
+    // Cada código da placa em sua própria linha, com o nome do código. O principal só aparece se nenhum outro o repete.
+    $codigos = array_values(array_filter(is_array($retrato['codigos'] ?? null) ? $retrato['codigos'] : [], static fn ($c) => is_array($c) && is_string($c['valor'] ?? null) && trim($c['valor']) !== ''));
+    $rotulos = trifaseCatalogoTiposCodigo();
+    $ordem = ['modelo_placa' => 0, 'pn' => 1, 'pcb' => 2];
+    usort($codigos, static fn ($a, $b) => ($ordem[$a['tipo'] ?? ''] ?? 9) <=> ($ordem[$b['tipo'] ?? ''] ?? 9));
+    $buscas = array_map(static fn ($c) => trifaseCatalogoBusca((string) $c['valor']), array_filter($codigos, static fn ($c) => ($c['tipo'] ?? '') !== 'principal'));
+    foreach ($codigos as $codigo) {
+        if (($codigo['tipo'] ?? '') === 'principal' && in_array(trifaseCatalogoBusca((string) $codigo['valor']), $buscas, true)) {
+            continue;
+        }
+        // Rótulos do protótipo aprovado da OS: "PCB / Chassi" (o cadastro geral continua "Código PCB / Chassi").
+        $principais[] = [($codigo['tipo'] ?? '') === 'pcb' ? 'PCB / Chassi' : ($rotulos[$codigo['tipo'] ?? ''] ?? 'Código'), trim((string) $codigo['valor'])];
+    }
+    // Atributos do tipo: os definidos (ativos) com "Não informado" quando faltam, mais os gravados que depois foram desativados.
+    $definicoes = $registro === null ? [] : trifaseCatalogoAtributos($db)->definicoes((int) $registro->id, true);
+    $tecnicas = [];
+    $extras = [];
+    foreach ($definicoes as $definicao) {
+        if ($definicao->chave === 'aplicacao') {
+            continue;
+        }
+        $texto = isset($valores[$definicao->chave]) ? $valores[$definicao->chave]['valor'] . (($valores[$definicao->chave]['unidade'] ?? null) !== null && ! str_contains($valores[$definicao->chave]['valor'], (string) $valores[$definicao->chave]['unidade']) ? ' ' . $valores[$definicao->chave]['unidade'] : '') : 'Não informado';
+        unset($valores[$definicao->chave]);
+        if ($definicao->grupo === 'complementar') {
+            $extras[] = [$definicao->rotulo, $texto];
+        } else {
+            $tecnicas[] = [$definicao->rotulo, $texto];
+        }
+    }
+    $complementares = $tecnicas;
+    $complementares[] = ['Revisão', $limpo($retrato['revisao'] ?? null) ?? 'Não informada'];
+    if ($limpo($retrato['variante'] ?? null) !== null) {
+        $complementares[] = ['Variante', $limpo($retrato['variante'])];
+    }
+    foreach ($valores as $restante) {
+        $complementares[] = [$restante['rotulo'], $restante['valor']];
+    }
+    foreach ($extras as $extra) {
+        $complementares[] = $extra;
+    }
+
+    return ['principais' => $principais, 'complementares' => $complementares, 'retrato' => true, 'imei' => $imei];
+}
+
+/**
  * Linha-resumo da referência para o bloco recolhido da OS: categoria · tipo · marca · linha · códigos de identificação.
  *
  * @param list<object> $codigos

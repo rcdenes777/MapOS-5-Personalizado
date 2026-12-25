@@ -2,44 +2,48 @@
 $equipamentoDaOs = $pilotoEquipamento ?? null;
 $idEquipamentoOs = (int) $os->idOs;
 ?>
-<section class="trifase-os-painel" aria-labelledby="piloto-identificacao">
-    <h2 id="piloto-identificacao">Identificação do equipamento</h2>
+<?php
+$campos = $equipamentoDaOs !== null ? trifaseOsReferenciaCampos($this->db, $equipamentoDaOs) : null;
+$podeNovaOs = $this->permission->checkPermission($this->session->userdata('permissao'), 'aOs');
+?>
+<section class="os-ref-bloco" id="os-identificacao" aria-labelledby="piloto-identificacao">
+    <h2 id="piloto-identificacao">1. Identificação do equipamento</h2>
     <?php if ($pilotoIdentificacaoIndisponivel ?? false) { ?>
         <?= component('alert', ['variant' => 'warning', 'title' => 'Identificação indisponível', 'message' => 'O histórico de correção desta identificação não pôde ser lida. Os dados não são exibidos para não mostrar informação incorreta; o histórico e as correções continuam preservados.']) ?>
-        <?php $this->load->view('trifase/equipamento-correcao', ['os' => $os, 'equipamentoDaOs' => null, 'pilotoPodeCorrigirEquipamento' => false, 'pilotoCorrecoesEquipamento' => $pilotoCorrecoesEquipamento ?? []]); ?>
+        <?php if (($pilotoCorrecoesEquipamento ?? []) !== []) { ?>
+            <div class="os-ref-acoes"><button type="button" class="os-ref-botao" data-modal-abrir="os-dlg-identificacao"><?= icon('history', ['class' => 'size-4']) ?>Histórico das correções</button></div>
+        <?php } ?>
     <?php } elseif ($equipamentoDaOs !== null) { ?>
-        <dl class="trifase-os-dados">
-            <?php foreach (['marca' => 'Marca', 'modelo' => 'Modelo', 'selo' => 'Número do selo de garantia', 'serie' => 'Número de série', 'imei' => 'IMEI', 'itens_recebidos' => 'Itens recebidos e acessórios', 'estado_entrada' => 'Estado na entrada'] as $campoEquipamento => $rotuloEquipamento) { ?>
-                <div><dt><?= e($rotuloEquipamento) ?></dt><dd class="whitespace-pre-wrap break-words"><?= e($equipamentoDaOs->$campoEquipamento !== '' ? $equipamentoDaOs->$campoEquipamento : 'Não informado') ?></dd></div>
+        <dl class="os-ref-grade">
+            <?php foreach ($campos['principais'] as [$rotuloCampo, $valorCampo]) { ?>
+                <div><dt><?= e($rotuloCampo) ?></dt><dd class="whitespace-pre-wrap break-words"><?= e($valorCampo) ?></dd></div>
             <?php } ?>
         </dl>
-        <div class="trifase-os-links-itens">
-            <?= component('link', ['label' => 'Histórico deste equipamento', 'href' => site_url('trifase_equipamentos/visualizar/' . (int) $equipamentoDaOs->equipamento_id)]) ?>
-            <?php if ($this->permission->checkPermission($this->session->userdata('permissao'), 'aOs')) { ?>
-                <?= component('button', ['label' => 'Nova OS deste equipamento', 'icon' => 'plus', 'variant' => 'outline', 'href' => site_url('os/adicionar') . '?equipamento_id=' . (int) $equipamentoDaOs->equipamento_id]) ?>
+        <?php if ($campos['complementares'] !== []) { ?>
+            <details class="os-ref-detalhes">
+                <summary>Informações técnicas complementares</summary>
+                <dl class="os-ref-grade">
+                    <?php foreach ($campos['complementares'] as [$rotuloCampo, $valorCampo]) { ?>
+                        <div><dt><?= e($rotuloCampo) ?></dt><dd class="whitespace-pre-wrap break-words"><?= e($valorCampo) ?></dd></div>
+                    <?php } ?>
+                </dl>
+                <p class="os-ref-nota">Dados técnicos como estavam na entrada; mudanças posteriores no catálogo não alteram esta OS.</p>
+            </details>
+        <?php } ?>
+        <div class="os-ref-acoes">
+            <?php if ($pilotoPodeCorrigirEquipamento ?? false) { ?>
+                <button type="button" class="os-ref-botao" data-modal-abrir="os-dlg-identificacao"><?= icon('pencil', ['class' => 'size-4']) ?>Editar identificação</button>
+            <?php } elseif (($pilotoCorrecoesEquipamento ?? []) !== []) { ?>
+                <button type="button" class="os-ref-botao" data-modal-abrir="os-dlg-identificacao"><?= icon('history', ['class' => 'size-4']) ?>Histórico das correções</button>
+            <?php } ?>
+            <a class="os-ref-botao" href="<?= e(site_url('trifase_equipamentos/visualizar/' . (int) $equipamentoDaOs->equipamento_id)) ?>">Histórico do equipamento</a>
+            <?php if ($podeNovaOs) { ?>
+                <a class="os-ref-botao" href="<?= e(site_url('os/adicionar') . '?equipamento_id=' . (int) $equipamentoDaOs->equipamento_id) ?>"><?= icon('plus', ['class' => 'size-4']) ?>Nova OS deste equipamento</a>
             <?php } ?>
         </div>
-        <?php $referenciaOs = is_string($equipamentoDaOs->referencia ?? null) ? json_decode($equipamentoDaOs->referencia, true) : null; ?>
-        <?php if (is_array($referenciaOs)) { ?>
-            <dl class="trifase-os-dados" aria-label="Referência técnica na entrada">
-                <?php foreach (['revisao' => 'Revisão', 'variante' => 'Variante', 'linha' => 'Linha ou família'] as $campoReferencia => $rotuloReferencia) { ?>
-                    <?php if (is_string($referenciaOs[$campoReferencia] ?? null) && $referenciaOs[$campoReferencia] !== '') { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]) ?></dd></div><?php } ?>
-                <?php } ?>
-                <?php foreach (['categoria' => 'Categoria', 'tipo' => 'Tipo de equipamento'] as $campoReferencia => $rotuloReferencia) { ?>
-                    <?php if (is_array($referenciaOs[$campoReferencia] ?? null) && is_string($referenciaOs[$campoReferencia]['rotulo'] ?? null)) { ?><div><dt><?= e($rotuloReferencia) ?></dt><dd><?= e($referenciaOs[$campoReferencia]['rotulo']) ?></dd></div><?php } ?>
-                <?php } ?>
-                <?php foreach (is_array($referenciaOs['atributos'] ?? null) ? $referenciaOs['atributos'] : [] as $atributoReferencia) { ?>
-                    <?php if (is_array($atributoReferencia) && is_string($atributoReferencia['rotulo'] ?? null) && is_string($atributoReferencia['valor'] ?? null)) { ?><div><dt><?= e($atributoReferencia['rotulo']) ?></dt><dd><?= e($atributoReferencia['valor']) ?></dd></div><?php } ?>
-                <?php } ?>
-                <?php $codigosReferencia = array_filter(is_array($referenciaOs['codigos'] ?? null) ? $referenciaOs['codigos'] : [], static fn ($c) => is_array($c) && is_string($c['valor'] ?? null) && ($c['tipo'] ?? '') !== 'principal'); ?>
-                <?php if ($codigosReferencia !== []) { ?><div><dt>Códigos da referência</dt><dd class="whitespace-pre-wrap break-words"><?= e(implode("\n", array_map(static fn ($c) => (trifaseCatalogoTiposCodigo()[$c['tipo'] ?? ''] ?? 'Outro') . ': ' . $c['valor'], $codigosReferencia))) ?></dd></div><?php } ?>
-            </dl>
-            <p class="trifase-os-ajuda">Dados técnicos como estavam na entrada; mudanças posteriores no catálogo não alteram esta OS.</p>
-        <?php } ?>
-        <p class="trifase-os-ajuda">Identificação registrada neste atendimento. Outra OS reutiliza a unidade e pede novos dados de entrada.</p>
-        <?php $this->load->view('trifase/equipamento-correcao', ['os' => $os, 'equipamentoDaOs' => $equipamentoDaOs, 'pilotoPodeCorrigirEquipamento' => $pilotoPodeCorrigirEquipamento ?? false, 'pilotoCorrecoesEquipamento' => $pilotoCorrecoesEquipamento ?? []]); ?>
     <?php } else { ?>
         <p class="text-muted">Sem unidade identificada. A descrição original da OS continua preservada.</p>
+        <?php if (trim(strip_tags((string) $os->descricaoProduto)) !== '') { ?><dl class="os-ref-grade"><div><dt>Descrição original da OS</dt><dd><?= componenteConteudo(osTextoExibicao($os->descricaoProduto)) ?></dd></div></dl><?php } ?>
         <?php if ($pilotoPodeIdentificar ?? false) { ?>
             <form method="post" action="<?= e(site_url('trifase_equipamentos/vincular/' . $idEquipamentoOs)) ?>" class="mt-4 grid min-w-0 gap-4" data-os-acao="equipamento" novalidate>
                 <input type="hidden" name="operacao" value="<?= e(bin2hex(random_bytes(16))) ?>">
@@ -70,7 +74,6 @@ $idEquipamentoOs = (int) $os->idOs;
             } ?>
         <?php } ?>
     <?php } ?>
+    <?php require_once APPPATH . 'helpers/trifase_cadastro_helper.php'; ?>
+    <?php if (trifaseCadastrosHabilitados()) { ?><p><?= component('link', ['label' => 'Consultar marcas e modelos', 'href' => site_url('trifase_cadastros/catalogo')]) ?></p><?php } ?>
 </section>
-
-<?php require_once APPPATH . 'helpers/trifase_cadastro_helper.php'; ?>
-<?php if (trifaseCadastrosHabilitados()) { ?><div class="mt-3"><?= component('link', ['label' => 'Consultar marcas e modelos', 'href' => site_url('trifase_cadastros/catalogo')]) ?></div><?php } ?>

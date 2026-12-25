@@ -1,8 +1,8 @@
 <?php if (! empty($os->trifase_garantia_inicio)) { ?>
     <p class="text-caption text-muted"><?= e('Conclusão técnica registrada em ' . dataBr($os->trifase_garantia_inicio)) ?></p>
 <?php } ?>
-<details class="trifase-os-adicionar">
-    <summary>Atualizar andamento</summary>
+<details class="trifase-os-adicionar" <?= e(! empty($andamentoAberto) ? 'open' : '') ?>>
+    <summary<?= ! empty($andamentoAberto) ? ' class="sr-only"' : '' ?>>Atualizar andamento</summary>
     <form method="post" action="<?= e(site_url('trifase_atendimentos/andamento/' . (int) $os->idOs)) ?>" class="grid gap-3 p-3" <?= js_module('formulario/padrao') ?>>
         <input type="hidden" name="<?= e($this->security->get_csrf_token_name()) ?>" value="<?= e($this->security->get_csrf_hash()) ?>">
         <?= component('select', ['name' => 'status', 'id' => 'piloto-andamento-tecnico', 'label' => 'Andamento do serviço', 'selected' => $os->status, 'options' => array_diff_key(osOpcoesAndamento(), array_flip($os->status === 'Orçamento recusado' ? ['Cancelado', 'Faturado'] : ['Cancelado', 'Faturado', 'Orçamento recusado']))]) ?>

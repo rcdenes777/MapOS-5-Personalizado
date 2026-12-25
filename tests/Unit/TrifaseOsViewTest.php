@@ -58,33 +58,98 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('Finalizado', $html);
     }
 
-    public function testAbasPreservamItensEExibemSomenteASecaoSelecionada(): void
+    public function testSeteBlocosNaOrdemDoPrototipoAprovado(): void
     {
-        $resumo = $this->renderizar(true, false);
-        $this->assertStringContainsString('id="piloto-anexos"', $resumo);
-        $this->assertStringNotContainsString('id="piloto-historico-atendimento"', $resumo);
-        $this->assertStringContainsString('?secao=historico#os-secoes', $resumo);
-        $historico = $this->renderizar(true, false, secao: 'historico');
-        $this->assertStringContainsString('id="piloto-historico-atendimento"', $historico);
-        $this->assertStringContainsString('id="piloto-anotacoes"', $historico);
-        $this->assertStringContainsString('Fusível', $historico);
-        $this->assertStringNotContainsString('id="piloto-anexos"', $historico);
-        $atendimento = $this->renderizar(true, false, secao: 'atendimento');
-        $this->assertStringContainsString('&lt;script&gt;', $atendimento);
-        $this->assertStringNotContainsString('<script>', $atendimento);
-        $this->assertStringContainsString('Não informado', $atendimento);
+        $html = $this->renderizar(true, false, true);
+        $titulos = ['1. Identificação do equipamento', '2. Recepção do equipamento', '3. Situação e prazos', '4. Análise técnica', '5. Peças e serviços', '6. Orçamento e resposta do cliente'];
+        $posicoes = array_map(static fn ($t) => strpos($html, '>' . $t . '</h2>'), $titulos);
+        $this->assertNotContains(false, $posicoes, 'Todos os blocos existem.');
+        $ordenadas = $posicoes;
+        sort($ordenadas);
+        $this->assertSame($ordenadas, $posicoes, 'Os blocos aparecem na ordem do protótipo.');
+        $this->assertStringContainsString('Ordem de serviço #001', $html);
+        $this->assertStringContainsString('Entrada: 02/11/2026', $html);
+        $this->assertStringNotContainsString('?secao=historico#os-secoes', $html, 'Não há mais abas por seção.');
+        $this->assertStringNotContainsString('Equipamento e atendimento', $html);
     }
 
-    public function testAtalhosReutilizamAsSecoesEIndicamEntregaAtiva(): void
+    public function testBlocoDeLinkPublicoSoApareceComOModuloLigado(): void
     {
-        $html = $this->renderizar(true, true, false, null, 'anexos', [
-            'pilotoEntrega' => (object) ['entregue_em' => '2026-11-25 00:00:00'],
-        ]);
+        $this->assertStringNotContainsString('7. Link público', $this->renderizar(true, false));
+        $env = $_ENV;
+        $html = $this->renderizar(true, false, false, null, 'anexos', ['pilotoForcarPublico' => true]);
+        $_ENV = $env;
+        $this->assertStringContainsString('7. Link público', $html);
+        $this->assertGreaterThan(strpos($html, '6. Orçamento e resposta do cliente'), strpos($html, '7. Link público'));
+    }
+
+    public function testBarraFixaTemExatamenteSeisAcoesComIconeETexto(): void
+    {
+        $html = $this->renderizar(true, false, true, null, 'anexos', ['pilotoEntrega' => $this->entrega()]);
         $this->assertStringContainsString('Entregue', $html);
-        foreach (['?secao=anexos#os-secoes', '?secao=compartilhamento#os-secoes', '?secao=entrega#os-secoes',
-            '?secao=historico#os-secoes', '?secao=atendimento#os-secoes'] as $link) {
-            $this->assertStringContainsString($link, $html);
+        $this->assertSame(1, preg_match('#<nav class="os-ref-barra" aria-label="Ações da OS">(.*?)</nav>#s', $html, $barra));
+        preg_match_all('#<(?:a|button)\b[^>]*>\s*(<svg.*?</svg>)\s*<span>([^<]+)</span>#s', $barra[1], $itens);
+        $this->assertSame(['Editar OS', 'Anexos', 'Orçamento', 'Link público', 'Entrega', 'Histórico'], $itens[2], 'Seis ações, nesta ordem, cada uma com ícone e texto.');
+        $this->assertCount(6, $itens[1]);
+        $this->assertStringContainsString('href="http://mapos.test/index.php/os/editar/1"', $barra[1]);
+        $this->assertStringContainsString('data-modal-abrir="os-dlg-anexos"', $barra[1]);
+        $this->assertStringContainsString('data-modal-abrir="os-dlg-entrega"', $barra[1]);
+        $this->assertStringContainsString('data-modal-abrir="os-dlg-historico"', $barra[1]);
+        $this->assertStringContainsString('data-modal-abrir="os-dlg-orcamento"', $barra[1]);
+        $this->assertStringNotContainsString('<footer', $html, 'A barra fixa não é um rodapé convencional.');
+    }
+
+    public function testBarraMantemSeisAcoesMesmoSemPermissaoOuModulo(): void
+    {
+        $html = $this->renderizar(false, true, false);
+        preg_match('#<nav class="os-ref-barra".*?</nav>#s', $html, $barra);
+        preg_match_all('#<span>([^<]+)</span>#', $barra[0], $rotulos);
+        $this->assertSame(['Editar OS', 'Anexos', 'Orçamento', 'Link público', 'Entrega', 'Histórico'], $rotulos[1]);
+        $this->assertSame(3, substr_count($barra[0], 'disabled aria-disabled="true"'), 'Editar OS, Orçamento e Link público indisponíveis ficam desativados, com o motivo.');
+        $this->assertStringContainsString('title="Sem permissão para editar esta OS"', $barra[0]);
+        $this->assertStringContainsString('title="Orçamento disponível para perfis com acesso ao financeiro"', $barra[0]);
+    }
+
+    public function testLinksAntigosPorSecaoAbremAJanelaCorrespondente(): void
+    {
+        foreach (['entrega' => 'os-dlg-entrega', 'historico' => 'os-dlg-historico'] as $secao => $janela) {
+            $html = $this->renderizar(true, false, false, null, $secao, ['pilotoEntrega' => $this->entrega()]);
+            $this->assertStringContainsString('data-abrir="' . $janela . '"', $html, $secao);
+            $this->assertStringContainsString('<dialog id="' . $janela . '"', $html);
         }
+        $this->assertStringContainsString('data-abrir=""', $this->renderizar(true, false));
+    }
+
+    public function testControlesDeAdicionarFicamNoProprioBlocoEFormulariosComecamFechados(): void
+    {
+        $html = $this->renderizar(true, false, true, null, 'anexos', ['pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_cliente' => false, 'ver_financeiro' => true]]);
+        foreach (['Adicionar fotografia', 'Adicionar laudo técnico', 'Adicionar observação técnica', 'Adicionar peça', 'Adicionar serviço'] as $rotulo) {
+            $this->assertStringContainsString($rotulo, $html, $rotulo);
+        }
+        $this->assertSame(2, preg_match_all('#class="os-ref-local" hidden#', $html), 'Peça e serviço abrem no bloco, fechados.');
+        $this->assertSame(2, preg_match_all('#<form id="analise-(laudo|observacoes)" class="os-ref-local" method="post" action="[^"]*os/salvarAnalise" novalidate hidden data-os-acao="analise">#', $html));
+        $this->assertGreaterThan(strpos($html, '4. Análise técnica'), strpos($html, 'Adicionar laudo técnico'));
+        $this->assertLessThan(strpos($html, '5. Peças e serviços'), strpos($html, 'Adicionar observação técnica'));
+        $this->assertGreaterThan(strpos($html, '2. Recepção do equipamento'), strpos($html, 'Adicionar fotografia'));
+        $this->assertLessThan(strpos($html, '3. Situação e prazos'), strpos($html, 'Adicionar fotografia'));
+    }
+
+    public function testAnaliseSeparaLaudoPublicoDeObservacaoInternaECadaCampoTemSeuControle(): void
+    {
+        $html = $this->renderizar(true, false, true, null, 'anexos', ['os' => $this->os(['laudoTecnico' => 'Laudo <b>aberto</b>', 'observacoes' => 'Medi 3,3 V']), 'pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_cliente' => false, 'ver_financeiro' => true]]);
+        $this->assertMatchesRegularExpression('#<h3>\s*Laudo técnico\s*<span[^>]*><span[^>]*></span>Público</span>\s*</h3>#', preg_replace('/\s+/', ' ', $html));
+        $this->assertMatchesRegularExpression('#<h3>\s*Observações técnicas\s*<span[^>]*><span[^>]*></span>Internas</span>\s*</h3>#', preg_replace('/\s+/', ' ', $html));
+        $this->assertStringContainsString('Editar laudo técnico', $html);
+        $this->assertStringContainsString('Editar observação técnica', $html);
+        $this->assertStringContainsString('name="campo" value="laudo"', $html);
+        $this->assertStringContainsString('name="campo" value="observacoes"', $html);
+        $this->assertStringContainsString('Nunca é enviado ao cliente', $html);
+        $vazio = $this->renderizar(true, false, true, null, 'anexos', ['pode' => ['editar' => true, 'editar_tecnico' => true, 'ver_cliente' => false, 'ver_financeiro' => true]]);
+        $this->assertStringContainsString('Adicionar laudo técnico', $vazio);
+        $this->assertSame(2, substr_count($vazio, 'Nenhum registro.'));
+        $leitura = $this->renderizar(true, false, false);
+        $this->assertStringNotContainsString('salvarAnalise', $leitura, 'Sem permissão de edição técnica não há formulário.');
+        $this->assertStringNotContainsString('Adicionar laudo técnico', $leitura);
     }
 
     public function testFormulariosCompartilhadosTemIdsUnicosEEnviamAMesmaOs(): void
@@ -165,29 +230,53 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('Depois: Não registrado', $html);
     }
 
+    private function entrega(): object
+    {
+        return (object) ['id' => 9, 'entregue_em' => '2026-11-25 00:00:00', 'registrado_em' => '2026-11-25 10:00:00', 'recebedor' => 'Cliente', 'terceiro' => 0];
+    }
+
+    private function os(array $extras = []): object
+    {
+        return (object) ($extras + ['idOs' => 1, 'clientes_id' => 1, 'nomeCliente' => '<script>teste</script>', 'nome' => 'Técnico', 'dataInicial' => '2026-11-02', 'dataFinal' => '2026-11-06', 'descricaoProduto' => 'Placa inverter', 'defeito' => 'Não liga', 'observacoes' => '', 'laudoTecnico' => '', 'status' => 'Finalizado', 'faturado' => 0, 'celular_cliente' => '', 'telefone_cliente' => '', 'garantia' => 90]);
+    }
+
     private function renderizar(bool $financeiro, bool $formalizada = true, bool $editavel = false, ?array $resposta = null, string $secao = 'anexos', array $extras = []): string
     {
         $env = $_ENV;
         $_ENV['TRIFASE_FINANCEIRO_ENABLED'] = 'false';
-        $_ENV['TRIFASE_PUBLICO_ENABLED'] = 'false';
+        $publico = (bool) ($extras['pilotoForcarPublico'] ?? false);
+        unset($extras['pilotoForcarPublico']);
+        $_ENV['TRIFASE_PUBLICO_ENABLED'] = $publico ? 'true' : 'false';
         $_ENV['TRIFASE_ENTREGAS_ENABLED'] = 'true';
         $_ENV['TRIFASE_ORCAMENTOS_ENABLED'] = 'true';
-        $v = new class($financeiro) {
+        $v = new class($financeiro, $publico) {
             public object $load;
             public object $permission;
             public object $session;
+            public object $security;
             private array $dados = [];
 
-            public function __construct(bool $financeiro)
+            public function __construct(bool $financeiro, bool $editarOs)
             {
                 $this->load = $this;
-                $this->permission = new class($financeiro) {
-                    public function __construct(private bool $financeiro)
+                $this->permission = new class($financeiro, $editarOs) {
+                    public function __construct(private bool $financeiro, private bool $editarOs)
                     {
                     }
                     public function checkPermission($perfil, $permissao): bool
                     {
-                        return $permissao === 'vLancamento' && $this->financeiro;
+                        return ($permissao === 'vLancamento' && $this->financeiro) || ($permissao === 'eOs' && $this->editarOs);
+                    }
+                };
+                $this->security = new class() {
+                    public function get_csrf_token_name(): string
+                    {
+                        return 'MAPOS_TOKEN';
+                    }
+
+                    public function get_csrf_hash(): string
+                    {
+                        return 'hash';
                     }
                 };
                 $this->session = new class() {

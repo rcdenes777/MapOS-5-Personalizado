@@ -243,6 +243,7 @@ $config['permissions_map'] = [
         'adicionarServico' => 'eOs',
         'excluirServico' => 'eOs',
         'anexar' => 'eOs',
+        'salvarAnalise' => 'eOs',
         'excluirAnexo' => 'eOs',
         'adicionarDesconto' => 'eOs',
         'faturar' => 'eOs',

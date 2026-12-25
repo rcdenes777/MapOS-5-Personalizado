@@ -859,10 +859,13 @@ class Os extends MY_Controller
             $html['pilotoservicos'] = $this->load->view('trifase/itens', ['tipoLista' => 'servico'] + $dados, true);
             if ($this->permite('vLancamento') && trifaseOrcamentoHabilitado()) {
                 $html['pilotoorcamento'] = $this->load->view('trifase/orcamento-resumo', $dados, true);
+                $html['pilotoorcamentobloco'] = $this->load->view('trifase/os-orcamento-bloco', $dados, true);
             }
         }
 
         if (trifaseInterfacePiloto() && $aba === 'resumo' && in_array('anexos', $partes, true)) {
+            // Fotografias da recepção (bloco 2): só as imagens, com a mesma lista de anexos.
+            $html['pilotofotos'] = $this->load->view('trifase/os-fotos', $dados, true);
             $dados = array_merge($dados, $this->dadosDoPiloto($os));
             $dados['publicacaoIntegrada'] = true;
             $dados['anexosPublicosIds'] = $dados['pilotoPublicados'];
@@ -1771,6 +1774,60 @@ class Os extends MY_Controller
             'html' => $this->partesDaTela($idOs, $partes),
             'totais' => $this->verValoresDaOs() ? $this->os_model->totais($this->os_model->getById($idOs)) : null,
         ] + $extras);
+    }
+
+    /**
+     * Análise técnica da visualização da OS: grava UM dos dois textos, "laudo" (público) ou "observacoes" (interno), sem tocar em
+     * valores, itens ou vínculos. O texto sai pelo mesmo tratamento do formulário técnico (osTextoParaGravar) e, com o
+     * financeiro ligado, pelo mesmo caminho transacional e com histórico (Trifase_financeiro_model::salvarTecnico).
+     */
+    public function salvarAnalise()
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'eOs')) {
+            $this->responderJson(403, ['result' => false, 'message' => 'Você não tem permissão para editar O.S.']);
+
+            return;
+        }
+        $os = $this->osParaAlterar(true);
+        if (! $os) {
+            return;
+        }
+        $coluna = ['laudo' => 'laudoTecnico', 'observacoes' => 'observacoes'][(string) $this->input->post('campo')] ?? null;
+        $texto = $this->input->post('texto');
+        if ($coluna === null || ! is_string($texto)) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Informe o campo e o texto.']);
+
+            return;
+        }
+        if (strlen($texto) > 60000) {
+            $this->responderJson(422, ['result' => false, 'message' => 'Texto muito extenso.', 'erros' => ['texto' => 'Texto muito extenso.']]);
+
+            return;
+        }
+        $idOs = (int) $os->idOs;
+        try {
+            if (trifaseFinanceiroHabilitado()) {
+                $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
+                $this->financeiro_analise->salvarTecnico($idOs, [$coluna => $texto], (int) $this->usuarioLogado());
+            } elseif (! $this->os_model->edit('os', [$coluna => osTextoParaGravar($texto)], 'idOs', $idOs)) {
+                throw new RuntimeException('Não foi possível salvar.');
+            }
+        } catch (DomainException $e) {
+            $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['texto' => $e->getMessage()]]);
+
+            return;
+        } catch (RuntimeException) {
+            $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Tente novamente.']);
+
+            return;
+        }
+        log_info('Atualizou a análise técnica de uma OS. ID (OS): ' . $idOs);
+        $dados = $this->dadosDaTela($this->os_model->getById($idOs), 'resumo');
+        $this->responderJson(200, [
+            'result' => true,
+            'message' => $coluna === 'laudoTecnico' ? 'Laudo técnico salvo.' : 'Observação técnica salva.',
+            'html' => ['pilotoanalise' => $this->load->view('trifase/analise', $dados, true)],
+        ]);
     }
 
     public function anexar()

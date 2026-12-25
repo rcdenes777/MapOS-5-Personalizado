@@ -203,6 +203,26 @@ class Os extends MY_Controller
                 [$dados, $erros] = osDadosDoFormulario($this->input->post());
             }
 
+            // Edição simultânea: texto que esta pessoa não tocou não é regravado (preserva o que outra pessoa salvou depois pelos editores locais);
+            // texto que ela mudou e que outra pessoa já tinha mudado é recusado, e não sobrescrito.
+            if ($erros === [] && $os !== null) {
+                foreach (self::TEXTOS_DA_OS as $campoTexto) {
+                    $baseEnviada = $this->input->post('base_' . $campoTexto);
+                    if (! is_string($baseEnviada)) {
+                        continue;
+                    }
+                    if (hash_equals($baseEnviada, osBaseDoTexto((string) $this->input->post($campoTexto)))) {
+                        unset($dados[$campoTexto]);
+
+                        continue;
+                    }
+                    $this->basesTexto[$campoTexto] = $baseEnviada;
+                    if (! hash_equals($baseEnviada, osBaseDoTexto(osTextoParaEdicao((string) $os->$campoTexto)))) {
+                        $erros[$campoTexto] = 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Copie o que escreveu, recarregue a OS e refaça a alteração.';
+                    }
+                }
+            }
+
             if ($erros === []) {
                 if (! $this->os_model->existe('clientes', 'idClientes', $dados['clientes_id'])) {
                     $erros['cliente'] = 'Escolha um cliente da lista.';
@@ -247,6 +267,13 @@ class Os extends MY_Controller
         }
 
         $this->data['os'] = $os;
+        $this->data['basesTexto'] = [];
+        if ($os !== null) {
+            foreach (self::TEXTOS_DA_OS as $campoTexto) {
+                $postada = $this->input->post('base_' . $campoTexto);
+                $this->data['basesTexto'][$campoTexto] = is_string($postada) ? $postada : osBaseDoTexto(osTextoParaEdicao((string) $os->$campoTexto));
+            }
+        }
         $this->data['valores'] = osValoresDoFormulario(
             $this->input->method() === 'post' ? $this->input->post() : null,
             $os,
@@ -445,6 +472,12 @@ class Os extends MY_Controller
      * Grava os dados da OS. Cancelar devolve os produtos ao estoque, e sair de
      * Cancelado volta a debitá-los, como na v4.
      */
+    /** Textos que o formulário geral só regrava quando a PESSOA os mudou (base = o que a tela dela mostrou). */
+    private const TEXTOS_DA_OS = ['descricaoProduto', 'defeito', 'laudoTecnico', 'observacoes'];
+
+    /** @var array<string, string> bases dos textos realmente alterados nesta gravação (conferidas de novo sob a trava da OS) */
+    private array $basesTexto = [];
+
     private function salvarOs(object $os, array $dados): ?int
     {
         if ($dados['status'] === 'Orçamento recusado' && $os->status !== 'Orçamento recusado') {
@@ -461,6 +494,14 @@ class Os extends MY_Controller
         }
         $lock = new Trifase_os_lock($this->db, (int) $os->idOs);
         try {
+            foreach ($this->basesTexto as $campoTexto => $baseTexto) {
+                if (! hash_equals($baseTexto, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->$campoTexto)))) {
+                    $lock->finalizar(false);
+                    $this->erroEquipamentoNovaOs = 'O texto "' . $campoTexto . '" foi alterado por outra pessoa enquanto você salvava. Recarregue a OS e refaça a alteração.';
+
+                    return null;
+                }
+            }
             if ($this->db->table_exists('trifase_cancelamentos') && $dados['status'] !== $lock->os->status
                 && ($dados['status'] === 'Cancelado' || $lock->os->status === 'Cancelado')) {
                 $this->erroEquipamentoNovaOs = 'Use o fluxo de cancelamento com conferência. Preserve a OS cancelada e abra outro atendimento.';
@@ -1817,26 +1858,42 @@ class Os extends MY_Controller
         }
         $idOs = (int) $os->idOs;
         $base = $this->input->post('base');
-        if (is_string($base) && ! hash_equals($base, osBaseDoTexto(osTextoParaEdicao((string) $os->$coluna)))) {
-            $this->responderJson(422, ['result' => false, 'message' => 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.', 'erros' => ['_geral' => 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.']]);
+        $conflito = 'Este texto foi alterado por outra pessoa depois que você abriu a edição. Recarregue a OS e refaça a alteração.';
+        // Conferência e gravação sob a MESMA trava da OS: duas gravações simultâneas não passam ambas pela conferência.
+        try {
+            $lock = new Trifase_os_lock($this->db, $idOs);
+        } catch (DomainException $e) {
+            $this->responderJson(404, ['result' => false, 'message' => 'OS não encontrada. Recarregue a página.']);
 
             return;
         }
         try {
+            if (is_string($base) && ! hash_equals($base, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->$coluna)))) {
+                $lock->finalizar(false);
+                $this->responderJson(422, ['result' => false, 'message' => $conflito, 'erros' => ['_geral' => $conflito]]);
+
+                return;
+            }
             if (trifaseFinanceiroHabilitado()) {
                 $this->load->model('Trifase_financeiro_model', 'financeiro_analise');
                 $this->financeiro_analise->salvarTecnico($idOs, [$coluna => $texto], (int) $this->usuarioLogado());
             } elseif (! $this->os_model->edit('os', [$coluna => osTextoParaGravar($texto)], 'idOs', $idOs)) {
                 throw new RuntimeException('Não foi possível salvar.');
             }
+            $lock->finalizar(true);
         } catch (DomainException $e) {
+            $lock->finalizar(false);
             $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['texto' => $e->getMessage()]]);
 
             return;
         } catch (RuntimeException) {
+            $lock->finalizar(false);
             $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Tente novamente.']);
 
             return;
+        } catch (Throwable $e) {
+            $lock->finalizar(false);
+            throw $e;
         }
         log_info('Atualizou a análise técnica de uma OS. ID (OS): ' . $idOs);
         $dados = $this->dadosDaTela($this->os_model->getById($idOs), 'resumo');
@@ -1874,15 +1931,23 @@ class Os extends MY_Controller
         }
         $this->load->helper('trifase_equipamento');
         $alterou = [];
+        // Tudo sob UMA trava da OS e uma só transação: a conferência do que mudou e as duas gravações (identificação e defeito) valem juntas ou não valem.
+        try {
+            $lock = new Trifase_os_lock($this->db, $idOs);
+        } catch (DomainException $e) {
+            $this->responderJson(404, ['result' => false, 'message' => 'OS não encontrada. Recarregue a página.']);
+
+            return;
+        }
         try {
             // Edição simultânea: o que vale é o que ESTA pessoa mudou em relação ao que a tela dela mostrou (bases enviadas pelo formulário),
             // nunca a diferença para o valor de agora. Campo que ela não tocou não é regravado; campo que ela tocou e outra pessoa já mudou é recusado.
             $baseDefeito = $this->input->post('base_defeito');
             $mudouDefeito = false;
             if (is_string($defeito)) {
-                $baseD = is_string($baseDefeito) ? $baseDefeito : osBaseDoTexto(osTextoParaEdicao((string) $os->defeito));
+                $baseD = is_string($baseDefeito) ? $baseDefeito : osBaseDoTexto(osTextoParaEdicao((string) $lock->os->defeito));
                 $mudouDefeito = ! hash_equals($baseD, osBaseDoTexto($defeito));
-                if ($mudouDefeito && ! hash_equals($baseD, osBaseDoTexto(osTextoParaEdicao((string) $os->defeito)))) {
+                if ($mudouDefeito && ! hash_equals($baseD, osBaseDoTexto(osTextoParaEdicao((string) $lock->os->defeito)))) {
                     throw new DomainException('O defeito relatado foi alterado por outra pessoa depois que você abriu esta edição. Recarregue a OS e refaça a alteração.');
                 }
             }
@@ -1920,14 +1985,20 @@ class Os extends MY_Controller
                 }
                 $alterou[] = 'defeito';
             }
+            $lock->finalizar(true);
         } catch (DomainException $e) {
+            $lock->finalizar(false);
             $this->responderJson(422, ['result' => false, 'message' => $e->getMessage(), 'erros' => ['_geral' => $e->getMessage()]]);
 
             return;
         } catch (RuntimeException) {
+            $lock->finalizar(false);
             $this->responderJson(500, ['result' => false, 'message' => 'Não foi possível salvar agora. Recarregue a OS e confira antes de tentar de novo.']);
 
             return;
+        } catch (Throwable $e) {
+            $lock->finalizar(false);
+            throw $e;
         }
         if ($alterou !== []) {
             log_info('Editou a recepção de uma OS (' . implode(', ', $alterou) . '). ID (OS): ' . $idOs);

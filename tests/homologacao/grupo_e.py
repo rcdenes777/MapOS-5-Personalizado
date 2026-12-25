@@ -188,20 +188,141 @@ def e11(m):
 @cenario('E12', 'Edição simultânea do laudo em duas abas (aba desatualizada não sobrescreve)', 'OS do E03.', 'Duas abas abrem "Editar laudo técnico"; a 1ª grava; a 2ª (desatualizada) tenta gravar.',
          'A 2ª é recusada com aviso claro e o laudo da 1ª permanece.')
 def e12(m):
+    import time
     os_id = _os_e(m)
+    rodada = str(int(time.time()))
+    sql('UPDATE os SET laudoTecnico=%s WHERE idOs=%s', ('Laudo inicial ' + rodada, os_id))  # texto novo a cada execução: a aba velha só fica velha se a outra de fato mudou algo
     abas = []
     for _ in range(2):
         p = m.nova_aba()
         abrir_os(p, os_id)
         p.locator('#os-analise').get_by_role('button', name='Editar laudo técnico').click()
         abas.append(p)
-    abas[0].locator('#analise-laudo textarea').fill('Laudo da primeira aba')
+    abas[0].locator('#analise-laudo textarea').fill('Laudo da primeira aba ' + rodada)
     abas[0].locator('#analise-laudo').get_by_role('button', name='Salvar').click()
     abas[0].wait_for_timeout(2000)
     abas[1].locator('#analise-laudo textarea').fill('Laudo da aba velha')
     abas[1].locator('#analise-laudo').get_by_role('button', name='Salvar').click()
     msgs = esperar_toast_ou_msg(abas[1], 5000)
     ck(any('outra pessoa' in x.lower() for x in msgs), 'a aba desatualizada é recusada com aviso', msgs)
-    ck('Laudo da primeira aba' in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)) and 'velha' not in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)), 'o laudo da primeira aba permaneceu')
+    ck(um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)) == 'Laudo da primeira aba ' + rodada, 'o laudo da primeira aba permaneceu', um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)))
     for p in abas:
+        p.close()
+
+
+def _cookies(ctx):
+    return '; '.join(f"{c['name']}={c['value']}" for c in ctx.cookies()), next(c['value'] for c in ctx.cookies() if c['name'] == 'MAPOS_TOKEN')
+
+
+def _post_simultaneo(ctx_a, ctx_b, rota, campos_a, campos_b):
+    """Dois envios no MESMO instante, de duas sessões diferentes (cada uma com o seu token); devolve [(status, corpo), (status, corpo)]."""
+    import ssl
+    import threading
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    barreira = threading.Barrier(2)
+    saida = [None, None]
+    ctx_ssl = ssl.create_default_context()
+    ctx_ssl.check_hostname = False
+    ctx_ssl.verify_mode = ssl.CERT_NONE
+
+    credenciais = [_cookies(ctx_a), _cookies(ctx_b)]  # lidas aqui: o Playwright síncrono não pode ser usado de outra thread
+
+    def enviar(i, ctx, campos):
+        cookie, token = credenciais[i]
+        dados = urllib.parse.urlencode({'MAPOS_TOKEN': token, **campos}).encode()
+        req = urllib.request.Request(BASE + rota, data=dados, headers={'Cookie': cookie, 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded'})
+        barreira.wait()
+        try:
+            with urllib.request.urlopen(req, context=ctx_ssl, timeout=60) as r:
+                saida[i] = (r.status, r.read().decode('utf-8', 'replace'))
+        except urllib.error.HTTPError as e:
+            saida[i] = (e.code, e.read().decode('utf-8', 'replace'))
+        except Exception as e:  # nunca deixa a thread muda: o roteiro mostra o motivo
+            saida[i] = (0, f'{type(e).__name__}: {e}')
+
+    ts = [threading.Thread(target=enviar, args=(0, ctx_a, campos_a)), threading.Thread(target=enviar, args=(1, ctx_b, campos_b))]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    return saida
+
+
+@cenario('E13', 'Gravações simultâneas do mesmo texto (duas sessões no mesmo instante)', 'OS com observação e defeito iguais para as duas pessoas (admin e técnico).',
+         'Repetir 8 vezes: as duas sessões enviam ao mesmo tempo o mesmo campo com a mesma base (observação técnica; depois o defeito da recepção).',
+         'Em cada rodada exatamente uma grava e a outra é recusada com aviso; o banco fica com o texto de quem gravou, nunca misturado.')
+def e13(m):
+    import hashlib
+    base_vazia = hashlib.sha256(b'').hexdigest()
+    if not m.e.get('os_e13'):
+        m.e['os_e13'] = criar_os_existente(m, CLIENTE_A, 'DB92', 'Samsung', 'SELO-E13', '')
+        m.salvar()
+    os_id = m.e['os_e13']
+    admin, tecnico = m.sessao('admin'), m.sessao('restrito')
+    for volta in range(8):
+        sql("UPDATE os SET observacoes='', defeito='' WHERE idOs=%s", (os_id,))
+        r = _post_simultaneo(admin.context, tecnico.context, 'os/salvarAnalise', {'idOs': str(os_id), 'campo': 'observacoes', 'texto': 'TEXTO-ADMIN', 'base': base_vazia},
+                             {'idOs': str(os_id), 'campo': 'observacoes', 'texto': 'TEXTO-TECNICO', 'base': base_vazia})
+        status = sorted(x[0] for x in r)
+        ck(status == [200, 422], f'análise, rodada {volta + 1}: uma gravou e a outra foi recusada', [(x[0], x[1][:90]) for x in r])
+        final = um('SELECT observacoes FROM os WHERE idOs=%s', (os_id,))
+        vencedor = 'TEXTO-ADMIN' if r[0][0] == 200 else 'TEXTO-TECNICO'
+        ck(final == vencedor, f'análise, rodada {volta + 1}: o banco tem o texto de quem gravou', final)
+        sql("UPDATE os SET defeito='' WHERE idOs=%s", (os_id,))
+        r = _post_simultaneo(admin.context, tecnico.context, 'os/salvarRecepcao', {'idOs': str(os_id), 'defeito': 'DEFEITO-ADMIN', 'base_defeito': base_vazia},
+                             {'idOs': str(os_id), 'defeito': 'DEFEITO-TECNICO', 'base_defeito': base_vazia})
+        status = sorted(x[0] for x in r)
+        ck(status == [200, 422], f'recepção, rodada {volta + 1}: uma gravou e a outra foi recusada', [(x[0], x[1][:90]) for x in r])
+        final = um('SELECT defeito FROM os WHERE idOs=%s', (os_id,))
+        vencedor = 'DEFEITO-ADMIN' if r[0][0] == 200 else 'DEFEITO-TECNICO'
+        ck(final == vencedor, f'recepção, rodada {volta + 1}: o banco tem o texto de quem gravou', final)
+
+
+def _renovar_token(p):
+    atual = next(c['value'] for c in p.context.cookies() if c['name'] == 'MAPOS_TOKEN')
+    p.evaluate("t=>{const i=document.querySelector('form input[name=MAPOS_TOKEN]'); if(i) i.value=t}", atual)
+
+
+@cenario('E14', 'Editor geral (Editar OS) desatualizado não desfaz o que outra aba salvou', 'OS editável; "Editar OS" aberto numa aba enquanto a análise é salva em outra.',
+         'Salvar o laudo pela análise técnica; no editor geral antigo mudar SÓ o defeito e salvar; depois mudar o laudo antigo e salvar.',
+         'Na 1ª vez o defeito novo grava e o laudo novo permanece; na 2ª o editor geral recusa o laudo desatualizado e nada é sobrescrito.')
+def e14(m):
+    if not m.e.get('os_e14'):
+        m.e['os_e14'] = criar_os_existente(m, CLIENTE_A, 'DB92', 'Samsung', 'SELO-E14', 'Defeito original')
+        sql("UPDATE os SET laudoTecnico='Laudo original' WHERE idOs=%s", (m.e['os_e14'],))
+        m.salvar()
+    import time
+    os_id = m.e['os_e14']
+    rodada = str(int(time.time()))
+    sql('UPDATE os SET defeito=%s, laudoTecnico=%s WHERE idOs=%s', ('Defeito original ' + rodada, 'Laudo original ' + rodada, os_id))  # estado inicial novo a cada execução
+    geral = m.nova_aba()
+    geral.goto(BASE + f'os/editar/{os_id}')
+    geral.wait_for_selector('[name=defeito]')
+    local = m.nova_aba()
+    abrir_os(local, os_id)
+    local.locator('#os-analise').get_by_role('button', name='Editar laudo técnico').click()
+    local.locator('#analise-laudo textarea').fill('Laudo NOVO pelo editor local ' + rodada)
+    local.locator('#analise-laudo').get_by_role('button', name='Salvar').click()
+    local.wait_for_timeout(2000)
+    ck('Laudo NOVO pelo editor local ' + rodada in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)), 'o laudo novo foi gravado pelo editor local')
+    _renovar_token(geral)  # o sistema renova o token CSRF a cada gravação: a aba antiga, sem isso, leva 403 (comportamento já existente, anotado no relatório)
+    geral.fill('[name=defeito]', 'Defeito mudado no editor geral ' + rodada)
+    geral.click('button:has-text("Salvar alterações")')
+    geral.wait_for_timeout(3000)
+    ck('Defeito mudado no editor geral ' + rodada in um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)), 'o defeito alterado no editor geral foi gravado', (um('SELECT defeito FROM os WHERE idOs=%s', (os_id,)), corpo(geral)[:300]))
+    ck('Laudo NOVO pelo editor local ' + rodada in um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)), 'o laudo novo NÃO foi desfeito pelo editor geral desatualizado', um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)))
+    geral2 = m.nova_aba()
+    geral2.goto(BASE + f'os/editar/{os_id}')
+    geral2.wait_for_selector('[name=laudoTecnico]')
+    local.locator('#os-analise').get_by_role('button', name='Editar laudo técnico').click()
+    local.locator('#analise-laudo textarea').fill('Laudo da terceira versão ' + rodada)
+    local.locator('#analise-laudo').get_by_role('button', name='Salvar').click()
+    local.wait_for_timeout(2000)
+    _renovar_token(geral2)
+    geral2.fill('[name=laudoTecnico]', 'Laudo velho vindo do editor geral ' + rodada)
+    geral2.click('button:has-text("Salvar alterações")')
+    geral2.wait_for_timeout(3000)
+    ck('alterado por outra pessoa' in corpo(geral2), 'o editor geral recusa o laudo desatualizado com aviso no campo', corpo(geral2)[:200])
+    ck(um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)) == 'Laudo da terceira versão ' + rodada, 'o laudo da terceira versão permanece', um('SELECT laudoTecnico FROM os WHERE idOs=%s', (os_id,)))
+    for p in (geral, geral2, local):
         p.close()

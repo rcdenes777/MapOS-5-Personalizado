@@ -1826,7 +1826,8 @@ class Os extends MY_Controller
         $this->responderJson(200, [
             'result' => true,
             'message' => $coluna === 'laudoTecnico' ? 'Laudo técnico salvo.' : 'Observação técnica salva.',
-            'html' => ['pilotoanalise' => $this->load->view('trifase/analise', $dados, true)],
+            // Só o campo salvo é renderizado de novo: o rascunho aberto no outro campo não se perde.
+            'html' => ['pilotoanalise' . ($coluna === 'laudoTecnico' ? 'laudo' : 'observacoes') => $this->load->view('trifase/analise-campo', $dados + ['chaveAnalise' => $coluna === 'laudoTecnico' ? 'laudo' : 'observacoes'], true)],
         ]);
     }
 

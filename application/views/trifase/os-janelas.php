@@ -68,6 +68,7 @@ if (($pilotoPodeCorrigirEquipamento ?? false) || ($pilotoCorrecoesEquipamento ??
                     $this->load->view('trifase/entrega');
                     break;
                 case 'orcamento':
+                    if (($pilotoOrcamento ?? null) === null) { ?><p class="text-muted">A resposta do cliente é registrada sobre um orçamento publicado. Gere e publique o orçamento primeiro; depois o registro aparece aqui.</p><?php }
                     ?><div data-os-parte="pilotoorcamento"><?php $this->load->view('trifase/orcamento-resumo'); ?></div><?php
                     break;
                 case 'link':

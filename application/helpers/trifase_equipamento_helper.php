@@ -150,7 +150,12 @@ function trifaseOsReferenciaCampos(object $db, object $equipamento): array
             $principais[] = [$rotulo, $limpo($retrato[$campo]['rotulo'])];
         }
     }
-    $principais[] = ['Marca', $limpo($retrato['marca'] ?? $equipamento->marca ?? null) ?? 'Não informada'];
+    // Identificação EFETIVA (a da OS, com as correções já aplicadas); o retrato da entrada continua guardado e só é
+    // mostrado como "na entrada" quando a correção mudou o que ele diz.
+    $igual = static fn (mixed $a, mixed $b): bool => mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+    $marcaCorrigida = ! $igual($equipamento->marca ?? '', $retrato['marca'] ?? '');
+    $modeloCorrigido = ! $igual($equipamento->modelo ?? '', $retrato['modelo'] ?? '');
+    $principais[] = ['Marca', $limpo($equipamento->marca ?? null) ?? $limpo($retrato['marca'] ?? null) ?? 'Não informada'];
     if ($limpo($retrato['linha'] ?? null) !== null) {
         $principais[] = ['Linha / Família', $limpo($retrato['linha'])];
     }
@@ -169,13 +174,17 @@ function trifaseOsReferenciaCampos(object $db, object $equipamento): array
     $rotulos = trifaseCatalogoTiposCodigo();
     $ordem = ['modelo_placa' => 0, 'pn' => 1, 'pcb' => 2];
     usort($codigos, static fn ($a, $b) => ($ordem[$a['tipo'] ?? ''] ?? 9) <=> ($ordem[$b['tipo'] ?? ''] ?? 9));
+    if ($modeloCorrigido) {
+        $principais[] = ['Código principal ou modelo (corrigido nesta OS)', $limpo($equipamento->modelo ?? null) ?? 'Não informado'];
+    }
     $buscas = array_map(static fn ($c) => trifaseCatalogoBusca((string) $c['valor']), array_filter($codigos, static fn ($c) => ($c['tipo'] ?? '') !== 'principal'));
     foreach ($codigos as $codigo) {
         if (($codigo['tipo'] ?? '') === 'principal' && in_array(trifaseCatalogoBusca((string) $codigo['valor']), $buscas, true)) {
             continue;
         }
         // Rótulos do protótipo aprovado da OS: "PCB / Chassi" (o cadastro geral continua "Código PCB / Chassi").
-        $principais[] = [($codigo['tipo'] ?? '') === 'pcb' ? 'PCB / Chassi' : ($rotulos[$codigo['tipo'] ?? ''] ?? 'Código'), trim((string) $codigo['valor'])];
+        $rotuloCodigo = ($codigo['tipo'] ?? '') === 'pcb' ? 'PCB / Chassi' : ($rotulos[$codigo['tipo'] ?? ''] ?? 'Código');
+        $principais[] = [$rotuloCodigo . ($modeloCorrigido ? ' (na entrada)' : ''), trim((string) $codigo['valor'])];
     }
     // Atributos do tipo: os definidos (ativos) com "Não informado" quando faltam, mais os gravados que depois foram desativados.
     $definicoes = $registro === null ? [] : trifaseCatalogoAtributos($db)->definicoes((int) $registro->id, true);
@@ -197,6 +206,9 @@ function trifaseOsReferenciaCampos(object $db, object $equipamento): array
     $complementares[] = ['Revisão', $limpo($retrato['revisao'] ?? null) ?? 'Não informada'];
     if ($limpo($retrato['variante'] ?? null) !== null) {
         $complementares[] = ['Variante', $limpo($retrato['variante'])];
+    }
+    if ($marcaCorrigida && $limpo($retrato['marca'] ?? null) !== null) {
+        $complementares[] = ['Marca na entrada', $limpo($retrato['marca'])];
     }
     foreach ($valores as $restante) {
         $complementares[] = [$restante['rotulo'], $restante['valor']];

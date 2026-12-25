@@ -9,7 +9,7 @@ Referência obrigatória: `docs/trifase/catalogo-tecnico/prototipo-os-trifase.ht
 | 1. Identificação (principais, complementares recolhidas, editar/histórico/nova OS) | `equipamento.php`, helper `trifaseOsReferenciaCampos()` |
 | 2. Recepção (selo, série, IMEI só quando aplicável, acessórios, estado, defeito, fotografias) | `os-recepcao.php`, `os-fotos.php` |
 | 3. Situação e prazos (+ contato, garantia, retorno, cancelamento) | `os-situacao.php` |
-| 4. Análise técnica: Laudo — Público e Observações — Internas | `analise.php`, `Os::salvarAnalise()` |
+| 4. Análise técnica: Laudo — Público e Observações — Internas, cada campo com seu trecho (`pilotoanaliselaudo`, `pilotoanaliseobservacoes`) | `analise.php`, `analise-campo.php`, `Os::salvarAnalise()` |
 | 5. Peças e serviços | `os.php`, `itens.php` |
 | 6. Orçamento e resposta do cliente | `os-orcamento-bloco.php`, `orcamento-resumo.php` (painel) |
 | 7. Link público | `os-link-bloco.php`, `os-link-painel.php` (painel) |
@@ -26,3 +26,6 @@ Referência obrigatória: `docs/trifase/catalogo-tecnico/prototipo-os-trifase.ht
 - Escopo: somente a tela piloto da OS. Outras páginas não mudaram.
 
 Inventário dos controles existentes: `INVENTARIO.md`.
+
+## Identificação efetiva
+A identificação mostrada é a da OS com as correções aplicadas (marca e modelo/código efetivos). O retrato da entrada continua guardado: se uma correção mudou marca ou código, os códigos do retrato aparecem com o sufixo "(na entrada)" e a marca original em "Marca na entrada". A descrição escrita na OS aparece em "Descrição registrada na OS" quando difere do nome da identificação.

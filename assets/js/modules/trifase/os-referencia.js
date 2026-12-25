@@ -25,6 +25,17 @@ export function lerRolagem(texto, os, agora = Date.now()) {
 
 export const guardarRolagem = (os, y, janela, agora = Date.now()) => JSON.stringify({ os: String(os), y: Math.max(0, Math.round(y)), janela: janela || '', t: agora });
 
+/**
+ * Quanto rolar para que um formulário recém-aberto fique inteiro acima da barra fixa, sem levá-lo ao topo nem ao fim da página.
+ * Zero quando já está visível; nunca rola a ponto de esconder o topo do formulário.
+ */
+export function deslocamentoParaRevelar(caixa, alturaJanela, alturaBarra, folga = 12, topoMinimo = 72) {
+    const limite = alturaJanela - alturaBarra - folga;
+    if (caixa.bottom <= limite) return 0;
+
+    return Math.max(0, Math.min(caixa.bottom - limite, caixa.top - topoMinimo));
+}
+
 export default function iniciar(marca, { doc = document, janela = window, armazenamento = janela.sessionStorage } = {}) {
     const os = marca.dataset.os;
     const abrirJanela = (id) => {
@@ -42,8 +53,11 @@ export default function iniciar(marca, { doc = document, janela = window, armaze
         abertos.add(id);
         (gatilho ?? doc.querySelector(`[data-ref-abrir="${id}"]`))?.setAttribute('aria-expanded', 'true');
         const primeiro = local.querySelector('input:not([type=hidden]), textarea, select');
-        // Sem rolar: o formulário abre abaixo do botão, onde a pessoa já está olhando.
+        // O formulário abre abaixo do botão, onde a pessoa já está olhando; só rola o mínimo se a barra fixa o encobrir.
         primeiro?.focus({ preventScroll: true });
+        const barra = doc.querySelector('.os-ref-barra');
+        const dy = deslocamentoParaRevelar(local.getBoundingClientRect(), janela.innerHeight, barra ? barra.getBoundingClientRect().height : 0);
+        if (dy > 0) janela.scrollBy({ top: dy, behavior: 'instant' });
     };
 
     const fechar = (id, { descartar = true, devolverFoco = false } = {}) => {

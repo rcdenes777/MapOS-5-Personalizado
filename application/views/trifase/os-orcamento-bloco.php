@@ -33,6 +33,6 @@ $resposta = $pilotoRespostaCliente ?? null;
 <?php } else { ?>
     <p>Nenhuma resposta registrada.</p>
 <?php } ?>
-<?php if ($verOrcamentoBloco && $orcamentoAtual !== null) { ?>
+<?php if ($verOrcamentoBloco) { ?>
     <button type="button" class="os-ref-largo os-ref-botao" data-modal-abrir="os-dlg-orcamento">Registrar aprovação ou recusa</button>
 <?php } ?>

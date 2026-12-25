@@ -128,6 +128,7 @@ final class TrifaseOsViewTest extends \PHPUnit\Framework\TestCase
         }
         $this->assertSame(2, preg_match_all('#class="os-ref-local" hidden#', $html), 'Peça e serviço abrem no bloco, fechados.');
         $this->assertSame(2, preg_match_all('#<form id="analise-(laudo|observacoes)" class="os-ref-local" method="post" action="[^"]*os/salvarAnalise" novalidate hidden data-os-acao="analise">#', $html));
+        $this->assertSame(1, preg_match_all('#data-os-parte="pilotoanalise(laudo|observacoes)"#', $html) > 1 ? 1 : 0, 'Cada campo da análise tem seu próprio trecho.');
         $this->assertGreaterThan(strpos($html, '4. Análise técnica'), strpos($html, 'Adicionar laudo técnico'));
         $this->assertLessThan(strpos($html, '5. Peças e serviços'), strpos($html, 'Adicionar observação técnica'));
         $this->assertGreaterThan(strpos($html, '2. Recepção do equipamento'), strpos($html, 'Adicionar fotografia'));

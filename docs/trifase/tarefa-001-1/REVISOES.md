@@ -36,5 +36,19 @@
 - Cobrem: 20 estados em 1280 e 390 px, claro e escuro (sem rolagem lateral, sem ids duplicados, barra de demonstração visível); validações do desconto (vazio, não numérico, zero, negativo, mais de 2 casas, maior que o saldo, 100% sem recebimento); justificativa e `SIM, CONFIRMO`; reversões e bloqueios; perfil Técnico; ausência de dado interno nos documentos do cliente; composição com garantia e cobrança cancelada; legado preserva o bloco atual; lista com coluna "Descontos" e rótulo de célula; relatório com bloco informativo depois dos totais.
 - **Limite:** provam o comportamento do **protótipo**, não o do sistema. Duas asserções que eram frouxas foram endurecidas ao longo do trabalho.
 
-## 4. O que ainda não foi feito
-Homologação visual do proprietário; revisão independente externa; testes em MySQL e no sistema real; qualquer implementação. Ver [LIMITACOES-E-PENDENCIAS.md](LIMITACOES-E-PENDENCIAS.md).
+## 4. Implementação (25/12/2026, tarde e noite)
+
+| # | Revisão | Resultado |
+|---|---|---|
+| 7 | **Sol — implementação `bb58b477`** | **NÃO CONFERE.** BLOQUEANTE: salvar o grupo Administrador apagava `concederDesconto`/`corrigirFormaPagamento` (o catálogo de permissões não as conhecia). IMPORTANTES: reversão por tipo só checava a permissão antiga; cartão "Desconto concedido" ausente; histórico da forma sem anterior → nova; consolidado do cliente sem explicar a garantia; coluna "Cliente" do relatório mostrava "OS #…"; vínculo da projeção na correção da forma. **Todos corrigidos** (`159d6b7a`) |
+| 8 | Sol — `159d6b7a` | CONFERE COM RESSALVAS: histórico usava o conjunto final de reversões (falso em Pix→Dinheiro→Cartão); reversão da forma sem a checagem de vínculo; tipo vazio no gate; teste D11 com asserção tautológica. **Corrigidos** (`efc8fbe6`) |
+| 9 | Sol — `efc8fbe6` | **CONFERE**, sem bloqueante (leitura do delta e dos testes; não reexecutou suíte nem navegador) |
+| 10 | Luna — telas reais | 5 itens: 3 CONFERE; DIVERGE: ordem das seções (histórico movido ao fim, como no protótipo) e recibo escuro (artefato da captura: o recibo real é branco). Contexto único (DEGRADED) |
+| 11 | **Homologação funcional independente (ChatGPT, navegador, laboratório HTTPS)** | **CONFERE COM RESSALVAS, sem bloqueantes e sem defeito funcional.** Executou: desconto, quitação e reversão; correção da forma e reversão; recibo e histórico; descontos sucessivos e ordem das reversões; bloqueio de desconto integral; cancelamento e reativação da cobrança; bloqueios de cobrança cancelada; confirmação explícita. Permissões do técnico, relatórios PDF/XLS, concorrência, portal e celular ficam amparados pelas evidências do Farol, Sol e Luna |
+
+**Testes (Farol):** PHPUnit completo 2611 OK; PHPStan 0; JS 240; MySQL 8.4 descartável (descontos sucessivos, paridade resumo/lote, **disputa de dois descontos simultâneos: um gravado, um recusado**); navegador real em PC (1280) e celular (390); 403 para não administrador. Roteiros em `testes/tarefa-001-1/implementacao/` (fora do repositório).
+
+**Decisões definitivas do proprietário (25/12/2026):** reversões de desconto e de correção da forma exclusivas do grupo Administrador; composição de garantias e cobranças canceladas quando há fonte confiável; homologação funcional aprovada.
+
+## 5. O que ainda não foi feito
+Merge e implantação (dependem de autorização expressa); testes no sistema real de produção; renderização real do PDF do relatório. Ver [PLANO-IMPLANTACAO.md](PLANO-IMPLANTACAO.md) e [LIMITACOES-E-PENDENCIAS.md](LIMITACOES-E-PENDENCIAS.md).

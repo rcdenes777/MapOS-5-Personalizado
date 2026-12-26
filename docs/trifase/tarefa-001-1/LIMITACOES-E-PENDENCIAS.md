@@ -1,4 +1,6 @@
-# Tarefa 001.1 — Limitações e pendências (v4.1, 25/12/2026)
+# Tarefa 001.1 — Limitações e pendências (v4.1, atualizado após a implementação, 25/12/2026)
+
+> **Atualização:** a implementação existe e foi homologada em laboratório (PR #17). Os itens 1 e 2 abaixo valem para a **especificação**; para a implementação, o que continua não provado é: o sistema de produção real, o `tools migrate` em produção, a renderização real do PDF do relatório e a persistência após reinício. Veja [PLANO-IMPLANTACAO.md](PLANO-IMPLANTACAO.md).
 
 Este arquivo existe para que o revisor externo saiba o que **não** foi provado e o que ainda depende do proprietário.
 

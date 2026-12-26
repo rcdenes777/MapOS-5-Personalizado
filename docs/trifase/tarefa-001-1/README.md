@@ -1,7 +1,7 @@
 # Tarefa 001.1 — Descontos e correções de pagamentos (especificação v4.1)
 
-**Versão: v4.1 — 25/12/2026 — IMPLEMENTADA EM LABORATÓRIO E HOMOLOGADA; PR #17 ABERTO; MERGE E IMPLANTAÇÃO AGUARDAM AUTORIZAÇÃO.**
-A implementação foi feita e testada **só em laboratório** (PR [#17](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/17)); **nada foi implantado**. Esta pasta contém documentos, o protótipo com dados fictícios e evidências; o plano de implantação está em [PLANO-IMPLANTACAO.md](PLANO-IMPLANTACAO.md). O commit que contém esta versão é o da cabeça da branch `docs/tarefa-001-1-especificacao` (o SHA completo está na mensagem de publicação e no histórico da branch).
+**Versão: v4.1 — 25/12/2026 — IMPLANTADA EM PRODUÇÃO (tag `tarefa-001-1-implantada`, PR #17, merge commit `a4ffca6d`).** Registro em [IMPLANTACAO.md](IMPLANTACAO.md).
+A implementação foi homologada e **implantada** (PR [#17](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/17)). Esta pasta contém documentos, o protótipo com dados fictícios e evidências; o plano está em [PLANO-IMPLANTACAO.md](PLANO-IMPLANTACAO.md) e o resultado da implantação em [IMPLANTACAO.md](IMPLANTACAO.md). O commit que contém esta versão é o da cabeça da branch `docs/tarefa-001-1-especificacao` (o SHA completo está na mensagem de publicação e no histórico da branch).
 
 ## Os casos que motivam a tarefa
 - **OS 39:** valor original R$ 50,00, recebido R$ 40,00 em dinheiro, desconto concedido R$ 10,00 depois da aprovação do orçamento e da entrega; saldo final R$ 0,00 (Quitado).
@@ -23,7 +23,7 @@ A implementação foi feita e testada **só em laboratório** (PR [#17](https://
 O GitHub mostra HTML como código. **Baixe `prototipo/index.html` e abra no navegador** (arquivo único, sem servidor e sem internet). A barra superior troca o estado: Financeiro da OS (OS 39 antes e depois, descontos sucessivos, OS 24 antes e depois, reversões e bloqueios, sem recebimento, cobrança cancelada, OS cancelada), documentos e visões do cliente (portal e link público, impressão A4 e cupom, recibos) e relatórios e listas (D06). O seletor "Perfil" mostra o que o técnico enxerga; o botão de tema alterna claro e escuro. Quem não puder abrir o HTML encontra todas as telas em [CAPTURAS.md](CAPTURAS.md).
 
 ## Estado em uma frase
-As 14 decisões estão aprovadas e P1–P7 ratificados; a implementação foi homologada funcionalmente (laboratório HTTPS, parecer externo **CONFERE COM RESSALVAS, sem bloqueantes**). **Falta autorizar o merge e a implantação.**
+As 14 decisões estão aprovadas e P1–P7 ratificados; a implementação foi homologada funcionalmente (laboratório HTTPS, parecer externo **CONFERE COM RESSALVAS, sem bloqueantes**). **Implantada em 25/12/2026; as correções financeiras das OS 39 e 24 serão feitas pelo proprietário pela interface.**
 
 ## O que não está aqui
 Backups, bancos de dados, credenciais, fotografias de clientes e dados pessoais. Os dados do protótipo são fictícios, com os valores financeiros dos dois casos.

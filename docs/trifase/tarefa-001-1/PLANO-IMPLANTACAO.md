@@ -1,4 +1,4 @@
-# Tarefa 001.1 — Plano de implantação (preparado em 25/12/2026; NÃO executado)
+# Tarefa 001.1 — Plano de implantação (preparado e EXECUTADO em 25/12/2026; resultado em [IMPLANTACAO.md](IMPLANTACAO.md))
 
 **Estado:** preparado. Merge e implantação dependem de autorização expressa do proprietário, para cada operação. Este plano segue o método já usado nas Tarefas 001 e 002 (`mapos5-operations`, `references/deploy.md`). Nada aqui toca produção, banco ou dados reais.
 

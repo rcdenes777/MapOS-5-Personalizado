@@ -1,6 +1,6 @@
 # Versionamento do MapOS 5 Personalizado — auditoria e convenção aprovada (26/12/2026)
 
-**Estado:** a **convenção (alternativa A, `5.2.2.N`) foi aprovada** pelo proprietário em 26/12/2026. A implementação está pronta em branch separada ([PR #20](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/20), **rascunho**) e **não foi implantada**: a implantação exige autorização específica. Nenhuma numeração retroativa foi inventada.
+**Estado:** a **convenção (alternativa A, `5.2.2.N`) foi aprovada** pelo proprietário em 26/12/2026. A implementação está pronta em branch separada ([PR #20](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/20), **rascunho**) e **não foi implantada**: a implantação exige autorização específica. O número inicial `5.2.2.1` é uma **proposta**. Nenhuma numeração retroativa foi inventada.
 
 ## 1. Auditoria (fatos verificados)
 
@@ -31,7 +31,7 @@ Justificativa: `5.2.2` é a base oficial e o estado atual de produção ainda **
 ## 3. Procedimento de lançamento (permanente)
 1. **Antes do merge, no PR da implantação:** `php scripts/release/release.php preparar <N>` (N precisa ser o próximo número, ou 1 se a base mudou; fail-closed) grava a versão e abre a entrada do changelog. O `config`/changelog fazem parte do delta de código e **a versão nunca é alterada depois do deploy**.
 2. **Sem autorreferência:** o SHA do próprio commit de lançamento **não** entra no changelog (um commit não contém o próprio hash). Ele vai para o manifesto pós-implantação.
-3. **Depois da implantação (obrigatório):** `php scripts/release/release.php conferir --tag v<versão> --tag-sha <git rev-parse v<versão>^{commit}> --sha <SHA implantado> --codigo codigo.txt --release release-git.txt` confere:
+3. **Depois da implantação (obrigatório):** `php scripts/release/release.php conferir --tag v<versão> --tag-sha <git rev-parse v<versão>^{commit}> --sha <SHA implantado> --codigo codigo.txt --release release-git.txt` confere as igualdades abaixo. **O script só compara os valores que recebe**: eles precisam vir de fontes independentes — `--sha` de `git rev-parse` no repositório do commit que se aplicou, `--tag-sha` da tag **desreferenciada** no GitHub, e a identidade do código em produção pelo **hash dos arquivos** (a janela já confere cada arquivo contra o commit) e por `conferir-identidade-codigo.py verificar` no backup novo. As igualdades:
    - **versão instalada = versão da tag (sem o `v`) = título da entrada do changelog**; e
    - **SHA implantado = commit apontado pela tag de lançamento = `codigo.txt` = `release-git.txt`** (SHA completo de 40 caracteres).
    Qualquer divergência interrompe o encerramento.

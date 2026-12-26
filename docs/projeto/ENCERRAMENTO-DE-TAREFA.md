@@ -15,19 +15,19 @@ Vale para toda tarefa com código implantado em produção. Complementa a janela
 5. **Religar o timer de backup** e conferir a execução seguinte no journal (o timer é horário).
 
 ## 3. Conferências obrigatórias do lançamento
-Depois da implantação, `php scripts/release/release.php conferir …` precisa passar:
+Depois da implantação, `php scripts/release/release.php conferir …` precisa passar. O script só compara os valores recebidos: `--sha` vem de `git rev-parse` do commit aplicado, `--tag-sha` da tag desreferenciada (`git rev-parse v<versão>^{commit}`), e o código em produção é provado pelo hash dos arquivos contra o commit (passo da janela) e pelo `conferir-identidade-codigo.py verificar` do pacote novo:
 - **versão instalada = versão da tag de lançamento (sem o `v`) = versão registrada no changelog**;
 - **SHA implantado = commit apontado pela tag de lançamento (desreferenciado, `git rev-parse v<versão>^{commit}`) = `codigo.txt` = `release-git.txt`**, todos SHA completos;
 - a entrada do changelog não contém SHA.
 Divergência interrompe o encerramento. Criar a tag anotada `v<versão>` e a tag `tarefa-<id>-implantada` no commit de código; **nunca mover nem apagar tags existentes**.
 
 ## 4. Manifesto posterior à implantação
-`php scripts/release/release.php manifesto …` gera o manifesto com: versão do Personalizado e base oficial, tag, SHA, migration final, data, indisponibilidade medida, backups antes e depois, resultado das verificações e procedimento de recuperação. Arquivar em `docs/trifase/<tarefa>/` e em `OPERACAO/`. É nele (e não no changelog) que o SHA do lançamento aparece.
+`php scripts/release/release.php manifesto … --houve-migration 0|1 --verificacao …` (campos obrigatórios; recusa vazios ou inválidos) gera o manifesto com: versão do Personalizado e base oficial, tag, SHA, migration final, data, indisponibilidade medida, backups antes e depois, resultado das verificações e procedimento de recuperação. Arquivar em `docs/trifase/<tarefa>/` e em `OPERACAO/`. É nele (e não no changelog) que o SHA do lançamento aparece.
 
 ## 5. Backups e restauração
 1. Conferir o pacote da janela (SHA-256, gpg e tar abrem, `SHA256SUMS`, **identidade do código**) e a cópia no segundo disco.
 2. Todo pacote novo traz `MANIFESTO-CODIGO.txt` (SHA do commit, impressão digital da árvore de `app/`, migration mais nova). Verificação: `python3 conferir-identidade-codigo.py verificar <pacote extraído> --app app --codigo codigo.txt --release release-git.txt`.
-3. Antes de qualquer restauração: `bash restaurar-v5.sh <pasta extraída> --so-verificar` (não restaura nada). Pacote **histórico** (sem manifesto) passa com aviso explícito; código em uso diferente do backup bloqueia; banco mais novo que o código bloqueia. Testar a restauração **somente em ambiente isolado** (`testar-restauracao-backup.sh`, contêiner sem rede). Restaurar em produção só com autorização expressa e **nunca sobre lançamentos reais novos** sem ela.
+3. Antes de qualquer restauração: `bash restaurar-v5.sh <pasta extraída> --so-verificar` (não restaura nada). O script exige o modo explícito (`--so-verificar` ou `--restaurar`) e recusa qualquer outro; `ACEITAR_CODIGO_DIFERENTE` só vale com o valor `1`; e `--restaurar` **só restaura o pacote do upgrade 4.55→v5 (migration 20261018130000)**: um pacote atual (por exemplo `20261225020000`) é recusado antes de qualquer efeito, e a restauração de um pacote atual segue o procedimento manual de `OPERACAO/ROLLBACK.md`, com autorização expressa. Pacote **histórico** (sem manifesto) passa com aviso explícito; código em uso diferente do backup bloqueia; banco mais novo que o código bloqueia; em pacote com manifesto, `SHA256SUMS` ausente, manifesto/`app.tar`/`banco.sql`/marcador sem cobertura exata, migration não reconhecida ou marcadores vivos desatualizados em relação ao manifesto (com a árvore de código igual) bloqueiam. Testar a restauração **somente em ambiente isolado** (`testar-restauracao-backup.sh`, contêiner sem rede). Restaurar em produção só com autorização expressa e **nunca sobre lançamentos reais novos** sem ela.
 
 ## 6. Git e limpeza (antes de remover qualquer coisa)
 Verificar, **no momento da ação** e com a fonte autoritativa (GitHub), todos os itens:
@@ -40,7 +40,7 @@ Verificar, **no momento da ação** e com a fonte autoritativa (GitHub), todos o
 7. **Stashes** (`git stash list`).
 8. **Montagens e volumes dos containers:** o nome com o id da tarefa **não** prova propriedade; conferir `docker inspect`, volumes e quem os usa, e o diretório de laboratório associado.
 9. **Referências documentais e de recuperação:** citação em docs/registros, ponta coincidindo com SHA de snapshot, backup, tag ou versão implantada.
-Antes de apagar branches: gerar o **bundle** das referências (`git bundle create … <refs>`; `git bundle verify`) e registrar nome → SHA. `v5-trifase` local só por `--ff-only`; nada de reset destrutivo ou force push.
+Antes de apagar branches (e **somente depois de o PR #19 e as ferramentas estarem revisados**): gerar o **bundle** das referências (`git bundle create … <refs>`; `git bundle verify`) e registrar nome → SHA. `v5-trifase` local só por `--ff-only`; nada de reset destrutivo ou force push.
 
 ## 7. Ambientes locais
 Remover só o que foi criado para a tarefa; **listar, sem remover,** containers parados, volumes órfãos e imagens (com o espaço recuperável); preservar backups, `app.pre-*`, evidências de homologação, o histórico de decisões e tudo o que pertence a tarefa pendente ou suspensa. Laboratório exposto por HTTPS: túnel e proxy removidos, contas temporárias desativadas, configuração restaurada, arquivo de senhas apagado.

@@ -4,6 +4,8 @@ Registro da manutenção organizacional do GitHub e dos repositórios locais. Ne
 
 ## 1. Números
 
+Fotografia do fim da limpeza (26/12/2026 ~00:10): 37 branches remotas (com a `v5-trifase`), 0 PR aberto. Depois, a branch do PR #19 (`docs/organizacao-git-versionamento`) elevou o total para 38 e os PRs abertos para 1.
+
 | | Antes | Depois |
 |---|---|---|
 | Branches remotas (GitHub) | **113** | **37** |
@@ -121,29 +123,32 @@ Critério: todo commit da ponta já pertence à `v5-trifase` (`git merge-base --
 | `docs/gpt-consolidacao-2026-12-07` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 175 |
 | `docs/manual-map-os-personalizado` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 8 |
 | `docs/tarefa-001-1-especificacao` | Já integrada (referência) | Citada no ZIP da especificação e nos links da revisão externa; commits já na v5-trifase. | 0 |
-| `dsh/mapos-034-ach055` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `dsh/mapos-035-ach052a` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `dsh/mapos-034-ach055` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `dsh/mapos-035-ach052a` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
 | `dsh/mapos-076-ach040` | Já integrada por equivalência de patch | Commit com patch equivalente na v5-trifase; mantida por não ser ancestral (o commit original não está no histórico). | 1 |
 | `dsh/mapos-078-ach052` | Já integrada por equivalência de patch | Idem. | 1 |
 | `dsh/mapos-080-ach002` | Já integrada por equivalência de patch | Idem. | 1 |
 | `dsh/mapos-083-integracao-candidata` | Já integrada (recuperação) | Ponta = d80976f8, versão de produção anterior à Tarefa 001 (registrada no AI Memory). | 0 |
-| `dsh/mapos-ach052-version-marker` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `dsh/mapos-ach052-version-marker` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
 | `feat/orcamento-canais-entrega` | Já integrada (referência) | Citada 3 vezes nos docs e 183 vezes nos registros operacionais. | 0 |
 | `feature/portal-cliente-publico` | Já integrada (referência) | Citada nos docs/registros (portal do cliente). | 0 |
-| `fix/ach-021-xlsx-financeiro` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-036-api-servico-id` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-037-api-usuario-senha-minima` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-038-api-usuario-delete` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-046-api-os-cobrancas-ativas` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-047-api-cliente-put-inexistente` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-047-api-servico-put-inexistente` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
-| `fix/ach-050-api-os-fatura-baixada` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-021-xlsx-financeiro` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-036-api-servico-id` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-037-api-usuario-senha-minima` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-038-api-usuario-delete` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-046-api-os-cobrancas-ativas` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-047-api-cliente-put-inexistente` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-047-api-servico-put-inexistente` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
+| `fix/ach-050-api-os-fatura-baixada` | Exclusiva: candidata antiga de correção (relação com as versões integradas **não demonstrada**; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase e há versões integradas de assunto parecido (dsh/mapos-0xx), mas assunto parecido não prova equivalência de comportamento: **não tratar como duplicada**. Prioridade de revisão: `dsh/mapos-034-ach055` (2FA), `dsh/mapos-035-ach052a` e `dsh/mapos-ach052-version-marker` (migrations). | 1 |
 | `fix/hgt016-aggregate-transport` | Já integrada (referência) | Citada nos docs/registros (HGT016). | 0 |
 | `fix/hgt016-ci-format` | Já integrada (recuperação) | Ponta = d2f9b2e0, SHA do snapshot app.pre-d2f9b2e0 da produção. | 0 |
 | `fix/hgt016-portal-cliente` | Já integrada (referência) | Citada nos docs/registros (HGT016). | 0 |
 | `interface-gpt` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 244 |
 | `interface-gpt-restore-test` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 237 |
 | `v5-trifase` | Principal / produção | Branch padrão; contém o código implantado (a4ffca6d) e a documentação posterior. | — |
+
+### Tags históricas (não movidas)
+Os nomes das tags não seguem uma regra única de "tag = deploy desta tarefa": `tarefa-001-implantada` → `95bc6df1`; `tarefa-002-implantada` → `bc1f3d33` (versão **anterior** à visualização da OS); `tarefa-002-os-visualizacao-implantada` → `ac297f12` (a Tarefa 002 propriamente); `tarefa-001-1-implantada` → `a4ffca6d`. Tags existentes são preservadas como estão; esta distinção é só documental.
 
 ## 5. Sincronização
 
@@ -154,7 +159,7 @@ Critério: todo commit da ponta já pertence à `v5-trifase` (`git merge-base --
 | Diferença HEAD × implantado | somente 4 arquivos de `docs/trifase/` (documentação) |
 | `v5-trifase` local | atualizada por fast-forward (estava 66 commits atrás) |
 | `app/` de produção × commit implantado | 1.093 arquivos implantáveis idênticos; único arquivo fora do Git: `application/.env` (privado) |
-| `codigo.txt` e `release-git.txt` | corrigidos para `a4ffca6d` (estavam em `bc1f3d33`, de 24/12/2026) |
+| `codigo.txt` e `release-git.txt` | corrigidos para `a4ffca6d` (estavam em `bc1f3d33`, de 24/12/2026). **Os pacotes de backup de 25/12 23:53 e 26/12 00:00 guardam `release-git.txt` = `bc1f3d33`** (feitos antes da correção; confirmado por leitura do conteúdo). Intactos; discrepância registrada em `OPERACAO/` |
 | Commits só locais (4 repositórios) | 0 |
 | Alterações não commitadas | apenas `.gitignore` (linha `.worktrees/`) em 2 repositórios, de 01/12/2026, preservadas |
 
@@ -178,7 +183,8 @@ Disco: 180 GB livres de 697 GB (73% em uso); 21 GB de backups e 3,5 GB de volume
 
 ## 7. Pendências e divergências
 1. **Versionamento:** `app_version` = 5.2.2 (a da base) em todas as implantações; a proposta aguarda aprovação (`VERSIONAMENTO-AUDITORIA-E-PROPOSTA.md`). "5.0.53/5.0.54" não existe em nenhuma fonte verificada.
-2. **Tela "Atualização"** consulta as releases do upstream (5.3.x/6.0) e pode sugerir atualizações; a aplicação está bloqueada (403).
-3. **27 branches** com commits exclusivos (docs de revisão, experimentos, 11 candidatas antigas de correção e a documentação do catálogo técnico, de tarefa suspensa) aguardam decisão do proprietário.
+2. **Tela "Atualização"** é informativa ("Consultar versão oficial"): mostra a release do upstream ao lado da versão instalada 5.2.2; não oferece nem compara atualização, e a aplicação está bloqueada (403).
+3. **26 branches** com commits exclusivos (docs de revisão, experimentos, 11 candidatas antigas de correção e a documentação do catálogo técnico, de tarefa suspensa) aguardam decisão do proprietário; nenhuma foi tratada como duplicada.
 4. **Débitos de CI pré-existentes:** `npm audit` (2 altas e 2 moderadas, só build), `composer audit` (1 alta, sem críticas) e 2 testes antigos fora do padrão do php-cs-fixer.
-5. **Remoções locais pendentes de aprovação:** containers parados, volumes órfãos e imagens.
+5. **Backups com marcador antigo:** o pacote do dia 26/12 não será regenerado automaticamente (o serviço automático não recria o pacote do dia). Proposta: uma nova cópia com nome exclusivo, sob autorização.
+6. **Remoções locais pendentes de aprovação:** containers parados, volumes órfãos e imagens.

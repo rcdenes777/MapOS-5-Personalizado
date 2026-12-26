@@ -1,0 +1,191 @@
+PASS A0: título h1 
+PASS A0: sem ids duplicados 
+PASS A0: sem rolagem lateral em 1280px 
+PASS A0: barra de demonstração visível e com borda em 1280px 
+PASS A0: sem rolagem lateral em 390px 
+PASS A0: barra de demonstração visível e com borda em 390px 
+PASS A1: título h1 
+PASS A1: sem ids duplicados 
+PASS A1: sem rolagem lateral em 1280px 
+PASS A1: barra de demonstração visível e com borda em 1280px 
+PASS A1: sem rolagem lateral em 390px 
+PASS A1: barra de demonstração visível e com borda em 390px 
+PASS A2: título h1 
+PASS A2: sem ids duplicados 
+PASS A2: sem rolagem lateral em 1280px 
+PASS A2: barra de demonstração visível e com borda em 1280px 
+PASS A2: sem rolagem lateral em 390px 
+PASS A2: barra de demonstração visível e com borda em 390px 
+PASS B0: título h1 
+PASS B0: sem ids duplicados 
+PASS B0: sem rolagem lateral em 1280px 
+PASS B0: barra de demonstração visível e com borda em 1280px 
+PASS B0: sem rolagem lateral em 390px 
+PASS B0: barra de demonstração visível e com borda em 390px 
+PASS B1: título h1 
+PASS B1: sem ids duplicados 
+PASS B1: sem rolagem lateral em 1280px 
+PASS B1: barra de demonstração visível e com borda em 1280px 
+PASS B1: sem rolagem lateral em 390px 
+PASS B1: barra de demonstração visível e com borda em 390px 
+PASS B2: título h1 
+PASS B2: sem ids duplicados 
+PASS B2: sem rolagem lateral em 1280px 
+PASS B2: barra de demonstração visível e com borda em 1280px 
+PASS B2: sem rolagem lateral em 390px 
+PASS B2: barra de demonstração visível e com borda em 390px 
+PASS C0: título h1 
+PASS C0: sem ids duplicados 
+PASS C0: sem rolagem lateral em 1280px 
+PASS C0: barra de demonstração visível e com borda em 1280px 
+PASS C0: sem rolagem lateral em 390px 
+PASS C0: barra de demonstração visível e com borda em 390px 
+PASS X0: título h1 
+PASS X0: sem ids duplicados 
+PASS X0: sem rolagem lateral em 1280px 
+PASS X0: barra de demonstração visível e com borda em 1280px 
+PASS X0: sem rolagem lateral em 390px 
+PASS X0: barra de demonstração visível e com borda em 390px 
+PASS X1: título h1 
+PASS X1: sem ids duplicados 
+PASS X1: sem rolagem lateral em 1280px 
+PASS X1: barra de demonstração visível e com borda em 1280px 
+PASS X1: sem rolagem lateral em 390px 
+PASS X1: barra de demonstração visível e com borda em 390px 
+PASS CL0: título h1 
+PASS CL0: sem rolagem lateral em 1280px 
+PASS CL0: barra de demonstração visível e com borda em 1280px 
+PASS CL0: sem rolagem lateral em 390px 
+PASS CL0: barra de demonstração visível e com borda em 390px 
+PASS CL1: título h1 
+PASS CL1: sem rolagem lateral em 1280px 
+PASS CL1: barra de demonstração visível e com borda em 1280px 
+PASS CL1: sem rolagem lateral em 390px 
+PASS CL1: barra de demonstração visível e com borda em 390px 
+PASS CL2: título h1 
+PASS CL2: sem rolagem lateral em 1280px 
+PASS CL2: barra de demonstração visível e com borda em 1280px 
+PASS CL2: sem rolagem lateral em 390px 
+PASS CL2: barra de demonstração visível e com borda em 390px 
+PASS CL3: título h1 
+PASS CL3: sem rolagem lateral em 1280px 
+PASS CL3: barra de demonstração visível e com borda em 1280px 
+PASS CL3: sem rolagem lateral em 390px 
+PASS CL3: barra de demonstração visível e com borda em 390px 
+PASS IMP: título h1 
+PASS IMP: sem rolagem lateral em 1280px 
+PASS IMP: barra de demonstração visível e com borda em 1280px 
+PASS IMP: sem rolagem lateral em 390px 
+PASS IMP: barra de demonstração visível e com borda em 390px 
+PASS RA: título h1 
+PASS RA: sem rolagem lateral em 1280px 
+PASS RA: barra de demonstração visível e com borda em 1280px 
+PASS RA: sem rolagem lateral em 390px 
+PASS RA: barra de demonstração visível e com borda em 390px 
+PASS RB: título h1 
+PASS RB: sem rolagem lateral em 1280px 
+PASS RB: barra de demonstração visível e com borda em 1280px 
+PASS RB: sem rolagem lateral em 390px 
+PASS RB: barra de demonstração visível e com borda em 390px 
+PASS LST: título h1 
+PASS LST: sem rolagem lateral em 1280px 
+PASS LST: barra de demonstração visível e com borda em 1280px 
+PASS LST: sem rolagem lateral em 390px 
+PASS LST: barra de demonstração visível e com borda em 390px 
+PASS REL: título h1 
+PASS REL: sem rolagem lateral em 1280px 
+PASS REL: barra de demonstração visível e com borda em 1280px 
+PASS REL: sem rolagem lateral em 390px 
+PASS REL: barra de demonstração visível e com borda em 390px 
+PASS A0: botão começa desabilitado 
+PASS A0: "abc" bloqueia (formato) 
+PASS A0: "0" bloqueia (maior que zero) 
+PASS A0: "-5" bloqueia (maior que zero) 
+PASS A0: "10,005" bloqueia (2 casas) 
+PASS A0: "11,00" bloqueia (passar do saldo) 
+PASS A0: "10,01" bloqueia (passar do saldo) 
+PASS A0: 4,00 habilita 
+PASS A0: prévia de 4,00 
+PASS A0: prévia de 10,00 (OS 39) 
+PASS m-desconto: abre 
+PASS m-desconto: confirmar começa desabilitado 
+PASS m-desconto: só justificativa: continua desabilitado 
+PASS m-desconto: frase errada: desabilitado 
+PASS m-desconto: justificativa + frase liberam 
+PASS A1: após confirmar aparece o desconto com valor devido e saldo antes/depois 
+PASS A1: saldo R$ 0,00 
+PASS A1: sem "Registrar recebimento" (sem saldo) 
+PASS A1: desconto desabilitado sem saldo 
+PASS A1: motivo do bloqueio visível 
+PASS A1: histórico administrativo traz justificativa e operador 
+PASS A1→A0: reversão do desconto restaura o estado anterior 
+PASS A2: só o último desconto é reversível 
+PASS A2: motivo do bloqueio do #17 
+PASS B0: botão de forma desabilitado 
+PASS B0: desconto desabilitado (sem saldo) 
+PASS B0: Dinheiro habilita 
+PASS B0: detalhe da confirmação 
+PASS B0: Pix não é oferecido como nova forma 
+PASS B0: Transferência disponível 
+PASS B0: recebimento #14 (estornado) inelegível e fora da lista 
+PASS m-forma: abre 
+PASS m-forma: confirmar começa desabilitado 
+PASS m-forma: só justificativa: continua desabilitado 
+PASS m-forma: frase errada: desabilitado 
+PASS m-forma: justificativa + frase liberam 
+PASS B1: histórico preserva forma original, corrigida, justificativa, responsável e data 
+PASS B1: saldo, recebido e sem devolução fictícia 
+PASS B1: reversão disponível 
+PASS B1→B0: reversão da forma restaura o estado anterior 
+PASS B2: correção da forma bloqueada com ajuste vigente 
+PASS B2: motivo do bloqueio 
+PASS B2: reversão da forma bloqueada 
+PASS B2: devolução com forma própria 
+PASS C0: sem recebimento não zera o total (usar Cancelar cobrança) 
+PASS C0: 30,00 permitido (Pendente) 
+PASS C0: seção real Cancelar cobrança presente 
+PASS m-desconto: abre 
+PASS m-desconto: confirmar começa desabilitado 
+PASS m-desconto: só justificativa: continua desabilitado 
+PASS m-desconto: frase errada: desabilitado 
+PASS m-desconto: justificativa + frase liberam 
+PASS C0: aviso de demonstração 
+PASS X0: operações indisponíveis com cobrança cancelada 
+PASS X0: motivo e reativação 
+PASS Técnico: controles novos e reversão ocultos 
+PASS Técnico: aviso "somente administradores" 
+PASS CL0: sem desconto, bloco como hoje 
+PASS CL1: valor original, desconto e valor final; resumo com original, descontos e total cobrado 
+PASS CL1: nada interno (justificativa, operador, registro) ao cliente 
+PASS IMP: 3 documentos 
+PASS IMP: A4 depois do desconto 
+PASS IMP: cupom 
+PASS RA: recibo com desconto discriminado e forma efetiva 
+PASS RA: sem dados internos e com a situação datada da emissão 
+PASS RB: recibo reemitido com forma efetiva, valor e data originais 
+PASS X1: OS cancelada: operações indisponíveis 
+PASS X1: motivo da OS cancelada e caminho da T001 
+PASS X1: sem reversão em OS cancelada 
+PASS CL2: composição com garantia fecha (80 − 10 − 20 = 50) 
+PASS CL2: A4 com as mesmas parcelas 
+PASS CL2: nada interno 
+PASS RB: indicação de correção sem forma original nem justificativa (D13a) 
+PASS RA: recibo sem correção não traz indicação 
+PASS LST: coluna Descontos logo após Total 
+PASS LST: linha da OS 39 com desconto 10,00, total 40,00 e Quitado 
+PASS LST: OS sem desconto mostram traço 
+PASS LST: rótulo do cartão móvel da coluna nova é Descontos (sem segundo Total) 
+PASS LST: a tabela com a coluna nova cabe no contêiner a 1280 px 
+PASS REL: dica de rolagem lateral visível em 390 px 
+PASS REL: totais dos lançamentos intactos e bloco informativo de descontos 
+PASS REL: bloco de descontos vem depois dos totais 
+PASS CL3: garantia sem desconto (80 − 20 = 60) e cobrança cancelada (80 − 80 = 0) mostram a composição 
+PASS CL3: sem desconto não aparece a linha de desconto e as contas fecham 
+PASS CL3: obrigação legada preserva o bloco atual (Total cobrado, Pago, Saldo) 
+PASS CL3: valor original só nos dois blocos com fonte confiável 
+PASS CL3: nada interno 
+PASS LST: nota sobre Num. Garantia oculta só no contexto financeiro e garantia preservada nos outros locais 
+PASS Barra identifica a versão v4.1 
+PASS A1: link do histórico abre o recibo 
+PASS console e rede sem erros 
+TOTAL 190 PASS 0 FAIL

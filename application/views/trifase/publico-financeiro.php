@@ -8,6 +8,7 @@
 if (($financeiro ?? null) === null) {
     return;
 }
+require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
 ?>
 <section class="rounded-card border border-border bg-surface p-4" aria-labelledby="pagamento">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -15,17 +16,11 @@ if (($financeiro ?? null) === null) {
         <?= component('pill-status', ['label' => $financeiro['situacao'], 'variant' => $financeiro['situacao_variant']]) ?>
     </div>
     <dl class="mt-3 grid gap-3 sm:grid-cols-3">
-        <div>
-            <dt class="text-caption text-muted">Total cobrado</dt>
-            <dd class="text-heading-sm text-text"><?= e(dinheiro($financeiro['total_c'] / 100)) ?></dd>
-        </div>
-        <div>
-            <dt class="text-caption text-muted">Pago</dt>
-            <dd class="text-heading-sm text-text"><?= e(dinheiro($financeiro['pago_c'] / 100)) ?></dd>
-        </div>
-        <div>
-            <dt class="text-caption text-muted">Saldo a pagar</dt>
-            <dd class="text-heading-sm text-text"><?= e(dinheiro($financeiro['saldo_c'] / 100)) ?></dd>
-        </div>
+        <?php foreach (trifaseFinanceiroLinhasCliente($financeiro) as $rotulo => $centavos) { ?>
+            <div>
+                <dt class="text-caption text-muted"><?= e($rotulo) ?></dt>
+                <dd class="text-heading-sm text-text"><?= e(dinheiro($centavos / 100)) ?></dd>
+            </div>
+        <?php } ?>
     </dl>
 </section>

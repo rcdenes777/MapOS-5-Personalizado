@@ -30,9 +30,11 @@ if ($entregasDisponiveis ?? false) {
             <dl class="mt-4 grid grid-cols-2 gap-4">
                 <div><dt class="text-caption text-muted">Ordens de serviço</dt><dd><?= e($total) ?></dd></div>
                 <?php if ($financeiro !== null) { ?>
-                    <div><dt class="text-caption text-muted">Total cobrado</dt><dd><?= e($dinheiro($financeiro['total_c'])) ?></dd></div>
-                    <div><dt class="text-caption text-muted">Total pago</dt><dd><?= e($dinheiro($financeiro['pago_c'])) ?></dd></div>
-                    <div><dt class="text-caption text-muted">Saldo a pagar</dt><dd><?= e($dinheiro($financeiro['saldo_c'])) ?></dd></div>
+                    <?php foreach (['original_c' => 'Valor original', 'descontos_c' => 'Descontos concedidos', 'garantia_c' => 'Abatimento de garantia', 'cancelado_c' => 'Cobrança cancelada', 'total_c' => 'Total cobrado', 'pago_c' => 'Total pago', 'saldo_c' => 'Saldo a pagar'] as $campo => $rotulo) {
+                        if (isset($financeiro[$campo])) { ?>
+                            <div><dt class="text-caption text-muted"><?= e($rotulo) ?></dt><dd><?= e($dinheiro($financeiro[$campo])) ?></dd></div>
+                        <?php }
+                        } ?>
                 <?php } ?>
             </dl>
             <?php if ($financeiroDisponivel) { ?><p class="mt-3 text-caption text-muted">Valores incluem apenas cobranças formalizadas. OS sem cobrança formalizada aparecem sem valor.</p><?php } else { ?><p class="mt-3 text-caption text-muted">Informação financeira indisponível.</p><?php } ?>
@@ -55,10 +57,10 @@ if ($entregasDisponiveis ?? false) {
                 'caption' => 'Ordens de serviço',
                 'cards_from' => 'lg',
                 'empty' => component('empty-state', [
-                    'title' => 'Nenhuma ordem encontrada',
-                    'message' => 'Não há ordens de serviço para este filtro.',
-                    'icon' => 'wrench',
-                    'class' => 'border-0',
+                        'title' => 'Nenhuma ordem encontrada',
+                        'message' => 'Não há ordens de serviço para este filtro.',
+                        'icon' => 'wrench',
+                        'class' => 'border-0',
                 ]),
             ]) ?>
         <?php } ?>
@@ -73,8 +75,12 @@ if ($entregasDisponiveis ?? false) {
                     <?php } ?>
                     <div><dt class="text-caption text-muted">Entregue</dt><dd><?= e(($entregasDisponiveis ?? false) ? ($ordem->entregue ? 'Sim' : 'Não') : 'Informação indisponível') ?></dd></div>
                     <?php if ($detalhe && isset($ordem->financeiro)) { ?>
-                        <div><dt class="text-caption text-muted">Total cobrado</dt><dd><?= e($dinheiro($ordem->financeiro['total_c'])) ?></dd></div>
-                        <div><dt class="text-caption text-muted">Total pago</dt><dd><?= e($dinheiro($ordem->financeiro['pago_c'])) ?></dd></div>
+                        <?php require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
+                        foreach (trifaseFinanceiroLinhasCliente($ordem->financeiro) as $rotulo => $centavos) {
+                            if ($rotulo !== 'Saldo a pagar') { ?>
+                                <div><dt class="text-caption text-muted"><?= e($rotulo === 'Pago' ? 'Total pago' : $rotulo) ?></dt><dd><?= e($dinheiro($centavos)) ?></dd></div>
+                            <?php }
+                            } ?>
                     <?php } ?>
                     <div><dt class="text-caption text-muted">Pagamento</dt><dd><?= e($financeiroDisponivel ? ($ordem->financeiro['situacao'] ?? 'Sem cobrança formalizada') : 'Informação financeira indisponível') ?></dd></div>
                     <?php if ($financeiroDisponivel) { ?>

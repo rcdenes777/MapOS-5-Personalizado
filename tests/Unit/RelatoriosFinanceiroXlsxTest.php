@@ -91,6 +91,17 @@ final class Ach021RelatoriosSpy extends Relatorios
     public $permission;
     public $input;
     public $Relatorios_model;
+    public object $financeiro_os;
+
+    public function prepararFinanceiroOs(): void
+    {
+        $this->financeiro_os = new class() {
+            public function descontosParaRelatorio(array $lancamentos): array
+            {
+                return [];
+            }
+        };
+    }
     public $Mapos_model;
     public $layout;
 }
@@ -195,6 +206,7 @@ final class RelatoriosFinanceiroXlsxTest extends MaposTestCase
         $controller->permission = new Ach021StubPermission();
         $controller->input = new Ach021StubInput();
         $controller->Relatorios_model = new Ach021StubModel();
+        $controller->prepararFinanceiroOs();
         $controller->Mapos_model = new Ach021StubModel();
 
         $controller->{$method}();

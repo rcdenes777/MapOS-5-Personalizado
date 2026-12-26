@@ -120,6 +120,10 @@ if ($trifase_ui_piloto ?? false) {
                 };
                 $adaptadas[] = $coluna;
                 if ($listaFinanceiroHabilitado ?? false) {
+                    $adaptadas[] = ['label' => 'Descontos', 'align' => 'right', 'nowrap' => true, 'render' => static function ($o) use ($listaFinanceiro) {
+                        $desconto = (int) ($listaFinanceiro[(int) $o->idOs]['desconto_concedido_c'] ?? 0);
+                        return $desconto > 0 ? dinheiro($desconto / 100) : '—';
+                    }];
                     $adaptadas[] = ['label' => 'Pagamento', 'render' => static function ($o) use ($listaFinanceiro) {
                         $f = $listaFinanceiro[(int) $o->idOs] ?? null;
                         if ($f === null) {
@@ -142,7 +146,7 @@ if ($trifase_ui_piloto ?? false) {
             }
             continue;
         }
-        if ($filtrarFinanceiro && in_array($coluna['label'], ['Entrada', 'Previsão', 'Equipamento'], true)) {
+        if ($filtrarFinanceiro && in_array($coluna['label'], ['Entrada', 'Previsão', 'Equipamento', 'Num. Garantia'], true)) {
             $coluna['hide_until'] = '2xl';
         }
         $coluna['label'] = match ($coluna['label']) {

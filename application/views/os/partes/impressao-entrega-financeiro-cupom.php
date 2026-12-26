@@ -15,6 +15,11 @@ $financeiroImpressao = $financeiroImpressao ?? null;
     <div class="mt-1 text-xs"><b>Entrega:</b> <?= e($entregaImpressao !== null ? date('d/m/Y', strtotime($entregaImpressao->entregue_em)) : 'Não registrada') ?></div>
 <?php } ?>
 <?php if ($financeiroImpressao !== null) { ?>
-    <div class="mt-1 text-xs"><b>Total cobrado:</b> <?= e(dinheiro($financeiroImpressao['total_c'] / 100)) ?> <b>Pago:</b> <?= e(dinheiro($financeiroImpressao['pago_c'] / 100)) ?> <b>Saldo:</b> <?= e(dinheiro($financeiroImpressao['saldo_c'] / 100)) ?></div>
+    <?php require_once APPPATH . 'helpers/trifase_financeiro_helper.php'; ?>
+    <div class="mt-1 text-xs">
+        <?php foreach (trifaseFinanceiroLinhasCliente($financeiroImpressao) as $rotulo => $centavos) { ?>
+            <b><?= e($rotulo === 'Saldo a pagar' ? 'Saldo:' : $rotulo . ':') ?></b> <?= e(dinheiro($centavos / 100)) ?>
+        <?php } ?>
+    </div>
     <div class="text-xs"><b>Situação:</b> <?= e($financeiroImpressao['situacao']) ?></div>
 <?php } ?>

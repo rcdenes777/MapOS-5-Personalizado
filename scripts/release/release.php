@@ -7,6 +7,8 @@
  *   php scripts/release/release.php preparar <N> [--raiz DIR]
  *       Grava a versão `<base oficial>.<N>` em application/config/versao_personalizada.php e abre a entrada
  *       "em preparação" no CHANGELOG-PERSONALIZADO.md. N precisa ser o próximo número (ou 1, se a base mudou).
+ *   php scripts/release/release.php fechar AAAA-MM-DD [--raiz DIR]
+ *       Troca "em preparação" pela data do lançamento no título da entrada atual (rodar no PR, antes do merge).
  *   php scripts/release/release.php conferir --tag vX.Y.Z.N --tag-sha SHA --sha SHA --codigo codigo.txt --release release-git.txt [--raiz DIR]
  *       Confere: versão instalada = tag (sem o "v") = título do changelog; e SHA implantado = commit da tag
  *       (já desreferenciado: `git rev-parse vX^{commit}`) = codigo.txt = release-git.txt. Sai com 1 se algo diverge.
@@ -130,6 +132,32 @@ function releasePreparar(string $raiz, int $n): string
     return $nova;
 }
 
+/** Fecha a entrada em preparação do changelog com a data do lançamento (AAAA-MM-DD). Roda no PR da implantação, antes do merge. */
+function releaseFechar(string $raiz, string $data): string
+{
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+    if ($d === false || $d->format('Y-m-d') !== $data) {
+        throw new RuntimeException("Data inválida ('{$data}'): use AAAA-MM-DD.");
+    }
+    $versao = releaseLerVersao($raiz);
+    if (releaseDecompor($versao) === null) {
+        throw new RuntimeException("A versão personalizada ('{$versao}') é inválida.");
+    }
+    $arquivo = $raiz . '/CHANGELOG-PERSONALIZADO.md';
+    $c = (string) file_get_contents($arquivo);
+    $antigo = "## [{$versao}] - em preparação";
+    if (substr_count($c, $antigo) !== 1) {
+        throw new RuntimeException("A entrada '{$antigo}' precisa existir exatamente uma vez (já foi fechada?).");
+    }
+    $novo = str_replace($antigo, "## [{$versao}] - {$data}", $c);
+    if (file_put_contents($arquivo, $novo) !== strlen($novo) || ! str_contains((string) file_get_contents($arquivo), "## [{$versao}] - {$data}")) {
+        file_put_contents($arquivo, $c);
+        throw new RuntimeException('Não foi possível gravar o changelog; o conteúdo anterior foi restaurado.');
+    }
+
+    return "{$versao} - {$data}";
+}
+
 /**
  * @param array{raiz:string,tag:string,tag_sha:string,sha:string,codigo:string,release:string} $p
  *
@@ -153,6 +181,7 @@ function releaseConferir(array $p): array
     $titulo = releaseTituloChangelog($p['raiz']);
     $reg($titulo === $versao, 'versão instalada (' . $versao . ') = título mais recente do changelog (' . ($titulo ?? 'ausente') . ')');
     $secao = $titulo !== null ? releaseSecaoChangelog($p['raiz'], $titulo) : null;
+    $reg($secao !== null && preg_match('/^## \[' . preg_quote((string) $titulo, '/') . '\] - \d{4}-\d{2}-\d{2}\s*$/m', $secao) === 1, 'a entrada do changelog tem a data do lançamento (não está "em preparação")');
     $reg($secao !== null && preg_match('/\b[0-9a-f]{40}\b/', $secao) !== 1, 'a entrada do changelog não contém SHA (sem autorreferência)');
 
     $codigo = trim((string) @file_get_contents($p['codigo']));
@@ -254,6 +283,12 @@ function releaseMain(array $argv): int
                 return 2;
             }
             echo 'Versão preparada: ' . releasePreparar($a['raiz'], (int) $bruto) . "\n";
+
+            return 0;
+        }
+        if ($cmd === 'fechar') {
+            $bruto = $a['_pos'][0] ?? '';
+            echo 'Changelog fechado: ' . releaseFechar($a['raiz'], $bruto) . "\n";
 
             return 0;
         }

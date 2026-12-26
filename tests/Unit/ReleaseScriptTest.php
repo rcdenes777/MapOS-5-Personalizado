@@ -15,7 +15,7 @@ final class ReleaseScriptTest extends MaposTestCase
         mkdir($this->raiz . '/application/config', 0777, true);
         file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = '5.2.2';\n");
         file_put_contents($this->raiz . '/application/config/versao_personalizada.php', "<?php\n\$config['app_versao_personalizada'] = '5.2.2.1';\n");
-        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# Changelog\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n\n### Adicionado\n- x\n");
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# Changelog\n\n## [Não lançado]\n\n## [5.2.2.1] - 2026-12-26\n\n### Adicionado\n- x\n");
         file_put_contents($this->raiz . '/codigo.txt', self::SHA . "\n");
         file_put_contents($this->raiz . '/release-git.txt', self::SHA . "\n");
     }
@@ -36,7 +36,7 @@ final class ReleaseScriptTest extends MaposTestCase
     {
         [$ok, $linhas] = $this->conferir();
         $this->assertTrue($ok, implode("\n", $linhas));
-        $this->assertCount(12, $linhas);
+        $this->assertCount(13, $linhas);
     }
 
     public function testTagDiferenteDaVersaoInstaladaFalha(): void
@@ -102,7 +102,7 @@ final class ReleaseScriptTest extends MaposTestCase
         $this->assertSame('5.2.2.2', releasePreparar($this->raiz, 2));
         $this->assertSame('5.2.2.2', releaseLerVersao($this->raiz));
         $this->assertSame('5.2.2.2', releaseTituloChangelog($this->raiz));
-        $this->assertStringContainsString('## [5.2.2.1] - em preparação', (string) file_get_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md'));
+        $this->assertStringContainsString('## [5.2.2.1] - 2026-12-26', (string) file_get_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md'));
     }
 
     public function testPrepararRecusaPularOuRepetirNumero(): void
@@ -225,6 +225,33 @@ final class ReleaseScriptTest extends MaposTestCase
         }
         $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz), 'A versão voltou ao valor anterior.');
         $this->assertSame($antes, (string) file_get_contents($changelog));
+    }
+
+    public function testFecharSubstituiEmPreparacaoPelaDataEConferirReprovaSemData(): void
+    {
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n\n- x\n");
+        [$ok, $linhas] = $this->conferir();
+        $this->assertFalse($ok, 'em preparação não pode ser conferido como lançado');
+        $this->assertStringContainsString('tem a data do lançamento', implode("\n", $linhas));
+        $this->assertSame('5.2.2.1 - 2026-12-26', releaseFechar($this->raiz, '2026-12-26'));
+        [$ok, $linhas] = $this->conferir();
+        $this->assertTrue($ok, implode("\n", $linhas));
+        $this->expectException(RuntimeException::class); // fechar de novo: a entrada não está mais em preparação
+        releaseFechar($this->raiz, '2026-12-27');
+    }
+
+    public function testFecharRecusaDataInvalida(): void
+    {
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n");
+        foreach (['2026-13-01', '2026-02-30', '26/12/2026', '', 'amanhã', '2026-12-26 10:00'] as $d) {
+            try {
+                releaseFechar($this->raiz, $d);
+                $this->fail("data '{$d}' deveria ser recusada");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('Data inválida', $e->getMessage());
+            }
+        }
+        $this->assertStringContainsString('em preparação', (string) file_get_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md'), 'nada foi gravado');
     }
 
     public function testCliRecusaNLixo(): void

@@ -12,7 +12,7 @@ Registro dos **lançamentos em produção** do MapOS 5 Personalizado. É separad
 
 ## [Não lançado]
 
-## [5.2.2.1] - em preparação
+## [5.2.2.1] - 2026-12-26
 
 Primeiro lançamento sob esta convenção. Tag de lançamento prevista: `v5.2.2.1`.
 

@@ -133,12 +133,79 @@ final class ReleaseScriptTest extends MaposTestCase
 
     public function testManifestoTemOsCamposObrigatoriosESemChangelogSha(): void
     {
-        $m = releaseManifesto(['raiz' => $this->raiz, 'tag' => 'v5.2.2.1', 'sha' => self::SHA, 'migration' => '20261225020000', 'data' => '26/12/2026',
-            'indisponibilidade' => '79 s', 'backup_antes' => 'mapos-v5-2026-12-25.tar.gpg', 'backup_depois' => 'mapos-v5-2026-12-26-pos-a4ffca6d.tar.gpg',
-            'verificacoes' => ['smoke 307/200/200']]);
-        foreach (['5.2.2.1', self::SHA, '20261225020000', '79 s', 'pos-a4ffca6d', 'smoke 307/200/200', 'Recuperação', '--so-verificar'] as $trecho) {
+        $m = releaseManifesto($this->dadosManifesto());
+        foreach (['5.2.2.1', self::SHA, '20261225020000', '79 s', 'pos-a4ffca6d', 'smoke 307/200/200', 'Recuperação', '--so-verificar', 'alterou o schema'] as $trecho) {
             $this->assertStringContainsString($trecho, $m);
         }
+        $this->assertStringContainsString('esta implantação não alterou o schema', releaseManifesto(['houve_migration' => '0'] + $this->dadosManifesto()));
+    }
+
+    private function dadosManifesto(array $troca = []): array
+    {
+        return $troca + ['raiz' => $this->raiz, 'tag' => 'v5.2.2.1', 'sha' => self::SHA, 'migration' => '20261225020000', 'data' => '26/12/2026',
+            'indisponibilidade' => '79 s', 'backup_antes' => 'mapos-v5-2026-12-25.tar.gpg', 'backup_depois' => 'mapos-v5-2026-12-26-pos-a4ffca6d.tar.gpg',
+            'houve_migration' => '1', 'verificacoes' => ['smoke 307/200/200']];
+    }
+
+    public function testManifestoRecusaCamposVaziosOuInvalidos(): void
+    {
+        foreach ([['sha' => 'abc'], ['tag' => 'v9.9.9.9'], ['migration' => '2026'], ['indisponibilidade' => ' '], ['backup_antes' => ''], ['data' => ''], ['verificacoes' => []]] as $troca) {
+            try {
+                releaseManifesto($troca + $this->dadosManifesto());
+                $this->fail('deveria recusar ' . json_encode($troca));
+            } catch (RuntimeException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function testSegundoLancamentoMantemOPrimeiroEOsTestesDeChangelogContinuamValidos(): void
+    {
+        $this->assertSame('5.2.2.2', releasePreparar($this->raiz, 2));
+        $c = (string) file_get_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md');
+        preg_match_all('/^## \[(\d+\.\d+\.\d+)\.(\d+)\]/m', $c, $m, PREG_SET_ORDER);
+        $this->assertSame(['5.2.2.2', '5.2.2.1'], array_map(fn ($x) => $x[1] . '.' . $x[2], $m), 'As duas entradas legítimas convivem, a mais nova primeiro.');
+        $this->assertSame('5.2.2.2', releaseTituloChangelog($this->raiz), 'O título mais recente é o do segundo lançamento.');
+    }
+
+    public function testPrepararRecusaVersaoPersonalizadaOuBaseMalformada(): void
+    {
+        file_put_contents($this->raiz . '/application/config/versao_personalizada.php', "<?php\n\$config['app_versao_personalizada'] = 'abc';\n");
+        try {
+            releasePreparar($this->raiz, 1);
+            $this->fail('versão personalizada inválida deve ser recusada, não tratada como reinício');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('não está no formato', $e->getMessage());
+        }
+        file_put_contents($this->raiz . '/application/config/versao_personalizada.php', "<?php\n\$config['app_versao_personalizada'] = '5.2.2.1';\n");
+        file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = 'beta';\n");
+        $this->expectException(RuntimeException::class);
+        releasePreparar($this->raiz, 2);
+    }
+
+    public function testPrepararNaoDeixaEstadoParcialSeOChangelogEstiverInvalido(): void
+    {
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n(sem a seção Não lançado)\n");
+        try {
+            releasePreparar($this->raiz, 2);
+            $this->fail('deveria recusar');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Não lançado', $e->getMessage());
+        }
+        $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz), 'Nada foi gravado.');
+    }
+
+    public function testCliRecusaNLixo(): void
+    {
+        $php = PHP_BINARY;
+        $s = escapeshellarg(MAPOS_ROOT . '/scripts/release/release.php');
+        $r = escapeshellarg($this->raiz);
+        foreach (['2abc', '-1', '0', '', '2.5'] as $n) {
+            exec("{$php} {$s} preparar " . escapeshellarg($n) . " --raiz {$r} 2>&1", $saida, $codigo);
+            $this->assertSame(2, $codigo, "N '{$n}' deveria ser recusado: " . implode(' ', $saida));
+            $saida = [];
+        }
+        $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz));
     }
 
     public function testCliPrepararEConferirFuncionamComoProcesso(): void
@@ -151,6 +218,6 @@ final class ReleaseScriptTest extends MaposTestCase
         exec("{$php} {$s} conferir --raiz {$r} --tag v9.9.9.9 --tag-sha " . self::SHA . ' --sha ' . self::SHA . " --codigo {$r}/codigo.txt --release {$r}/release-git.txt 2>&1", $saida2, $codigo2);
         $this->assertSame(1, $codigo2);
         exec("{$php} {$s} preparar 5 --raiz {$r} 2>&1", $saida3, $codigo3);
-        $this->assertSame(1, $codigo3);
+        $this->assertSame(1, $codigo3, 'N que pula o consecutivo é recusado.');
     }
 }

@@ -41,7 +41,18 @@ final class VersaoPersonalizadaTest extends MaposTestCase
             $this->assertStringContainsString($tag, $c);
         }
         $this->assertStringContainsString('sem numeração retroativa', $c);
-        $this->assertSame(1, preg_match_all('/^## \[\d+\.\d+\.\d+\.\d+\]/m', $c), 'Só o lançamento em preparação tem número do Personalizado.');
+        // Entradas numeradas: o primeiro lançamento é 5.2.2.1 e as seguintes são consecutivas (sem lacuna, sem repetição, sem
+        // número anterior ao 5.2.2.1: nenhuma versão retroativa). Vale para 1, 2 ou mais entradas.
+        preg_match_all('/^## \[(\d+\.\d+\.\d+)\.(\d+)\]/m', $c, $m, PREG_SET_ORDER);
+        $this->assertNotEmpty($m, 'O changelog precisa ter ao menos a entrada do lançamento atual.');
+        $porBase = [];
+        foreach (array_reverse($m) as [$todo, $base, $n]) {
+            $porBase[$base][] = (int) $n;
+        }
+        foreach ($porBase as $base => $ns) {
+            $this->assertSame(range(1, count($ns)), $ns, "As entradas da base {$base} devem ser 1..N consecutivas (sem lacuna nem retroativo).");
+        }
+        $this->assertSame(releaseLerVersao(MAPOS_ROOT), $m[0][1] . '.' . $m[0][2], 'A entrada mais recente é a versão atual.');
     }
 
     public function testAtualizadorOficialNaoGravaOArquivoDaVersaoPersonalizada(): void

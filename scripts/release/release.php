@@ -11,7 +11,7 @@
  *       Confere: versão instalada = tag (sem o "v") = título do changelog; e SHA implantado = commit da tag
  *       (já desreferenciado: `git rev-parse vX^{commit}`) = codigo.txt = release-git.txt. Sai com 1 se algo diverge.
  *   php scripts/release/release.php manifesto --tag … --sha … --migration … --backup-antes … --backup-depois …
- *       --data … --indisponibilidade … [--verificacao TEXTO]... [--raiz DIR]
+ *       --data … --indisponibilidade … --houve-migration 0|1 --verificacao TEXTO [--verificacao TEXTO]... [--raiz DIR]
  *       Imprime o manifesto pós-implantação (Markdown). O SHA do lançamento vive aqui, nunca no changelog.
  *
  * Não usa Git nem rede; não escreve nada fora de `preparar`.
@@ -25,6 +25,9 @@ function releaseLerBase(string $raiz): string
     $c = (string) @file_get_contents($raiz . '/application/config/config.php');
     if (preg_match("/\\\$config\\['app_version'\\]\\s*=\\s*'([^']*)'/", $c, $m) !== 1) {
         throw new RuntimeException('app_version não encontrado em application/config/config.php.');
+    }
+    if (preg_match('/^\d+\.\d+\.\d+$/', $m[1]) !== 1) {
+        throw new RuntimeException("app_version ('{$m[1]}') não é uma versão oficial no formato X.Y.Z; corrija antes de preparar um lançamento.");
     }
 
     return $m[1];
@@ -68,11 +71,16 @@ function releaseSecaoChangelog(string $raiz, string $versao): ?string
 function releasePreparar(string $raiz, int $n): string
 {
     $base = releaseLerBase($raiz);
-    $atual = releaseDecompor(releaseLerVersao($raiz));
+    $versaoAtual = releaseLerVersao($raiz);
+    $atual = releaseDecompor($versaoAtual);
+    if ($atual === null) {
+        throw new RuntimeException("A versão personalizada atual ('{$versaoAtual}') não está no formato <X.Y.Z>.<N>; corrija à mão antes de preparar (nada foi gravado).");
+    }
     if ($n < 1) {
         throw new RuntimeException('N precisa ser 1 ou maior.');
     }
-    $esperado = ($atual !== null && $atual[0] === $base) ? $atual[1] + 1 : 1;
+    // Nota: o contador parte do ARQUIVO CANDIDATO; a última release realmente implantada é conferida pelo `conferir` e pela tag.
+    $esperado = $atual[0] === $base ? $atual[1] + 1 : 1;
     if ($n !== $esperado) {
         throw new RuntimeException("N deve ser {$esperado} (a base oficial é {$base} e a versão atual é " . releaseLerVersao($raiz) . ').');
     }
@@ -92,8 +100,22 @@ function releasePreparar(string $raiz, int $n): string
     }
     $entrada = "## [Não lançado]\n\n## [{$nova}] - em preparação\n\nTag de lançamento prevista: `v{$nova}`.\n\n### Adicionado\n- (descreva aqui o que entra neste lançamento)\n";
     $novoChangelog = str_replace("## [Não lançado]\n", $entrada, $changelog);
-    file_put_contents($arquivo, $novoPhp);
-    file_put_contents($raiz . '/CHANGELOG-PERSONALIZADO.md', $novoChangelog);
+    $arquivoChangelog = $raiz . '/CHANGELOG-PERSONALIZADO.md';
+    $versaoAnterior = $php;
+    if (file_put_contents($arquivo, $novoPhp) !== strlen($novoPhp)) {
+        file_put_contents($arquivo, $versaoAnterior);
+        throw new RuntimeException('Não foi possível gravar a nova versão; nada foi alterado.');
+    }
+    if (file_put_contents($arquivoChangelog, $novoChangelog) !== strlen($novoChangelog)) {
+        file_put_contents($arquivo, $versaoAnterior);
+        file_put_contents($arquivoChangelog, $changelog);
+        throw new RuntimeException('Não foi possível gravar o changelog; a versão foi restaurada e nada ficou pela metade.');
+    }
+    if (releaseLerVersao($raiz) !== $nova || releaseTituloChangelog($raiz) !== $nova) {
+        file_put_contents($arquivo, $versaoAnterior);
+        file_put_contents($arquivoChangelog, $changelog);
+        throw new RuntimeException('A leitura de confirmação não bate com o que foi gravado; tudo foi restaurado.');
+    }
 
     return $nova;
 }
@@ -140,6 +162,27 @@ function releaseManifesto(array $p): string
 {
     $versao = releaseLerVersao($p['raiz']);
     $base = releaseLerBase($p['raiz']);
+    if (releaseDecompor($versao) === null) {
+        throw new RuntimeException("A versão personalizada ('{$versao}') é inválida.");
+    }
+    if (preg_match(RELEASE_SHA, (string) ($p['sha'] ?? '')) !== 1) {
+        throw new RuntimeException('--sha precisa ser um SHA completo de 40 caracteres.');
+    }
+    if (($p['tag'] ?? '') !== 'v' . $versao) {
+        throw new RuntimeException("--tag precisa ser v{$versao} (a versão instalada).");
+    }
+    if (preg_match('/^\d{14}$/', (string) ($p['migration'] ?? '')) !== 1) {
+        throw new RuntimeException('--migration precisa ser um timestamp de 14 dígitos.');
+    }
+    foreach (['data', 'indisponibilidade', 'backup_antes', 'backup_depois'] as $k) {
+        if (trim((string) ($p[$k] ?? '')) === '') {
+            throw new RuntimeException('--' . str_replace('_', '-', $k) . ' não pode ficar vazio.');
+        }
+    }
+    if (($p['verificacoes'] ?? []) === []) {
+        throw new RuntimeException('Informe ao menos uma --verificacao com o resultado das conferências.');
+    }
+    $migrou = (string) ($p['houve_migration'] ?? '') === '1';
     $out = "# Manifesto de implantação — MapOS 5 Personalizado {$versao}\n\n";
     $out .= "| Campo | Valor |\n|---|---|\n";
     $out .= "| Versão do Personalizado | `{$versao}` |\n| Base oficial de origem | Map-OS `{$base}` |\n";
@@ -151,7 +194,10 @@ function releaseManifesto(array $p): string
         $out .= "- {$v}\n";
     }
     $out .= "\n## Recuperação\n";
-    $out .= "1. Código: restaurar os arquivos do snapshot `app.pre-<sha-curto>` da janela (rollback só de código) e conferir os hashes; não rodar `tools migrate` no código antigo.\n";
+    $out .= $migrou
+        ? "1. Esta implantação **alterou o schema** (migration {$p['migration']}): o rollback só de código vale apenas se o código anterior tolera o schema novo (migrations aditivas). Confirme isso antes; senão, a volta exige o pacote de backup anterior à janela.\n"
+        : "1. Código: restaurar os arquivos do snapshot `app.pre-<sha-curto>` da janela (rollback só de código; esta implantação não alterou o schema) e conferir os hashes; não rodar `tools migrate` no código antigo.\n";
+    $out .= "   Depois do primeiro uso real das funções novas, voltar só o código pode divergir dos dados: corrija para frente ou restaure código e banco do mesmo ponto, com autorização.\n";
     $out .= "2. Dados: pacote `{$p['backup_antes']}` (anterior à janela). Antes de qualquer restauração: `bash restaurar-v5.sh <pasta extraída> --so-verificar`.\n";
     $out .= "3. Nunca restaurar backup sobre lançamentos reais novos sem autorização expressa do proprietário.\n";
 
@@ -187,8 +233,13 @@ function releaseMain(array $argv): int
     $a['raiz'] = realpath($a['raiz'] ?? getcwd()) ?: ($a['raiz'] ?? getcwd());
     try {
         if ($cmd === 'preparar') {
-            $n = (int) ($a['_pos'][0] ?? 0);
-            echo 'Versão preparada: ' . releasePreparar($a['raiz'], $n) . "\n";
+            $bruto = $a['_pos'][0] ?? '';
+            if (preg_match('/^[1-9]\d{0,5}$/', $bruto) !== 1) {
+                fwrite(STDERR, "N precisa ser um inteiro positivo (recebido: '{$bruto}').\n");
+
+                return 2;
+            }
+            echo 'Versão preparada: ' . releasePreparar($a['raiz'], (int) $bruto) . "\n";
 
             return 0;
         }
@@ -206,7 +257,7 @@ function releaseMain(array $argv): int
             return $ok ? 0 : 1;
         }
         if ($cmd === 'manifesto') {
-            foreach (['tag', 'sha', 'migration', 'backup_antes', 'backup_depois', 'data', 'indisponibilidade'] as $k) {
+            foreach (['tag', 'sha', 'migration', 'backup_antes', 'backup_depois', 'data', 'indisponibilidade', 'houve_migration'] as $k) {
                 if (! isset($a[$k])) {
                     fwrite(STDERR, "Falta --" . str_replace('_', '-', $k) . "\n");
 

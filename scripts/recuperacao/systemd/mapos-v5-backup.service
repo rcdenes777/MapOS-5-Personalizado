@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup criptografado do MapOS 5
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash "/home/dragonblue/workspace/MapOS 5 Personalizado/producao/mapos-v5/backup-v5.sh"
+TimeoutStartSec=10min
+UMask=0077

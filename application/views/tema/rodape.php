@@ -14,7 +14,11 @@
   <div class="v5-shell">
     <footer class="px-4 py-6 text-center text-xs text-muted lg:px-6">
       <a href="https://github.com/RamonSilva20/mapos" target="_blank" rel="noopener" class="rounded-sm hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-        <?= e(date('Y')) ?> &copy; Ramon Silva - Map-OS - Versão: <?= e($this->config->item('app_version')) ?>
+        <?php
+        $versaoPersonalizada = (string) $this->config->item('app_versao_personalizada');
+$versaoOficial = (string) $this->config->item('app_version');
+?>
+        <?= e(date('Y')) ?> &copy; Ramon Silva - Map-OS - Versão: <?= e($versaoPersonalizada !== '' ? $versaoPersonalizada . ' (Personalizado; base oficial ' . $versaoOficial . ')' : $versaoOficial) ?>
       </a>
     </footer>
   </div>

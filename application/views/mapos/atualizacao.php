@@ -2,7 +2,8 @@
 /**
  * Consulta da versão oficial do Map-OS e das notas da release.
  *
- * @var string      $versao_atual
+ * @var string      $versao_atual          Versão OFICIAL de origem (app_version)
+ * @var string      $versao_personalizada  Versão do MapOS 5 Personalizado (pode estar vazia)
  * @var array|null  $release         Github_updater::ultimaRelease()
  * @var string|null $erro
  */
@@ -12,7 +13,13 @@ $notas = $release !== null ? trim($release['notas']) : '';
 <div class="flex max-w-3xl flex-col gap-4 pt-2 pb-8">
     <header>
         <h1 class="font-display text-heading-xl text-text">Consultar versão oficial do Map-OS</h1>
-        <p class="text-caption text-muted">Versão instalada: <?= e($versao_atual) ?></p>
+        <?php $versaoPersonalizada = $versao_personalizada ?? ''; ?>
+        <?php if ($versaoPersonalizada !== '') { ?>
+            <p class="text-caption text-muted">Versão instalada do MapOS 5 Personalizado: <?= e($versaoPersonalizada) ?></p>
+            <p class="text-caption text-muted">Base oficial de origem: Map-OS <?= e($versao_atual) ?></p>
+        <?php } else { ?>
+            <p class="text-caption text-muted">Versão instalada: <?= e($versao_atual) ?></p>
+        <?php } ?>
     </header>
 
     <?= component('alert', ['variant' => 'warning', 'message' => 'A aplicação de releases oficiais está bloqueada no MapOS 5 Personalizado.']) ?>
@@ -24,7 +31,7 @@ $notas = $release !== null ? trim($release['notas']) : '';
     <?php } else { ?>
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-versao">
             <div class="flex flex-wrap items-center gap-2">
-                <h2 id="secao-versao" class="text-heading-sm text-text">Versão oficial <?= e($release['versao']) ?></h2>
+                <h2 id="secao-versao" class="text-heading-sm text-text">Versão oficial consultada (upstream) <?= e($release['versao']) ?></h2>
                 <?php if ($release['prerelease']) { ?>
                     <?= component('pill-status', ['label' => 'Pré-release', 'variant' => 'warning']) ?>
                 <?php } ?>

@@ -18,7 +18,8 @@
  * entra escapado com e() e é ali que o módulo troca a mensagem depois.
  */
 $saudacao = layoutSaudacao((int) date('H'));
-$versao = (string) $this->config->item('app_version');
+// Versão do Personalizado quando existir; senão a oficial de origem.
+$versao = (string) ($this->config->item('app_versao_personalizada') ?: $this->config->item('app_version'));
 $subtitulo = (string) $this->config->item('app_subname');
 
 $entrada = [

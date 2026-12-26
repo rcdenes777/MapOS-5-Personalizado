@@ -480,7 +480,7 @@ class MY_Controller extends CI_Controller
             'avatar' => $avatar,
             'tem_foto' => $avatar !== base_url() . 'assets/img/User.png',
             'nome_sistema' => (string) (($configuracao['app_name'] ?? '') ?: 'Map-OS'),
-            'versao' => (string) $this->config->item('app_version'),
+            'versao' => (string) ($this->config->item('app_versao_personalizada') ?: $this->config->item('app_version')),
             'acao' => is_array($acao) ? $acao : null,
             'atalhos' => layoutAtalhos($menu, $siteUrl),
             'flash' => $flash,

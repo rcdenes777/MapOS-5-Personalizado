@@ -140,6 +140,23 @@ def versao_no_dump(dump):
     return int(next(g for g in m.groups() if g is not None))
 
 
+def normalizar_dump(texto):
+    """Linhas de um dump para comparação de recuperação.
+
+    - descarta comentários (`--`), linhas vazias e as linhas de INSERT de `ci_sessions` (sessões são encerradas na troca);
+    - **somente em linhas de DDL** (nunca em INSERT) aceita a reescrita conhecida do MySQL 8.4 na reimportação:
+      `COLLATE x` vira `CHARACTER SET utf8mb4 COLLATE x` em colunas criadas por migration. Dados (INSERT) são comparados BRUTOS.
+    """
+    saida = []
+    for linha in texto.splitlines():
+        if not linha or linha.startswith('--') or linha.startswith('INSERT INTO `ci_sessions` VALUES '):
+            continue
+        if not linha.lstrip().upper().startswith('INSERT '):
+            linha = linha.replace(' CHARACTER SET utf8mb4 COLLATE ', ' COLLATE ')
+        saida.append(linha)
+    return saida
+
+
 def cmd_gerar(app, release, codigo):
     rel_sha, cod_sha = ler_sha(release), ler_sha(codigo)
     itens = arvore_de_diretorio(app)

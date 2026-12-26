@@ -35,6 +35,20 @@ a = ap.parse_args()
 AMB, PAC = Path(a.ambiente).resolve(), Path(a.pacote_extraido).resolve()
 if a.projeto == 'mapos-v5-trabalho':
     sys.exit('Recusado: este verificador não roda contra o projeto de produção.')
+# Este verificador ALTERA o ambiente que verifica (senha temporária do usuário 1, link público, migrate): só roda contra um ambiente
+# criado por `recuperar-total.sh --isolado`, que grava ISOLADO.txt. Nunca contra produção nem contra uma recuperação real.
+marca = AMB / 'ISOLADO.txt'
+if not marca.is_file() or (AMB / 'KIT-OPERACIONAL.txt').exists():
+    sys.exit('Recusado: o ambiente não tem ISOLADO.txt (ou é uma recuperação real). Este verificador só roda em ambiente isolado.')
+info = dict(l.split('=', 1) for l in marca.read_text().splitlines() if '=' in l)
+if info.get('projeto') != a.projeto or info.get('destino') != str(AMB) or info.get('porta_painel') != a.porta_painel or info.get('porta_publico') != a.porta_publico:
+    sys.exit('Recusado: projeto, destino ou portas não conferem com o ISOLADO.txt.')
+if a.porta_painel in ('8100', '8110') or a.porta_publico in ('8100', '8110'):
+    sys.exit('Recusado: portas de produção.')
+_ids = subprocess.run(['docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={a.projeto}'], capture_output=True, text=True).stdout.split()
+_ins = json.loads(subprocess.run(['docker', 'inspect', *_ids], capture_output=True, text=True).stdout or '[]')
+if len(_ins) != 3 or any(c['Config']['Labels'].get('com.docker.compose.project.working_dir') != str(AMB) for c in _ins):
+    sys.exit('Recusado: os containers do projeto não pertencem a este ambiente.')
 resultados, falhas = [], 0
 
 
@@ -77,18 +91,11 @@ reg(um('SELECT version FROM migrations') == str(mig_banco), 'a versão de migrat
 dump = dc('exec', '-T', 'mysql', 'sh', '-ec', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --column-statistics=0 --skip-dump-date "$MYSQL_DATABASE"')
 
 
-def normalizar(texto):
-    """Linhas do dump sem comentários, sem sessões e SEM a reescrita conhecida do MySQL 8.4 na reimportação:
-    `COLLATE x` vira `CHARACTER SET utf8mb4 COLLATE x` em colunas criadas por migration (mesmo tipo, charset e collation)."""
-    saida = []
-    for linha in texto.splitlines():
-        if not linha or linha.startswith('--') or linha.startswith('INSERT INTO `ci_sessions` VALUES '):
-            continue
-        saida.append(linha.replace(' CHARACTER SET utf8mb4 COLLATE ', ' COLLATE '))
-    return saida
-
-
-orig, rec = normalizar((PAC / 'banco.sql').read_text()), normalizar(dump.stdout)
+import importlib.util
+_spec = importlib.util.spec_from_file_location('ident', Path(__file__).parent / 'conferir-identidade-codigo.py')
+ident_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ident_mod)
+orig, rec = ident_mod.normalizar_dump((PAC / 'banco.sql').read_text()), ident_mod.normalizar_dump(dump.stdout)
 so_orig = [l for l in orig if l not in set(rec)]
 so_rec = [l for l in rec if l not in set(orig)]
 inserts_ok = [l for l in orig if l.startswith('INSERT')] == [l for l in rec if l.startswith('INSERT')]

@@ -7,12 +7,12 @@ Roteiro para recolocar o sistema no ar **a partir de um ambiente vazio**, usando
 | Item | Resultado |
 |---|---|
 | Pacote | `mapos-v5-2026-12-26-pos-a4ffca6d.tar.gpg`, 579,9 MB, SHA-256 `6bee9242720eb62556bc4ef489bd5046b1e5b7ee4d10620c102bd699c6fd323e`, código `a4ffca6d` |
-| Tempo de recuperação (pacote → login 200) | **16 s** e **18 s** em duas execuções do zero, com as imagens já presentes |
-| Tempo da verificação completa | 8 a 10 s |
+| Tempo de recuperação (pacote → login 200) | **16 s e 18 s** em duas execuções do zero; **28 s e 29 s** depois que o script passou a provar o isolamento (compose estático e conferência dos containers criados). Imagens já presentes. |
+| Tempo da verificação completa | 8 a 13 s |
 | Verificações | **49/49 OK** na execução limpa |
 | Prova negativa | com 1 miniatura adulterada (+1 byte) e 1 lançamento alterado (+R$ 1,00), a verificação reprovou 4 itens, exatamente os adulterados |
 | Reconstrução da imagem PHP (se a imagem salva faltar) | 74 s, idêntica em versão do PHP, módulos, usuário e `.ini` |
-| Modo real (`--producao-real`) | **não ensaiado**: só as recusas (sem confirmação, destino não vazio, porta em uso) foram provadas |
+| Modo real (`--producao-real`) | **não ensaiado de ponta a ponta** (nenhum container real foi iniciado). Provado até a montagem do kit operacional (`RECUPERACAO_SO_ATE_KIT=1`): chave instalada com modo 600, `ATIVO`, `OPERACAO/`, ferramentas sem sobrescrever o pacote, unidades systemd geradas para o diretório novo com `--automatic`, portas iguais às do pacote; e as recusas (sem confirmação, dois modos, porta diferente da do pacote, destino não vazio, nome ou volume já existente) |
 
 O que foi conferido no ambiente recuperado: identidade do código (pacote × marcadores × manifesto × árvore), migrations, 68 tabelas, dump idêntico ao do pacote linha a linha (exceto sessões e uma reescrita conhecida do MySQL 8.4), 27 OS, 5 clientes, 35 lançamentos, 17 obrigações e 21 eventos financeiros com hashes de conteúdo iguais aos da fotografia da implantação, garantias, grupo de permissões com 63 chaves, 16 configurações, 207 arquivos com SHA-256 igual ao do pacote, 68 anexos e 63 miniaturas abertos por HTTP autenticado, login administrativo, 12 telas do painel, bloqueio da atualização oficial, geração real de um link público e as portas públicas (login e financeiro bloqueados).
 
@@ -43,7 +43,7 @@ O que foi conferido no ambiente recuperado: identidade do código (pacote × mar
 
 1. **Reunir.** Copie para a máquina nova: o pacote (`.tar.gpg`), a chave, as ferramentas (`scripts/recuperacao/`) e a pasta `imagens-docker/`. Não restaure nada sobre dados existentes.
 2. **Imagens.** Para cada arquivo em `imagens-docker/`: `sha256sum -c SHA256SUMS` e `docker load -i <arquivo>.tar`. Se a imagem PHP faltar: `docker build -t mapos5-preview-php:8.5.13 scripts/recuperacao/php-imagem` (com `DOCKER_BUILDKIT=0` se o buildx não estiver instalado; a base é fixada por digest).
-3. **Ensaio isolado (sempre antes):**
+3. **Ensaio isolado (sempre antes).** O script recusa se já existir container, volume ou rede do projeto; prova o isolamento do Compose **antes** de subir (só 3 serviços, imagens esperadas, portas presas a `127.0.0.1`, montagens apenas sob o destino, volume e redes do próprio projeto, rede do banco interna) e confere os containers criados **depois**. O verificador só roda em ambiente com `ISOLADO.txt` coerente (projeto, destino, portas, containers) e recusa a produção e recuperações reais:
    ```
    bash recuperar-total.sh --pacote <pacote>.tar.gpg --chave <chave> --destino <pasta nova e vazia> \
         --projeto mapos-recuperacao-ensaio --porta-painel 18242 --porta-publico 18243 \
@@ -57,13 +57,15 @@ O que foi conferido no ambiente recuperado: identidade do código (pacote × mar
    CONFIRMO_RECUPERACAO_REAL=1 bash recuperar-total.sh --pacote … --chave … --destino <pasta vazia> \
         --projeto mapos-v5-trabalho --porta-painel 8100 --porta-publico 8110 --imagens … --producao-real
    ```
-   Mantém as credenciais originais do `.env`. Depois: recriar o arquivo `ATIVO` (o `backup-v5.sh` o exige), reinstalar as unidades systemd (`scripts/recuperacao/systemd/`), `systemctl --user enable --now mapos-v5-backup.timer`, reconfigurar o túnel e conferir o `APP_BASEURL`.
+   Mantém as credenciais originais do `.env`, exige que as portas sejam as do pacote e **monta o kit operacional** no destino: ferramentas, `OPERACAO/`, `backup/` com a chave (modo 600), `ATIVO` e `systemd/` (unidades geradas para o diretório novo, com `--automatic`). O pacote decifrado é apagado ao fim. Pendente de ação humana (registrado em `KIT-OPERACIONAL.txt`): copiar `systemd/*` para `~/.config/systemd/user/` e `systemctl --user enable --now mapos-v5-backup.timer`; conferir a constante `externo=` do `backup-v5.sh` (ponto de montagem do segundo disco); reconfigurar o túnel; conferir o `APP_BASEURL`. **Não use `verificar-recuperacao.py` depois de uma recuperação real**: ele altera a senha do usuário 1 e gera um link público; para o ambiente real use as verificações somente leitura do `restaurar-v5.sh --so-verificar` e uma conferência manual.
 5. **Verificar** o resultado (§1) e comparar a versão exibida com a esperada. Qualquer falha interrompe a entrega do ambiente.
 6. **Registrar** o tempo, o pacote usado (SHA-256), o que foi verificado e o que falhou.
 
 ## 5. Limitações
 
-- O modo `--producao-real` não foi ensaiado de ponta a ponta; só as suas recusas. Ensaiar o modo isolado cobre o mesmo caminho, exceto a neutralização, os nomes e as portas de produção.
+- O modo `--producao-real` **não foi ensaiado de ponta a ponta**: o caminho até o kit foi provado sem subir containers. O modo isolado cobre o mesmo caminho de recuperação, exceto a neutralização, os nomes e as portas de produção.
+- **O isolamento do ensaio não bloqueia a saída de rede do container PHP** (a rede `web` é necessária para publicar a porta). O que se neutraliza é o que poderia falar com o mundo (SMTP zerado, URL pública local, gateways de pagamento vazios no pacote); o `.env` isolado nunca contém credenciais de e-mail.
+- **Cenário C (perda do `/home`) NÃO está garantido:** a chave existe em duas cópias, ambas no `/home`; **a existência de uma cópia externa não foi comprovada** (só o proprietário pode confirmar). Sem ela, os pacotes do segundo disco não podem ser lidos. Isto é um bloqueio conhecido para esse cenário.
 - O ensaio usou imagens já presentes. O carregamento das imagens a partir dos `.tar` foi provado (IDs preservados), mas não numa máquina sem nenhuma imagem; a reconstrução da imagem PHP também foi provada à parte.
 - O verificador comprova que o ambiente recuperado **corresponde ao pacote**. O SHA do commit é declarado no manifesto: a prova de que o pacote veio de um commit específico vem do hash Git externo e do hash dos arquivos aplicados na janela, não do verificador.
 - Tempo real de uma perda total depende de rede, disco e do tempo para obter a chave e o segundo disco; os 16 a 18 s medem só a recuperação com tudo à mão.
@@ -85,7 +87,7 @@ Os números dos relatórios medem coisas diferentes; todos reconciliam:
 | **68** | **registros** da tabela `anexos` (63 imagens + 5 vídeos), em 22 OS | verificação desta recuperação; `testar-restauracao-backup.sh` ("27 68 21" = OS, anexos, eventos financeiros) |
 | **63** | registros com miniatura (os 5 vídeos não têm) | "63 miniaturas abertas por HTTP" |
 | **179** | **arquivos físicos** em `storage/anexos` = 68 originais + 63 miniaturas + **48 `index.html`** (proteção de listagem, um por pasta: 3 meses, 22 pastas de OS, 22 `thumbs/` e a raiz) | `arquivos-antes.sha` da Tarefa 001 |
-| **207** | **todos os arquivos** guardados: 179 + 11 de `data/anexos` (caminho público legado: 2 vídeos sem registro no banco, herdados da migração de 17/10, e 9 de proteção) + 7 `uploads` + 5 `os/editor` + 2 `arquivos` + 1 `userImage` + 2 da raiz do `storage` | "207 anexos iguais" no registro da Tarefa 001 |
+| **207** | **todos os arquivos** guardados: 179 + 11 de `data/anexos` (caminho público legado: 2 vídeos sem registro no banco, datados de 17/10/2026 (data de modificação do arquivo), e 9 de proteção) + 7 `uploads` + 5 `os/editor` + 2 `arquivos` + 1 `userImage` + 2 da raiz do `storage` | "207 anexos iguais" no registro da Tarefa 001 |
 | **59** | anexos **publicados ao cliente** (`trifase_publico_anexos`) | agrupamento do portal do cliente |
 | **22** | OS que têm anexos (agrupamento por pasta) | |
 | **23** (e 66 arquivos) | estado de **30/11/2026** (10 OS), antes das tarefas 001 a 002 | `OPERACAO/2026-11-30-*` |

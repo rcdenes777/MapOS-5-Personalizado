@@ -309,6 +309,22 @@ class TesteIdentidade(unittest.TestCase):
         c, s = rodar('versao-banco', str(b / 'banco.sql'))
         self.assertEqual(c, 1)
 
+    def test_normalizacao_aceita_a_reescrita_de_ddl_do_mysql_84(self):
+        a = ["CREATE TABLE `t` (", "  `c` varchar(8) COLLATE utf8mb4_general_ci DEFAULT NULL,", ") ENGINE=InnoDB;"]
+        b = ["CREATE TABLE `t` (", "  `c` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,", ") ENGINE=InnoDB;"]
+        self.assertEqual(ident.normalizar_dump('\n'.join(a)), ident.normalizar_dump('\n'.join(b)))
+
+    def test_normalizacao_nao_mascara_diferenca_em_dados_insert(self):
+        # Falso negativo apontado na revisão: o replace global igualava dois INSERT semanticamente diferentes.
+        a = "INSERT INTO `logs` VALUES (1,'x CHARACTER SET utf8mb4 COLLATE y');"
+        b = "INSERT INTO `logs` VALUES (1,'x COLLATE y');"
+        self.assertNotEqual(ident.normalizar_dump(a), ident.normalizar_dump(b))
+        self.assertEqual(ident.normalizar_dump(a), ident.normalizar_dump(a))
+
+    def test_normalizacao_ignora_sessoes_e_comentarios_mas_nao_outros_inserts(self):
+        t = "-- c\n\nINSERT INTO `ci_sessions` VALUES (1);\nINSERT INTO `os` VALUES (1);"
+        self.assertEqual(ident.normalizar_dump(t), ["INSERT INTO `os` VALUES (1);"])
+
     def test_ferramenta_nao_escreve_em_nenhum_argumento(self):
         b = montar_backup(self.t, self.app)
 

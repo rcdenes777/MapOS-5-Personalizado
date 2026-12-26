@@ -104,7 +104,10 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
     public function testAcertoDoCancelamentoDepoisDeDescontoNaoContaDuasVezes(): void
     {
         foreach ([[10000, 10000, 0, 0, 'retém tudo o recebido'], [9000, 9000, 1000, 0, 'devolve a diferença exata'], [12000, 12000, 0, 2000, 'fica a receber']] as [$liquido, $total, $devolucao, $saldoEsperado, $descricao]) {
-            $this->db->query('DELETE FROM trifase_financeiro_eventos'); $this->db->query('DELETE FROM trifase_financeiro_obrigacoes'); $this->db->query('DELETE FROM lancamentos'); $this->db->query('DELETE FROM trifase_financeiro_projecoes');
+            $this->db->query('DELETE FROM trifase_financeiro_eventos');
+            $this->db->query('DELETE FROM trifase_financeiro_obrigacoes');
+            $this->db->query('DELETE FROM lancamentos');
+            $this->db->query('DELETE FROM trifase_financeiro_projecoes');
             $this->db->where('idOs', 26)->update('os', ['status' => 'Finalizado', 'faturado' => 0, 'lancamento' => null]);
             $this->cobrar();
             $this->receber(10000);

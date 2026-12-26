@@ -1319,13 +1319,8 @@ class Trifase_financeiro_model extends CI_Model
         if ($this->temDevolucaoSemVinculo($osId)) {
             return 'Há devolução sem vínculo de recebimento nesta OS. Confira o histórico antes de corrigir a forma.';
         }
-        $proj = $this->db->where('lancamento_id', (int) $rec->lancamento_id)->get('trifase_financeiro_projecoes', 1)->row();
-        if (! $proj || (int) $proj->ativo !== 1 || (int) $proj->os_id !== $osId) {
-            return 'O lançamento deste recebimento não está ativo.';
-        }
-        $l = $this->db->select('tipo, baixado')->where('idLancamentos', (int) $rec->lancamento_id)->get('lancamentos', 1)->row();
-        if (! $l || $l->tipo !== 'receita' || (int) $l->baixado !== 1) {
-            return 'O lançamento deste recebimento não está baixado como receita.';
+        if ($bloqueio = $this->impedimentoVinculo($osId, (int) $rec->lancamento_id)) {
+            return $bloqueio;
         }
         return null;
     }
@@ -1366,6 +1361,21 @@ class Trifase_financeiro_model extends CI_Model
         });
     }
 
+    /** O lançamento do recebimento precisa estar ativo, ser desta OS e ser uma receita baixada. */
+    private function impedimentoVinculo(int $osId, int $lancamentoId): ?string
+    {
+        $proj = $this->db->where('lancamento_id', $lancamentoId)->get('trifase_financeiro_projecoes', 1)->row();
+        if (! $proj || (int) $proj->ativo !== 1 || (int) $proj->os_id !== $osId) {
+            return 'O lançamento deste recebimento não está ativo nesta OS. Confira o histórico.';
+        }
+        $l = $this->db->select('tipo, baixado')->where('idLancamentos', $lancamentoId)->get('lancamentos', 1)->row();
+        if (! $l || $l->tipo !== 'receita' || (int) $l->baixado !== 1) {
+            return 'O lançamento deste recebimento não está baixado como receita.';
+        }
+
+        return null;
+    }
+
     private function impedimentoReversaoDesconto(int $osId, object $evento): ?string
     {
         foreach ($this->vigentes($osId) as $e) {
@@ -1387,10 +1397,8 @@ class Trifase_financeiro_model extends CI_Model
                 return 'Só a última correção vigente da forma pode ser revertida: reverta antes a correção #' . $e->id . '.';
             }
         }
-        $lanc = (int) ($this->recebimento($osId, $rec)->lancamento_id ?? 0);
-        $proj = $this->db->where('lancamento_id', $lanc)->get('trifase_financeiro_projecoes', 1)->row();
-        if (! $proj || (int) $proj->os_id !== $osId) {
-            return 'O lançamento deste recebimento não pertence a esta OS. Confira o histórico.';
+        if ($bloqueio = $this->impedimentoVinculo($osId, (int) ($this->recebimento($osId, $rec)->lancamento_id ?? 0))) {
+            return $bloqueio;
         }
         $a = $this->ajustes($this->recebimento($osId, $rec));
         if ($a['corrigido_c'] > 0 || $a['devolvido_c'] > 0) {

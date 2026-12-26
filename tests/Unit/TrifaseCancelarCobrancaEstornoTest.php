@@ -103,7 +103,7 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
     /** D11: o desconto já concedido entra no acerto uma única vez; sem devolução a maior nem abatimento repetido. */
     public function testAcertoDoCancelamentoDepoisDeDescontoNaoContaDuasVezes(): void
     {
-        foreach ([[10000, 10000, 0, 'retém tudo o recebido'], [9000, 9000, 1000, 'devolve a diferença exata'], [12000, 12000, 0, 'fica a receber']] as [$liquido, $total, $devolucao, $descricao]) {
+        foreach ([[10000, 10000, 0, 0, 'retém tudo o recebido'], [9000, 9000, 1000, 0, 'devolve a diferença exata'], [12000, 12000, 0, 2000, 'fica a receber']] as [$liquido, $total, $devolucao, $saldoEsperado, $descricao]) {
             $this->db->query('DELETE FROM trifase_financeiro_eventos'); $this->db->query('DELETE FROM trifase_financeiro_obrigacoes'); $this->db->query('DELETE FROM lancamentos'); $this->db->query('DELETE FROM trifase_financeiro_projecoes');
             $this->db->where('idOs', 26)->update('os', ['status' => 'Finalizado', 'faturado' => 0, 'lancamento' => null]);
             $this->cobrar();
@@ -113,10 +113,24 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
             $this->f->acertarCancelamento($os, $liquido, 0, $devolucao, $devolucao > 0 ? '2026-11-06' : '', $devolucao > 0 ? 'Pix' : '', $devolucao > 0 ? 'Comprovante fictício' : '', 'Acerto', 7, $this->k());
             $r = $this->f->resumo(26);
             $this->assertSame($total, $r['total_c'], $descricao);
-            $this->assertSame($total - ($r['recebido_c']), $r['saldo_c'], $descricao);
+            $this->assertSame($saldoEsperado, $r['saldo_c'], $descricao);
+            $this->assertSame($devolucao, (int) ($r['reembolsado_c'] ?? 0), $descricao . ': valor devolvido');
+            $despesas = $this->db->where('tipo', 'despesa')->get('lancamentos')->result();
+            $this->assertSame($devolucao > 0 ? [$devolucao] : [], array_map(static fn ($l) => (int) round($l->valor * 100), $despesas), $descricao . ': caixa nativo só tem a devolução exata');
             $this->assertSame($r, $this->f->resumos([26])[26], $descricao);
             $this->assertSame(1000, $this->f->composicao(26)['descontos_c'], 'O desconto continua registrado uma única vez.');
         }
+    }
+
+    public function testReversaoDeFormaRecusaProjecaoInativaOuDeOutraOs(): void
+    {
+        $this->cobrar();
+        $evento = $this->receber(15000);
+        $c = $this->f->corrigirForma(26, $evento, 'Pix', 'Dinheiro', 'Forma', $this->f->revisaoHistorico(26), $this->k(), 7);
+        $lanc = (int) $this->db->where('id', $evento)->get('trifase_financeiro_eventos')->row()->lancamento_id;
+        $this->db->where('lancamento_id', $lanc)->update('trifase_financeiro_projecoes', ['ativo' => 0]);
+        $this->recusa(fn () => $this->f->reverter(26, $c['evento_id'], 'Revisão', $this->k(), 7, $this->f->revisaoHistorico(26)), 'não está ativo');
+        $this->assertSame('Dinheiro', $this->db->where('idLancamentos', $lanc)->get('lancamentos')->row()->forma_pgto, 'A forma do lançamento não foi tocada.');
     }
 
     public function testFormaPercorreTodasAsOpcoesEReciboSegueUltimaCorrecaoVigente(): void

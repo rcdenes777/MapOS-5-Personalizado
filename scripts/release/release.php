@@ -150,9 +150,10 @@ function releaseFechar(string $raiz, string $data): string
         throw new RuntimeException("A entrada '{$antigo}' precisa existir exatamente uma vez (já foi fechada?).");
     }
     $novo = str_replace($antigo, "## [{$versao}] - {$data}", $c);
-    if (file_put_contents($arquivo, $novo) !== strlen($novo) || ! str_contains((string) file_get_contents($arquivo), "## [{$versao}] - {$data}")) {
-        file_put_contents($arquivo, $c);
-        throw new RuntimeException('Não foi possível gravar o changelog; o conteúdo anterior foi restaurado.');
+    if (@file_put_contents($arquivo, $novo) !== strlen($novo) || ! str_contains((string) file_get_contents($arquivo), "## [{$versao}] - {$data}")) {
+        $restaurado = (string) file_get_contents($arquivo) === $c || (@file_put_contents($arquivo, $c) === strlen($c) && (string) file_get_contents($arquivo) === $c);
+
+        throw new RuntimeException('Não foi possível gravar o changelog; ' . ($restaurado ? 'o conteúdo anterior foi restaurado e conferido.' : 'ATENÇÃO: o reparo falhou; CONFIRA CHANGELOG-PERSONALIZADO.md à mão.'));
     }
 
     return "{$versao} - {$data}";

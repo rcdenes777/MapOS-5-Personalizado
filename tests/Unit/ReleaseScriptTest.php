@@ -240,6 +240,26 @@ final class ReleaseScriptTest extends MaposTestCase
         releaseFechar($this->raiz, '2026-12-27');
     }
 
+    public function testFecharComFalhaRealDeGravacaoRestauraEConfere(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Como root a permissão de arquivo não bloqueia a escrita.');
+        }
+        $c = $this->raiz . '/CHANGELOG-PERSONALIZADO.md';
+        file_put_contents($c, "# C\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n");
+        $antes = (string) file_get_contents($c);
+        chmod($c, 0444);
+        try {
+            releaseFechar($this->raiz, '2026-12-26');
+            $this->fail('a gravação deveria falhar');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('restaurado e conferido', $e->getMessage());
+        } finally {
+            chmod($c, 0644);
+        }
+        $this->assertSame($antes, (string) file_get_contents($c));
+    }
+
     public function testFecharRecusaDataInvalida(): void
     {
         file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n");

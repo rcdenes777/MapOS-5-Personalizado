@@ -50,9 +50,18 @@ $identificador = 'OS ' . (int) $osRecibo->idOs . ' / recebimento ' . (int) $even
                 <div><dt class="font-bold">Cliente</dt><dd><?= e($osRecibo->nomeCliente) ?></dd></div>
                 <div><dt class="font-bold">Data do recebimento</dt><dd><?= e(dataBr($evento->data_evento)) ?></dd></div>
                 <div><dt class="font-bold">Valor deste recebimento</dt><dd class="text-xl font-bold"><?= e(dinheiro($evento->valor_c / 100)) ?></dd></div>
-                <div><dt class="font-bold">Forma de pagamento</dt><dd><?= e($evento->forma) ?></dd></div>
+                <div><dt class="font-bold">Forma de pagamento</dt><dd><?= e($evento->forma) ?><?php if (! empty($recibo['forma_corrigida_em'])) { ?> <?= e('(forma corrigida em ' . dataBr($recibo['forma_corrigida_em']) . ')') ?><?php } ?></dd></div>
             </dl>
-            <p>Este documento corresponde somente ao pagamento identificado acima. Outros recebimentos, saldo e andamento do serviço são consultados separadamente na OS.</p>
+            <?php if (isset($recibo['cobranca'])) { ?>
+                <h2 class="doc-subtitulo"><?= e('Cobrança · situação em ' . date('d/m/Y H:i', strtotime($recibo['emitido_em']))) ?></h2>
+                <dl class="my-4 grid gap-4">
+                    <?php foreach (trifaseFinanceiroLinhasCliente($recibo['cobranca']) as $rotulo => $centavos) { ?>
+                        <div><dt class="font-bold"><?= e($rotulo) ?></dt><dd><?= e(dinheiro($centavos / 100)) ?></dd></div>
+                    <?php } ?>
+                    <div><dt class="font-bold">Situação</dt><dd><?= e($recibo['cobranca']['situacao']) ?></dd></div>
+                </dl>
+            <?php } ?>
+            <p>Este documento corresponde somente ao pagamento identificado acima. Os dados da cobrança refletem a situação na emissão.</p>
         </section>
     </main>
 </body>

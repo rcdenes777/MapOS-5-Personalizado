@@ -281,17 +281,11 @@ class Publico_cliente extends CI_Controller
         }
         $this->load->model('Trifase_financeiro_model', 'financeiro_cliente_publico');
         $ids = array_map(static fn ($os) => (int) $os->idOs, $ordens);
-        $mapa = $this->financeiro_cliente_publico->resumosCliente($ids);
-        $totais = ['total_c' => 0, 'pago_c' => 0, 'saldo_c' => 0];
+        $painel = $this->financeiro_cliente_publico->painelCliente($ids);
         foreach ($ordens as $ordem) {
-            $ordem->financeiro = $mapa[(int) $ordem->idOs] ?? null;
-            if ($ordem->financeiro !== null) {
-                foreach (array_keys($totais) as $campo) {
-                    $totais[$campo] += $ordem->financeiro[$campo];
-                }
-            }
+            $ordem->financeiro = $painel['ordens'][(int) $ordem->idOs] ?? null;
         }
-        return $totais;
+        return $painel['totais'];
     }
 
     private function entregasDisponiveis(): bool

@@ -11,6 +11,8 @@ $tipos = array_column($financeiroEventos, 'tipo', 'id');
 $textosReversao = [
     'cancelar' => ['Reativar cobrança', 'Reativação da cobrança', 'O saldo volta a ser devido pelo cliente, considerando recebimentos e estornos já registrados. Nenhum dinheiro entra ou sai.'],
     'devolver' => ['Reverter lançamento de estorno', 'Reversão do estorno', 'Use somente se o dinheiro não foi devolvido ao cliente. Não é um novo recebimento: a saída lançada por engano deixa o caixa e o recebimento original volta a valer.'],
+    'desconto' => ['Reverter desconto', 'Reversão do desconto', 'O desconto deixa de valer. Nenhum dinheiro entra ou sai.'],
+    'forma' => ['Reverter correção da forma', 'Reversão da forma de pagamento', 'Volta a valer a forma anterior deste recebimento. Valor, data e saldo não mudam.'],
     'estornar' => ['Reverter correção', 'Reversão da correção de recebimento', 'O recebimento corrigido por engano volta a valer, com a data original. Não registra outro pagamento.'],
 ];
 $cancelado = $financeiroComposicao['cancelado_c'] ?? 0;
@@ -96,6 +98,7 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                 <?php $this->load->view('trifase/formulario-recebimento', ['recebimentoIntegrado' => false]); ?>
             </section>
         <?php } ?>
+        <?php require APPPATH . 'views/trifase/ajustes-pagamento.php'; ?>
         <?php if ($saldoAnterior) { ?>
             <?= component('alert', ['variant' => 'warning', 'message' => 'Este saldo exige validação financeira antes de registrar recebimentos.']) ?>
         <?php } ?>
@@ -108,6 +111,8 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                         <?php
                         $rotulo = match ($e->tipo) {
                             'receber' => 'Recebimento',
+                            'desconto' => 'Desconto concedido',
+                            'forma' => 'Correção da forma de pagamento · recebimento #' . $e->recebimento_id,
                             'devolver' => empty($e->recebimento_id) ? 'Devolução por cancelamento' : 'Devolução ao cliente · recebimento #' . $e->recebimento_id,
                             'cancelar' => 'Cancelamento de cobrança',
                             'reverter' => $textosReversao[$tipos[$e->referencia_id]][1] . ' · registro #' . $e->referencia_id . ' (sem movimento de dinheiro)',

@@ -81,6 +81,52 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         return $this->f->devolver(26, $evento, $valor, '2026-11-05', 'Pix', 'Sem conserto', $cancelar, $chave ?? $this->k(), 7);
     }
 
+    public function testDescontosParciaisSucessivosQuitamSemGerarReceitaERevertemEmOrdem(): void
+    {
+        $this->cobrar();
+        $this->receber(10000);
+        $descontar = fn (int $valor, int $saldo) => $this->f->concederDesconto(26, $valor, 'Acordo', $saldo, $this->f->revisaoHistorico(26), $this->k(), 7);
+        $a = $descontar(100, 5000);
+        $this->assertSame([14900, 10000, 4900], [$a['total_c'], $a['recebido_c'], $a['saldo_c']]);
+        $this->recusa(fn () => $descontar(4901, 4900), 'passar do saldo');
+        $b = $descontar(4900, 4900);
+        $r = $this->f->resumo(26);
+        $this->assertSame([10000, 10000, 0, 'Quitado'], [$r['total_c'], $r['recebido_c'], $r['saldo_c'], $r['situacao']]);
+        $this->assertSame($r, $this->f->resumos([26])[26]);
+        $this->assertSame(2, $this->db->count_all_results('lancamentos'));
+        $reverter = fn (int $id) => $this->f->reverter(26, $id, 'Revisão', $this->k(), 7, $this->f->revisaoHistorico(26));
+        $this->recusa(fn () => $reverter($a['evento_id']), 'último desconto');
+        $this->assertSame(4900, $reverter($b['evento_id'])['saldo_c']);
+        $this->assertSame(5000, $reverter($a['evento_id'])['saldo_c']);
+    }
+
+    public function testFormaPercorreTodasAsOpcoesEReciboSegueUltimaCorrecaoVigente(): void
+    {
+        $this->cobrar();
+        $evento = $this->receber(15000);
+        $original = $this->db->where('id', $evento)->get('trifase_financeiro_eventos')->row_array();
+        $anterior = 'Pix';
+        $formas = ['Dinheiro', 'Cartão de Crédito', 'Cartão de Débito', 'Transferência', 'Pix'];
+        $correcoes = [];
+        foreach ($formas as $forma) {
+            $correcoes[] = $this->f->corrigirForma(26, $evento, $anterior, $forma, 'Forma efetiva', $this->f->revisaoHistorico(26), $this->k(), 7)['evento_id'];
+            $recibo = $this->f->recibo(26, $evento);
+            $this->assertSame($forma, $recibo['evento']->forma);
+            $this->assertSame('2026-11-01', $recibo['evento']->data_evento);
+            $this->assertNotNull($recibo['forma_corrigida_em']);
+            $this->assertSame($forma, $this->db->where('idLancamentos', $original['lancamento_id'])->get('lancamentos')->row()->forma_pgto);
+            $anterior = $forma;
+        }
+        foreach (array_reverse($correcoes, true) as $i => $correcao) {
+            $this->f->reverter(26, $correcao, 'Revisão', $this->k(), 7, $this->f->revisaoHistorico(26));
+            $recibo = $this->f->recibo(26, $evento);
+            $this->assertSame($formas[$i - 1] ?? 'Pix', $recibo['evento']->forma);
+            $this->assertSame($i === 0, $recibo['forma_corrigida_em'] === null);
+        }
+        $this->assertSame($original, $this->db->where('id', $evento)->get('trifase_financeiro_eventos')->row_array());
+        $this->assertSame(2, $this->db->count_all_results('lancamentos'));
+    }
+
     /** Confere o módulo, o caixa nativo e a listagem com a mesma verdade. */
     private function verificar(int $recebido, int $saldo, int $cancelado, string $situacao, int $entradas, int $saidas): void
     {
@@ -264,9 +310,30 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
                 public object $db;
                 public object $input;
                 public object $financeiro_os;
+                public object $session;
+                public object $permission;
+                public object $load;
                 public $data = [];
                 public function __construct()
                 {
+                    $this->session = new class() {
+                        public function userdata($campo = null)
+                        {
+                            return 2;
+                        }
+                    };
+                    $this->permission = new class() {
+                        public function checkPermission($grupo, $permissao)
+                        {
+                            return false;
+                        }
+                    };
+                    $this->load = new class() {
+                        public function helper($nomes): void
+                        {
+                            require_once APPPATH . 'helpers/usuarios_helper.php';
+                        }
+                    };
                     $this->input = new class() {
                         public function method($maiusculo = false)
                         {

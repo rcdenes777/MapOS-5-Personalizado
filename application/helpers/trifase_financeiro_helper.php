@@ -1,5 +1,22 @@
 <?php
 
+/** Campos monetários da apresentação ao cliente, sem dados do histórico interno. */
+function trifaseFinanceiroLinhasCliente(array $financeiro): array
+{
+    $linhas = [];
+    $composicao = $financeiro['composicao'] ?? null;
+    if ($composicao !== null) {
+        $linhas['Valor original'] = $composicao['original_c'];
+        foreach (['desconto_c' => 'Desconto concedido', 'garantia_c' => 'Abatimento de garantia', 'cancelado_c' => 'Cobrança cancelada'] as $campo => $rotulo) {
+            if ($composicao[$campo] > 0) {
+                $linhas[$rotulo] = $composicao[$campo];
+            }
+        }
+    }
+    $linhas[$composicao === null ? 'Total cobrado' : 'Valor final'] = $financeiro['total_c'];
+    return $linhas + ['Pago' => $financeiro['pago_c'], 'Saldo a pagar' => $financeiro['saldo_c']];
+}
+
 /** Mantém IDs de projeções quitadas/estornadas sem exibir pendências de zero reais. */
 function trifaseFinanceiroFiltro(object $db): string
 {

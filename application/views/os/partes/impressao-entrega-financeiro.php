@@ -20,22 +20,25 @@ $financeiroImpressao = $financeiroImpressao ?? null;
             </div>
         </div>
     <?php } ?>
-    <?php if ($financeiroImpressao !== null) { ?>
+    <?php if ($financeiroImpressao !== null) {
+        require_once APPPATH . 'helpers/trifase_financeiro_helper.php';
+        $linhasFinanceiras = trifaseFinanceiroLinhasCliente($financeiroImpressao);
+        ?>
         <div class="doc-subtitulo">SITUAÇÃO FINANCEIRA</div>
         <table class="doc-tabela">
             <thead>
                 <tr>
-                    <th class="text-center">TOTAL COBRADO</th>
-                    <th class="text-center">PAGO</th>
-                    <th class="text-center">SALDO A PAGAR</th>
+                    <?php foreach (array_keys($linhasFinanceiras) as $rotulo) { ?>
+                        <th class="text-center"><?= e(mb_strtoupper($rotulo, 'UTF-8')) ?></th>
+                    <?php } ?>
                     <th class="text-center">SITUAÇÃO</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td class="text-center"><?= e(dinheiro($financeiroImpressao['total_c'] / 100)) ?></td>
-                    <td class="text-center"><?= e(dinheiro($financeiroImpressao['pago_c'] / 100)) ?></td>
-                    <td class="text-center"><?= e(dinheiro($financeiroImpressao['saldo_c'] / 100)) ?></td>
+                    <?php foreach ($linhasFinanceiras as $centavos) { ?>
+                        <td class="text-center"><?= e(dinheiro($centavos / 100)) ?></td>
+                    <?php } ?>
                     <td class="text-center"><?= e($financeiroImpressao['situacao']) ?></td>
                 </tr>
             </tbody>

@@ -120,7 +120,7 @@ if (! function_exists('relatorioDefinicao')) {
                     ...$periodo('Vencimento de'),
                     ['tipo' => 'select', 'name' => 'tipo', 'label' => 'Tipo', 'opcoes' => ['todos' => 'Todos', 'receita' => 'Receitas', 'despesa' => 'Despesas']],
                     ['tipo' => 'select', 'name' => 'situacao', 'label' => 'Situação', 'opcoes' => ['todos' => 'Todas', 'pago' => 'Pagas', 'pendente' => 'Pendentes']],
-                    ['tipo' => 'select', 'name' => 'forma_pgto', 'label' => 'Forma de pagamento', 'opcoes' => array_combine(FINANCEIRO_FORMAS_PAGAMENTO, FINANCEIRO_FORMAS_PAGAMENTO), 'placeholder' => 'Todas'],
+                    ['tipo' => 'select', 'name' => 'forma_pgto', 'label' => 'Forma de pagamento', 'opcoes' => array_combine(FINANCEIRO_FORMAS_PAGAMENTO, FINANCEIRO_FORMAS_PAGAMENTO) + ['Transferência' => 'Transferência'], 'placeholder' => 'Todas'],
                     $formato(),
                 ],
             ],

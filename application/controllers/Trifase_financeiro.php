@@ -85,6 +85,67 @@ class Trifase_financeiro extends MY_Controller
         }, 'Recebimento registrado.');
     }
 
+    public function conceder_desconto($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'vLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'concederDesconto')) {
+            show_error('Você não tem permissão para esta operação.', 403);
+        }
+        $this->exigirAdministracao();
+        $os = $this->postOrdem($id);
+        return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
+            $this->financeiro_os->concederDesconto(
+                (int) $os->idOs,
+                $this->centavos('valor'),
+                $this->texto('motivo'),
+                $this->centavos('saldo_conferido'),
+                $this->historicoConferido(),
+                $this->texto('operacao'),
+                $this->usuario()
+            );
+        }, 'Desconto concedido. Nenhum dinheiro foi movimentado.');
+    }
+
+    public function corrigir_forma($id = null)
+    {
+        if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'vLancamento')
+            || ! $this->permission->checkPermission($this->session->userdata('permissao'), 'corrigirFormaPagamento')) {
+            show_error('Você não tem permissão para esta operação.', 403);
+        }
+        $this->exigirAdministracao();
+        $os = $this->postOrdem($id);
+        return $this->executar($os, function () use ($os) {
+            $this->exigirConfirmacao();
+            [$idRecebimento, $formaAnterior] = array_pad(explode(':', $this->texto('recebimento'), 2), 2, '');
+            $evento = filter_var($idRecebimento, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($evento === false) {
+                throw new DomainException('Selecione o recebimento a corrigir.');
+            }
+            $this->financeiro_os->corrigirForma(
+                (int) $os->idOs,
+                $evento,
+                $formaAnterior,
+                $this->texto('forma'),
+                $this->texto('motivo'),
+                $this->historicoConferido(),
+                $this->texto('operacao'),
+                $this->usuario()
+            );
+        }, 'Forma de pagamento corrigida. O recebimento original foi preservado.');
+    }
+
+    /** As duas operações são exclusivas do grupo administrador (v4.1, D01). */
+    private function exigirAdministracao(): void
+    {
+        $this->load->helper('usuarios');
+        if ((int) $this->session->userdata('permissao') !== PERMISSAO_ADMIN) {
+            show_error('Você não tem permissão para esta operação.', 403);
+        }
+    }
+
     public function estornar($id = null)
     {
         if (! $this->permission->checkPermission($this->session->userdata('permissao'), 'vOs')
@@ -417,6 +478,20 @@ class Trifase_financeiro extends MY_Controller
         $this->data['financeiroReversiveis'] = $gerida ? $this->financeiro_os->reversiveis($os) : [];
         $this->data['devolucaoSemVinculo'] = $gerida && $this->financeiro_os->temDevolucaoSemVinculo((int) $os->idOs);
         $this->data['cobrancaOperacoes'] = $gerida && $os->status !== 'Cancelado' && $this->financeiro_os->operacoesDeCobrancaDisponiveis();
+        $grupo = (int) $this->session->userdata('permissao');
+        $this->load->helper('usuarios');
+        $this->data['administracaoFinanceira'] = $grupo === PERMISSAO_ADMIN;
+        $this->data['opcoesCorrecaoForma'] = [];
+        if ($this->data['cobrancaOperacoes'] && $this->data['administracaoFinanceira']
+            && $this->permission->checkPermission($grupo, 'corrigirFormaPagamento') && empty($this->data['financeiroResumo']['cancelado_c'])) {
+            foreach ($this->data['financeiroEventos'] as $evento) {
+                if ($evento->tipo !== 'receber' || $this->financeiro_os->impedimentoForma((int) $os->idOs, (int) $evento->id) !== null) {
+                    continue;
+                }
+                $forma = $this->financeiro_os->formaEfetiva((int) $os->idOs, (int) $evento->id);
+                $this->data['opcoesCorrecaoForma'][$evento->id . ':' . $forma] = '#' . $evento->id . ' · ' . dinheiro($evento->valor_c / 100) . ' · ' . dataBr($evento->data_evento) . ' · ' . $forma;
+            }
+        }
         $this->data['financeiroErro'] = $erro;
         $this->data['financeiroChave'] = $this->input->method(true) === 'POST' && $this->texto('operacao') !== '' ? $this->texto('operacao') : bin2hex(random_bytes(16));
         $this->data['financeiroValores'] = ['valor' => $this->texto('valor'), 'data' => $this->texto('data') ?: date('Y-m-d'), 'forma' => $this->texto('forma') ?: 'Pix'];

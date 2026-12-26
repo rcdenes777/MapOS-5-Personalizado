@@ -55,4 +55,20 @@ $this->load->view('relatorios/imprimir/partes/inicio', ['tituloDoc' => 'Relatór
             </tr>
         </tfoot>
     </table>
+<?php if (! empty($descontosConcedidos)) { ?>
+    <h2 class="rel-titulo">Descontos concedidos (informativo)</h2>
+    <table class="rel-tabela">
+        <thead><tr><th class="rel-th">OS</th><th class="rel-th">Cliente</th><th class="rel-th">Valor original</th><th class="rel-th">Desconto concedido</th><th class="rel-th">Valor final</th><th class="rel-th">Registrado em</th></tr></thead>
+        <tbody>
+        <?php foreach ($descontosConcedidos as $d) { ?>
+            <tr><td class="rel-td"><?= e($d['os']) ?></td><td class="rel-td"><?= e($d['cliente']) ?></td>
+                <td class="rel-td"><?= e($d['original_c'] === null ? '—' : dinheiro($d['original_c'] / 100)) ?></td>
+                <td class="rel-td"><?= e(dinheiro($d['desconto_c'] / 100)) ?></td><td class="rel-td"><?= e(dinheiro($d['final_c'] / 100)) ?></td>
+                <td class="rel-td"><?= e(dataBr($d['data'])) ?></td></tr>
+        <?php } ?>
+        </tbody>
+        <tfoot><tr><td class="rel-total" colspan="3">Total de descontos concedidos:</td><td class="rel-total" colspan="3"><?= e(dinheiro(array_sum(array_column($descontosConcedidos, 'desconto_c')) / 100)) ?></td></tr></tfoot>
+    </table>
+    <p>Descontos concedidos não são receita nem despesa e não alteram os totais de caixa acima.</p>
+<?php } ?>
 <?php $this->load->view('relatorios/imprimir/partes/fim'); ?>

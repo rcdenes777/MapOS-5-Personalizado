@@ -19,7 +19,10 @@
         <section class="rounded-card border border-border bg-surface p-4" aria-label="Resumo financeiro das ordens">
             <h2 class="text-heading-sm">Resumo financeiro das ordens</h2>
             <dl class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <?php foreach (['total_c' => 'Total cobrado', 'pago_c' => 'Total pago', 'saldo_c' => 'Saldo a pagar'] as $campo => $rotulo) { ?>
+                <?php foreach (['original_c' => 'Valor original', 'descontos_c' => 'Descontos concedidos', 'total_c' => 'Total cobrado', 'pago_c' => 'Total pago', 'saldo_c' => 'Saldo a pagar'] as $campo => $rotulo) {
+                    if (! isset($totaisFinanceiros[$campo])) {
+                        continue;
+                    } ?>
                     <div><dt class="text-caption text-muted"><?= e($rotulo) ?></dt><dd><?= e('R$ ' . number_format($totaisFinanceiros[$campo] / 100, 2, ',', '.')) ?></dd></div>
                 <?php } ?>
             </dl>

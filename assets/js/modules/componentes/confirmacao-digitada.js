@@ -55,16 +55,23 @@ export default function iniciar(area, raiz = document) {
     const lista = area.querySelector('[data-confirmacao-escolhas]');
     const rotulo = botao.textContent;
     let enviado = false;
+    let dadosConferidos = null;
+    const dadosDaOperacao = () => JSON.stringify([...formulario.elements]
+        .filter((campo) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(campo.tagName) && !dialogo.contains(campo))
+        .map((campo) => [campo.name, campo.value, campo.checked, campo.disabled]));
 
     const atualizar = () => {
-        botao.disabled = enviado || !dialogo.open || !fraseConfere(frase.value) || motivo.value.trim() === '';
+        botao.disabled = enviado || !dialogo.open || dadosConferidos !== dadosDaOperacao()
+            || !fraseConfere(frase.value) || motivo.value.trim() === '';
     };
     const alternar = () => {
         for (const campo of campos) {
             campo.disabled = !dialogo.open;
         }
+        frase.value = '';
+        motivo.value = '';
+        dadosConferidos = dialogo.open ? dadosDaOperacao() : null;
         if (dialogo.open) {
-            frase.value = '';
             if (valor) {
                 valor.textContent = valorEnvolvido(formulario, JSON.parse(area.dataset.disponiveis || '{}'));
             }
@@ -81,7 +88,15 @@ export default function iniciar(area, raiz = document) {
     dialogo.addEventListener('modal-aberto', alternar);
     dialogo.addEventListener('close', alternar);
     area.addEventListener('input', atualizar);
+    const invalidarAoEditar = (evento) => {
+        if (dialogo.open && !dialogo.contains(evento.target)) {
+            alternar();
+        }
+    };
+    formulario.addEventListener('input', invalidarAoEditar);
+    formulario.addEventListener('change', invalidarAoEditar);
     formulario.addEventListener('submit', (evento) => {
+        atualizar();
         if (enviado || botao.disabled) {
             evento.preventDefault();
             return;
@@ -95,7 +110,7 @@ export default function iniciar(area, raiz = document) {
         if (evento.persisted) {
             enviado = false;
             botao.textContent = rotulo;
-            atualizar();
+            alternar();
         }
     });
     alternar();

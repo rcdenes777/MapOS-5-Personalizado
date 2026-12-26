@@ -730,8 +730,10 @@ class Relatorios extends MY_Controller
         $forma = $this->input->get('forma_pgto');
         $format = $this->input->get('format');
 
+        $this->load->model('Trifase_financeiro_model', 'financeiro_os');
         if ($format == 'xls') {
             $lancamentos = $this->Relatorios_model->financeiroCustom($dataInicial, $dataFinal, $tipo, $situacao, $forma, true);
+            $descontosConcedidos = $this->financeiro_os->descontosParaRelatorio($lancamentos);
 
             $lancamentosFormatados = array_map(function ($item) {
                 return [
@@ -772,6 +774,17 @@ class Relatorios extends MY_Controller
                 $writer->writeSheetRow('Sheet1', planilhaCelulasSeguras($lancamento));
             }
 
+            if ($descontosConcedidos !== []) {
+                $aba = 'Descontos concedidos';
+                $writer->writeSheetHeader($aba, ['OS' => 'integer', 'Cliente' => 'string', 'Valor original' => 'string',
+                    'Desconto concedido' => 'price', 'Valor final' => 'price', 'Data do registro' => 'YYYY-MM-DD']);
+                foreach ($descontosConcedidos as $d) {
+                    $writer->writeSheetRow($aba, planilhaCelulasSeguras([$d['os'], $d['cliente'],
+                        $d['original_c'] === null ? '—' : dinheiro($d['original_c'] / 100), $d['desconto_c'] / 100, $d['final_c'] / 100, $d['data']]));
+                }
+                $writer->writeSheetRow($aba, [null, 'Total informativo (não compõe o caixa)', null,
+                    array_sum(array_column($descontosConcedidos, 'desconto_c')) / 100, null, null]);
+            }
             $arquivo = $writer->writeToString();
             $this->load->helper('download');
             force_download('relatorio_financeiro_custom.xlsx', $arquivo);
@@ -780,6 +793,7 @@ class Relatorios extends MY_Controller
         }
 
         $data['lancamentos'] = $this->Relatorios_model->financeiroCustom($dataInicial, $dataFinal, $tipo, $situacao, $forma);
+        $data['descontosConcedidos'] = $this->financeiro_os->descontosParaRelatorio($data['lancamentos']);
         $data['emitente'] = $this->Mapos_model->getEmitente();
         $data['title'] = 'Relatório Financeiro Customizado';
 

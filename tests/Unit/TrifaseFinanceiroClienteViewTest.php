@@ -34,6 +34,23 @@ final class TrifaseFinanceiroClienteViewTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testComposicaoPublicaDistingueDescontoEAbatimentoSemExporHistorico(): void
+    {
+        $financeiro = ['total_c' => 4000, 'pago_c' => 4000, 'saldo_c' => 0,
+            'situacao' => 'Quitada', 'situacao_variant' => 'success',
+            'composicao' => ['original_c' => 5500, 'desconto_c' => 1000, 'garantia_c' => 500, 'cancelado_c' => 0],
+            'motivo' => 'JUSTIFICATIVA INTERNA'];
+        foreach (['trifase/publico-financeiro', 'conecte/partes/financeiro'] as $view) {
+            $html = $this->renderizar($view, ['financeiro' => $financeiro]);
+            foreach (['Valor original', 'Desconto concedido', 'Abatimento de garantia', 'Valor final', 'R$ 55,00', 'R$ 10,00', 'R$ 5,00', 'R$ 40,00'] as $texto) {
+                $this->assertStringContainsString($texto, $html);
+            }
+            $this->assertStringNotContainsString('Cobrança cancelada', $html);
+            $this->assertStringNotContainsString('JUSTIFICATIVA INTERNA', $html);
+            $this->assertStringNotContainsString('Total cobrado', $html);
+        }
+    }
+
     public function testLinkPublicoSemObrigacaoNaoRenderizaBloco(): void
     {
         $this->assertSame('', trim($this->renderizar('trifase/publico-financeiro', ['financeiro' => null])));

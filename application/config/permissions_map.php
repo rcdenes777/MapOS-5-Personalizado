@@ -112,6 +112,8 @@ $config['permissions_map'] = [
         'formalizar' => ['todas' => ['vOs', 'vLancamento', 'eOs', 'aLancamento']],
         'receber' => ['todas' => ['vOs', 'vLancamento', 'aLancamento']],
         'estornar' => ['todas' => ['vOs', 'vLancamento', 'estornarRecebimento']],
+        'conceder_desconto' => ['todas' => ['vOs', 'vLancamento', 'concederDesconto']],
+        'corrigir_forma' => ['todas' => ['vOs', 'vLancamento', 'corrigirFormaPagamento']],
         'devolver' => ['todas' => ['vOs', 'vLancamento', 'aLancamento', 'estornarRecebimento']],
         'cancelar_cobranca' => ['todas' => ['vOs', 'vLancamento', 'cancelarCobranca']],
         'reverter' => ['todas' => ['vOs', 'vLancamento', 'reverterFinanceiro']],

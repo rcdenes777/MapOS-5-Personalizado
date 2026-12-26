@@ -45,10 +45,9 @@ if info.get('projeto') != a.projeto or info.get('destino') != str(AMB) or info.g
     sys.exit('Recusado: projeto, destino ou portas não conferem com o ISOLADO.txt.')
 if a.porta_painel in ('8100', '8110') or a.porta_publico in ('8100', '8110'):
     sys.exit('Recusado: portas de produção.')
-_ids = subprocess.run(['docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={a.projeto}'], capture_output=True, text=True).stdout.split()
-_ins = json.loads(subprocess.run(['docker', 'inspect', *_ids], capture_output=True, text=True).stdout or '[]')
-if len(_ins) != 3 or any(c['Config']['Labels'].get('com.docker.compose.project.working_dir') != str(AMB) for c in _ins):
-    sys.exit('Recusado: os containers do projeto não pertencem a este ambiente.')
+_iso = subprocess.run([sys.executable, str(Path(__file__).parent / 'isolamento.py'), 'posterior', str(AMB), a.projeto, a.porta_painel, a.porta_publico, '3'], capture_output=True, text=True)
+if _iso.returncode != 0:
+    sys.exit('Recusado: o estado efetivo do ambiente não é o do ensaio isolado.\n' + _iso.stdout[-600:])
 resultados, falhas = [], 0
 
 

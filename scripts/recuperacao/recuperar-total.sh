@@ -41,6 +41,11 @@ if [ "$modo" = isolado ]; then
     case "$pp$pu" in *8100*|*8110*) echo 'O modo isolado não pode usar as portas de produção (8100/8110).' >&2; exit 2 ;; esac
 else
     [ "${CONFIRMO_RECUPERACAO_REAL:-}" = 1 ] || { echo 'Modo real exige CONFIRMO_RECUPERACAO_REAL=1 e autorização expressa. Nada foi feito.' >&2; exit 2; }
+    # O kit gerado (backup-v5.sh, unidades systemd) usa os nomes de container de mapos-v5-trabalho: o alvo real tem de ter esse nome.
+    # Só o ensaio da montagem do kit (RECUPERACAO_SO_ATE_KIT=1, nada sobe) aceita outro nome.
+    if [ "$projeto" != mapos-v5-trabalho ] && [ "${RECUPERACAO_SO_ATE_KIT:-}" != 1 ]; then
+        echo "O modo real exige --projeto mapos-v5-trabalho (identidade do alvo). Nada foi feito." >&2; exit 2
+    fi
 fi
 # Nenhum recurso Docker homônimo pode existir (nem parado): isso evitaria adotar volume, rede ou container de outro ambiente.
 if docker ps -a --filter "label=com.docker.compose.project=$projeto" -q | grep -q .; then echo "Já existem containers do projeto '$projeto'; nada foi feito." >&2; exit 3; fi
@@ -116,55 +121,14 @@ dc() { (cd "$destino" && MAPOS_PAINEL_PORT="$pp" MAPOS_PUBLICO_PORT="$pu" docker
 
 etapa "5/9 provando o isolamento do Compose antes de subir"
 dc config --format json > "$destino/.compose-resolvido.json"
-python3 - "$destino" "$projeto" "$pp" "$pu" "$imagem_php" "$imagem_mysql" "$imagem_nginx" "$modo" <<'PY'
-import json, os, sys
-destino, projeto, pp, pu, im_php, im_mysql, im_nginx, modo = sys.argv[1:9]
-c = json.load(open(os.path.join(destino, '.compose-resolvido.json')))
-erros = []
-if set(c.get('services', {})) != {'mysql', 'php-fpm', 'nginx'}:
-    erros.append(f"serviços inesperados: {sorted(c.get('services', {}))}")
-esperadas = {'mysql': im_mysql, 'php-fpm': im_php, 'nginx': im_nginx}
-for nome, svc in c.get('services', {}).items():
-    if svc.get('image') != esperadas.get(nome):
-        erros.append(f'{nome}: imagem {svc.get("image")} diferente da esperada')
-    for proibido in ('privileged', 'network_mode', 'cap_add', 'devices', 'pid', 'ipc', 'volumes_from', 'extra_hosts', 'container_name', 'userns_mode'):
-        if svc.get(proibido):
-            erros.append(f'{nome}: opção proibida {proibido}')
-    for p in svc.get('ports', []) or []:
-        if p.get('host_ip') != '127.0.0.1':
-            erros.append(f'{nome}: porta {p.get("published")} não está presa a 127.0.0.1')
-        if str(p.get('published')) not in (pp, pu):
-            erros.append(f'{nome}: porta publicada {p.get("published")} fora das informadas')
-    for v in svc.get('volumes', []) or []:
-        if v.get('type') == 'bind':
-            src = os.path.realpath(v['source'])
-            if not (src == destino or src.startswith(destino + os.sep)):
-                erros.append(f'{nome}: bind fora do destino: {v["source"]}')
-        elif v.get('type') == 'volume':
-            if v.get('source') != 'banco':
-                erros.append(f'{nome}: volume nomeado inesperado: {v.get("source")}')
-        else:
-            erros.append(f'{nome}: tipo de montagem inesperado: {v.get("type")}')
-for nome, v in (c.get('volumes') or {}).items():
-    if v.get('external') or v.get('name') != f'{projeto}_{nome}':
-        erros.append(f'volume {nome}: externo ou com nome fora do projeto ({v.get("name")})')
-for nome, n in (c.get('networks') or {}).items():
-    if n.get('external') or n.get('name') != f'{projeto}_{nome}':
-        erros.append(f'rede {nome}: externa ou com nome fora do projeto ({n.get("name")})')
-if not (c.get('networks', {}).get('banco', {}).get('internal')):
-    erros.append('a rede do banco não é interna')
-if erros:
-    print('ISOLAMENTO REPROVADO:', *erros, sep='\n  - ')
-    sys.exit(1)
-print('   isolamento estático aprovado: 3 serviços, imagens esperadas, portas em 127.0.0.1, montagens só sob o destino, volume e redes do projeto, rede do banco interna')
-PY
+python3 "$aqui/isolamento.py" estatico "$destino" "$projeto" "$pp" "$pu" "$imagem_php" "$imagem_mysql" "$imagem_nginx" "$modo"
 rm -f -- "$destino/.compose-resolvido.json"
 
 if [ "$modo" = real ]; then
     etapa "6/9 montando o kit operacional (modo real)"
     # Lista explícita das ferramentas; `cp -n` nunca sobrescreve o que veio do pacote (compose, nginx, php.ini, .env, marcadores).
     for f in aguardar-mysql.sh backup-v5.sh restaurar-v5.sh comparar-dumps.py conferir-identidade-codigo.py confirmar-origem.py reconciliar-copia.php \
-             testar-http.php verificar-copias.py verificar-recuperacao.py recuperar-total.sh testar-identidade-codigo.py testar-restaurar-modos.sh \
+             testar-http.php verificar-copias.py verificar-recuperacao.py isolamento.py recuperar-total.sh testar-identidade-codigo.py testar-restaurar-modos.sh \
              testar-backup-protecoes.sh testar-restauracao-backup.sh; do
         [ -f "$aqui/$f" ] && cp -n -p -- "$aqui/$f" "$destino/" || echo "   AVISO: ferramenta ausente em $aqui: $f" >&2
     done
@@ -189,6 +153,8 @@ fi
 
 etapa "7/9 subindo o banco (volume novo) e importando"
 dc up -d mysql >/dev/null
+# Antes de importar qualquer dado: o único container criado precisa ser deste projeto, deste destino e do volume do projeto.
+python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 1 || { echo 'Estado efetivo reprovado antes da importação; nada foi importado.' >&2; exit 7; }
 for i in $(seq 1 90); do
     if dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then pronto=1; break; fi
     sleep 2
@@ -204,33 +170,8 @@ for i in $(seq 1 60); do
     sleep 1
 done
 [ "$codigo" = 200 ] || { echo "A tela de login não respondeu 200 (obtido: $codigo)." >&2; exit 6; }
-# Conferência pós-subida: todo container pertence ao projeto e ao destino; nenhuma porta fora de 127.0.0.1.
-python3 - "$projeto" "$destino" "$pp" "$pu" <<'PY'
-import json, subprocess, sys
-projeto, destino, pp, pu = sys.argv[1:5]
-ids = subprocess.run(['docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={projeto}'], capture_output=True, text=True).stdout.split()
-dados = json.loads(subprocess.run(['docker', 'inspect', *ids], capture_output=True, text=True).stdout)
-erros = []
-if len(dados) != 3:
-    erros.append(f'{len(dados)} containers no projeto (esperado 3)')
-for c in dados:
-    nome = c['Name'].lstrip('/')
-    lab = c['Config']['Labels']
-    if lab.get('com.docker.compose.project.working_dir') != destino:
-        erros.append(f'{nome}: working_dir {lab.get("com.docker.compose.project.working_dir")} != destino')
-    for m in c['Mounts']:
-        if m['Type'] == 'bind' and not (m['Source'] == destino or m['Source'].startswith(destino + '/')):
-            erros.append(f'{nome}: bind fora do destino {m["Source"]}')
-        if m['Type'] == 'volume' and not m['Name'].startswith(projeto + '_'):
-            erros.append(f'{nome}: volume fora do projeto {m["Name"]}')
-    for porta, lig in (c['NetworkSettings']['Ports'] or {}).items():
-        for b in lig or []:
-            if b['HostIp'] != '127.0.0.1' or b['HostPort'] not in (pp, pu):
-                erros.append(f'{nome}: porta {porta} publicada em {b["HostIp"]}:{b["HostPort"]}')
-if erros:
-    print('CONFERÊNCIA PÓS-SUBIDA REPROVADA:', *erros, sep='\n  - '); sys.exit(1)
-print('   conferência pós-subida aprovada: 3 containers do projeto, binds só sob o destino, volume do projeto, portas em 127.0.0.1')
-PY
+# Estado EFETIVO dos 3 containers (rótulos, binds, volume, redes e portas realmente publicadas).
+python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 3
 
 etapa "9/9 concluído"
 total=$(( $(date +%s) - t0 ))

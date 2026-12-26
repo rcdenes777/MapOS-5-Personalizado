@@ -144,14 +144,20 @@ def normalizar_dump(texto):
     """Linhas de um dump para comparação de recuperação.
 
     - descarta comentários (`--`), linhas vazias e as linhas de INSERT de `ci_sessions` (sessões são encerradas na troca);
-    - **somente em linhas de DDL** (nunca em INSERT) aceita a reescrita conhecida do MySQL 8.4 na reimportação:
-      `COLLATE x` vira `CHARACTER SET utf8mb4 COLLATE x` em colunas criadas por migration. Dados (INSERT) são comparados BRUTOS.
+    - aceita UMA única reescrita conhecida do MySQL 8.4 na reimportação, e só em **linhas de definição de coluna dentro de um
+      CREATE TABLE** (duas colunas de espaço, o nome da coluna entre crases e o tipo, até `CHARACTER SET utf8mb4 COLLATE x`): `COLLATE x` vira `CHARACTER SET utf8mb4 COLLATE x`.
+      Qualquer outra linha, em especial todo INSERT (dados), é comparada BRUTA.
     """
     saida = []
+    dentro = False
     for linha in texto.splitlines():
         if not linha or linha.startswith('--') or linha.startswith('INSERT INTO `ci_sessions` VALUES '):
             continue
-        if not linha.lstrip().upper().startswith('INSERT '):
+        if linha.startswith('CREATE TABLE '):
+            dentro = True
+        elif linha.startswith(') ENGINE='):
+            dentro = False
+        elif dentro and re.match(r'^  `[^`]+` ', linha):
             linha = linha.replace(' CHARACTER SET utf8mb4 COLLATE ', ' COLLATE ')
         saida.append(linha)
     return saida

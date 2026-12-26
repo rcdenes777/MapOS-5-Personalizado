@@ -314,6 +314,15 @@ class TesteIdentidade(unittest.TestCase):
         b = ["CREATE TABLE `t` (", "  `c` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,", ") ENGINE=InnoDB;"]
         self.assertEqual(ident.normalizar_dump('\n'.join(a)), ident.normalizar_dump('\n'.join(b)))
 
+    def test_normalizacao_so_vale_em_coluna_de_create_table(self):
+        # Fora de um CREATE TABLE, ou fora de linha de coluna, a reescrita NÃO é aceita.
+        a = ["COMMENT ' CHARACTER SET utf8mb4 COLLATE x'", "SET x = ' CHARACTER SET utf8mb4 COLLATE y';"]
+        b = ["COMMENT ' COLLATE x'", "SET x = ' COLLATE y';"]
+        self.assertNotEqual(ident.normalizar_dump('\n'.join(a)), ident.normalizar_dump('\n'.join(b)))
+        c1 = ["CREATE TABLE `t` (", "  `c` varchar(8) COLLATE utf8mb4_general_ci,", "  KEY `k` (`c`)", ") ENGINE=InnoDB;", "LOCK TABLES `t` ' CHARACTER SET utf8mb4 COLLATE z';"]
+        c2 = ["CREATE TABLE `t` (", "  `c` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,", "  KEY `k` (`c`)", ") ENGINE=InnoDB;", "LOCK TABLES `t` ' COLLATE z';"]
+        self.assertNotEqual(ident.normalizar_dump('\n'.join(c1)), ident.normalizar_dump('\n'.join(c2)), 'a linha fora do CREATE TABLE continua diferente')
+
     def test_normalizacao_nao_mascara_diferenca_em_dados_insert(self):
         # Falso negativo apontado na revisão: o replace global igualava dois INSERT semanticamente diferentes.
         a = "INSERT INTO `logs` VALUES (1,'x CHARACTER SET utf8mb4 COLLATE y');"

@@ -96,6 +96,19 @@ else
     printf 'MAPOS_PAINEL_PORT=%s\nMAPOS_PUBLICO_PORT=%s\n' "$pp" "$pu" > "$destino/.env"
 fi
 mkdir -p "$destino/origem"
+if [ "$modo" = isolado ]; then
+    # PHP (que tem cópia de dados reais) e MySQL ficam SÓ em redes internas: sem rota para fora. O nginx faz a ponte (web + interna).
+    python3 - "$destino/compose.yml" <<'PY'
+import sys
+p = sys.argv[1]
+t = open(p, encoding='utf-8').read()
+for a, b in (("    networks: [web, banco]\n", "    networks: [interna, banco]\n"), ("    networks: [web]\n", "    networks: [web, interna]\n"), ("networks:\n  web:\n", "networks:\n  interna:\n    internal: true\n  web:\n")):
+    if t.count(a) != 1:
+        sys.exit(f'compose.yml do pacote fora do formato esperado (trecho: {a.strip()!r}); recuperação isolada recusada.')
+    t = t.replace(a, b)
+open(p, 'w', encoding='utf-8').write(t)
+PY
+fi
 cmp -s "$destino/.pacote/config/aplicacao.env" "$destino/app/application/.env" || { echo 'AVISO: o .env do pacote difere do .env dentro de app.tar.' >&2; }
 python3 "$aqui/conferir-identidade-codigo.py" verificar "$destino/.pacote" --app "$destino/app" --codigo "$destino/codigo.txt" --release "$destino/release-git.txt" --exigir-itens-restauro
 if [ "$modo" = isolado ]; then
@@ -154,7 +167,7 @@ fi
 etapa "7/9 subindo o banco (volume novo) e importando"
 dc up -d mysql >/dev/null
 # Antes de importar qualquer dado: o único container criado precisa ser deste projeto, deste destino e do volume do projeto.
-python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 1 || { echo 'Estado efetivo reprovado antes da importação; nada foi importado.' >&2; exit 7; }
+python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 1 "$modo" || { echo 'Estado efetivo reprovado antes da importação; nada foi importado.' >&2; exit 7; }
 for i in $(seq 1 90); do
     if dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then pronto=1; break; fi
     sleep 2
@@ -171,7 +184,7 @@ for i in $(seq 1 60); do
 done
 [ "$codigo" = 200 ] || { echo "A tela de login não respondeu 200 (obtido: $codigo)." >&2; exit 6; }
 # Estado EFETIVO dos 3 containers (rótulos, binds, volume, redes e portas realmente publicadas).
-python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 3
+python3 "$aqui/isolamento.py" posterior "$destino" "$projeto" "$pp" "$pu" 3 "$modo"
 
 etapa "9/9 concluído"
 total=$(( $(date +%s) - t0 ))

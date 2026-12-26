@@ -45,7 +45,7 @@ if info.get('projeto') != a.projeto or info.get('destino') != str(AMB) or info.g
     sys.exit('Recusado: projeto, destino ou portas não conferem com o ISOLADO.txt.')
 if a.porta_painel in ('8100', '8110') or a.porta_publico in ('8100', '8110'):
     sys.exit('Recusado: portas de produção.')
-_iso = subprocess.run([sys.executable, str(Path(__file__).parent / 'isolamento.py'), 'posterior', str(AMB), a.projeto, a.porta_painel, a.porta_publico, '3'], capture_output=True, text=True)
+_iso = subprocess.run([sys.executable, str(Path(__file__).parent / 'isolamento.py'), 'posterior', str(AMB), a.projeto, a.porta_painel, a.porta_publico, '3', 'isolado'], capture_output=True, text=True)
 if _iso.returncode != 0:
     sys.exit('Recusado: o estado efetivo do ambiente não é o do ensaio isolado.\n' + _iso.stdout[-600:])
 resultados, falhas = [], 0
@@ -231,6 +231,17 @@ for rota, esperado in (('login', 404), ('financeiro/lancamentos', 404)):
 st, _ = req('login/sair')
 
 # ---------- 7. segurança do ensaio
+# Controle POSITIVO: a mesma sonda, numa rede comum (bridge padrão), precisa FUNCIONAR; senão "falhar" não prova nada (host sem internet).
+_ctl = subprocess.run(['docker', 'run', '--rm', '--entrypoint', 'bash', 'mysql:8.4', '-c', 'timeout 5 bash -c "exec 3<>/dev/tcp/1.1.1.1/443"'], capture_output=True, text=True)
+CONTROLE = _ctl.returncode == 0
+reg(CONTROLE, 'controle positivo: a sonda de saída funciona numa rede comum (sem ele, "sem saída" seria inconclusivo)' if CONTROLE else 'controle positivo FALHOU (host sem saída para 1.1.1.1:443): a prova de "sem saída de rede" é INCONCLUSIVA')
+if CONTROLE:
+    php = dc('exec', '-T', 'php-fpm', 'php', '-r', 'echo @fsockopen("1.1.1.1", 443, $e, $m, 4) ? "ABRIU" : "BLOQUEADO";').stdout.strip()
+    reg(php == 'BLOQUEADO', f'container php-fpm SEM saída de rede (fsockopen 1.1.1.1:443 -> {php})')
+    my = dc('exec', '-T', 'mysql', 'bash', '-c', 'timeout 5 bash -c "exec 3<>/dev/tcp/1.1.1.1/443" >/dev/null 2>&1 && echo ABRIU || echo BLOQUEADO').stdout.strip()
+    reg(my == 'BLOQUEADO', f'container mysql SEM saída de rede (/dev/tcp 1.1.1.1:443 -> {my})')
+    dns = dc('exec', '-T', 'php-fpm', 'php', '-r', 'echo @gethostbyname("example.com") === "example.com" ? "SEM-DNS" : "COM-DNS";').stdout.strip()
+    reg(dns == 'SEM-DNS', f'container php-fpm sem resolução de nomes externos ({dns})')
 env_app = (AMB / 'app/application/.env').read_text()
 reg('EMAIL_SMTP_USER=\n' in env_app and 'EMAIL_SMTP_PASS=\n' in env_app, 'ambiente isolado sem credenciais de e-mail (SMTP neutralizado)')
 rel = '\n'.join(resultados) + f'\n\nRESULTADO: {len(resultados) - falhas}/{len(resultados)} verificações OK; {falhas} falha(s).\n'

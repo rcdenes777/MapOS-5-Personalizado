@@ -1,0 +1,184 @@
+# Organização do Git — auditoria de 26/12/2026
+
+Registro da manutenção organizacional do GitHub e dos repositórios locais. Nenhuma funcionalidade, dado financeiro, OS ou banco de produção foi alterado.
+
+## 1. Números
+
+| | Antes | Depois |
+|---|---|---|
+| Branches remotas (GitHub) | **113** | **37** |
+| Branches locais (repositório principal) | 9 | 7 |
+| Worktrees do repositório principal | 7 (2 fantasmas) | 4 |
+| PRs abertos | 1 (#18) | 0 |
+| Tags | 4 | 4 (nenhuma removida) |
+
+Contagem remota antes: 112 branches + `v5-trifase`. Classificação das 112: **82 integradas por ancestralidade** (todos os commits já estão na `v5-trifase`), **3 integradas por equivalência de patch**, **27 com commits exclusivos** (26 após o merge do PR #18).
+
+## 2. PRs
+- **#17** (Tarefa 001.1): mergeado em 25/12/2026, merge commit `a4ffca6d6b351528d06144edd87739d31963b4d4`.
+- **#18** (registro da implantação): somente `docs/` (4 arquivos), sem conflito; mergeado em 26/12/2026, merge commit `a04283162766ac62e557c18d30055f1871e5875f`.
+
+## 3. Branches removidas no GitHub (76)
+
+Critério: todo commit da ponta já pertence à `v5-trifase` (`git merge-base --is-ancestor`), nenhum PR aberto e nenhuma citação em docs/registros nem coincidência com SHA de snapshot, backup ou versão implantada.
+
+**Recuperação:** os commits continuam no histórico da `v5-trifase`; para recriar uma branch: `git branch <nome> <sha>`. Além disso há um bundle com todas as referências antes da limpeza (`exportacoes/mapos5-referencias-git-20261226-pre-limpeza.bundle`, 117 referências, verificado).
+
+| Branch removida | Ponta (SHA) |
+|---|---|
+| `candidate/os-selo-garantia` | `484d766b` |
+| `docs/tarefa-001-1-implantada` | `936a5c48` |
+| `dsh/mapos-001-selo-json-invalido` | `31845d1b` |
+| `dsh/mapos-003-identificacao-indisponivel` | `50e9961e` |
+| `dsh/mapos-004-regressoes-identificacao` | `3de7821b` |
+| `dsh/mapos-005-ach047-produto-put` | `0032bd80` |
+| `dsh/mapos-006-ach032-desconto-put` | `50d65a48` |
+| `dsh/mapos-006r-ach032-atomicidade` | `98d8b918` |
+| `dsh/mapos-006r2-ach032-guardas` | `e706b654` |
+| `dsh/mapos-006r3-ach032-estoque` | `88fe17aa` |
+| `dsh/mapos-007-ach033-identidade-post` | `43cd4b75` |
+| `dsh/mapos-007r-ach033-provas` | `9fc9e231` |
+| `dsh/mapos-008-ach048-usuarios-post` | `f9d17373` |
+| `dsh/mapos-009-loader-api` | `e546142d` |
+| `dsh/mapos-010-ach047-servico-put` | `18c02a46` |
+| `dsh/mapos-011-ach047-cliente-put` | `b694a195` |
+| `dsh/mapos-012-ach034-anexos` | `7276fc99` |
+| `dsh/mapos-012r-ach034-provas` | `c12191f0` |
+| `dsh/mapos-013-ach031-os-put` | `2dc137fe` |
+| `dsh/mapos-013r-ach031-http` | `ed584b62` |
+| `dsh/mapos-014-ach029-cliente` | `6905f40c` |
+| `dsh/mapos-015-ach035-catalogo-put` | `38fc7b62` |
+| `dsh/mapos-015r-ach035-catalogo-post` | `de837ceb` |
+| `dsh/mapos-016-ach030-expiracao` | `cfb8ae99` |
+| `dsh/mapos-018-catalogo-post` | `7d440747` |
+| `dsh/mapos-019-ach030b` | `d62fc4e2` |
+| `dsh/mapos-019r-ach030b` | `0fc7d88d` |
+| `dsh/mapos-020-ach017` | `30c4ba17` |
+| `dsh/mapos-020r-ach017` | `3ee78851` |
+| `dsh/mapos-021-ach016a` | `0b29296b` |
+| `dsh/mapos-021r-ach016a` | `8eb1b287` |
+| `dsh/mapos-021r2-ach016a` | `b6f68c7f` |
+| `dsh/mapos-021r3-ach016a` | `6cf461b0` |
+| `dsh/mapos-021r4-ach016a` | `e3f3ca66` |
+| `dsh/mapos-022-ach016b` | `fb5bc493` |
+| `dsh/mapos-022r-ach016b` | `2e58c8a1` |
+| `dsh/mapos-022v-ach016b` | `043f7ea5` |
+| `dsh/mapos-023-ach016c` | `75bbd604` |
+| `dsh/mapos-023r-ach016c` | `c4a15b0b` |
+| `dsh/mapos-024-ach016d` | `191ea418` |
+| `dsh/mapos-024r-ach016d` | `5944af52` |
+| `dsh/mapos-024v-ach016d` | `9618a6e1` |
+| `dsh/mapos-025-ach016e` | `a966b70c` |
+| `dsh/mapos-025r-ach016e` | `7f210267` |
+| `dsh/mapos-027-ach020` | `d7669bdc` |
+| `dsh/mapos-028-ach041a` | `81a4c0ed` |
+| `dsh/mapos-029-ach041b` | `06e54ca3` |
+| `dsh/mapos-030-ach027` | `fbb64741` |
+| `dsh/mapos-031-ach043` | `cc7204f4` |
+| `dsh/mapos-032-ach011` | `3d7096ef` |
+| `dsh/mapos-032r-ach011` | `72509efe` |
+| `dsh/mapos-033-ach045` | `0b6b3a33` |
+| `dsh/mapos-036-ach054` | `2d124544` |
+| `dsh/mapos-037-ach018a` | `ddd29535` |
+| `dsh/mapos-038-ach039` | `bf6ad94e` |
+| `dsh/mapos-039-ach021` | `248eca98` |
+| `dsh/mapos-040-ach038` | `78dfae69` |
+| `dsh/mapos-041-ach037` | `acb13045` |
+| `dsh/mapos-043-ach025a` | `a2482b28` |
+| `dsh/mapos-044-ach025b` | `441fce48` |
+| `dsh/mapos-045-ach052a` | `377624ea` |
+| `dsh/mapos-046-ach052b` | `329228c1` |
+| `dsh/mapos-047-ach052c` | `49ff8f41` |
+| `dsh/mapos-053-ach001` | `69c9fb90` |
+| `dsh/mapos-055-ach001-ui` | `8e16fe9f` |
+| `dsh/mapos-057-ach022` | `9d704edc` |
+| `dsh/mapos-063-ach046` | `dd014512` |
+| `feat/desconto-negociacao` | `6bc69d1a` |
+| `feat/financeiro-cliente` | `404e79fa` |
+| `feat/os-usabilidade` | `2eab0069` |
+| `feat/usabilidade-01-05` | `e219af81` |
+| `feat/usabilidade-operacional` | `0abc2bd0` |
+| `feature/os-selo-garantia` | `c5c6f867` |
+| `fix/auditoria-estabilizacao-v5` | `14019071` |
+| `fix/orcamento-resposta-simplificado` | `782a810f` |
+| `hgt019/g219-selo-garantia-3d1b6846` | `c729341e` |
+
+## 4. Branches preservadas no GitHub (37) e motivo
+
+| Branch | Classe | Motivo | Commits à frente da v5-trifase |
+|---|---|---|---|
+| `benchmark-ias` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 1 |
+| `benchmark-mapos` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 237 |
+| `docs/catalogo-tecnico-equipamentos-placas` | Tarefa suspensa (catálogo técnico): documentação exclusiva | 5 commits de 24/12/2026 (planejamento, regras, protótipo e referência visual do catálogo) ainda não integrados. | 5 |
+| `docs/database-reference` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 1 |
+| `docs/dsh-mapos-049-luna-doc-l02` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 117 |
+| `docs/dsh-mapos-050-luna-doc-l03` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 118 |
+| `docs/dsh-mapos-072-paralelo` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 138 |
+| `docs/dsh-mapos-081-reconciliacao` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 140 |
+| `docs/dsh-mapos-100-atualizacao` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 158 |
+| `docs/engenharia-map-os-v5` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 115 |
+| `docs/gpt-atlas-visual-2026-12-07` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 200 |
+| `docs/gpt-consolidacao-2026-12-07` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 175 |
+| `docs/manual-map-os-personalizado` | Documentação com commits exclusivos | Histórico de revisão (DSH/ACH/atlas/manual/banco); não integrado indiscriminadamente. | 8 |
+| `docs/tarefa-001-1-especificacao` | Já integrada (referência) | Citada no ZIP da especificação e nos links da revisão externa; commits já na v5-trifase. | 0 |
+| `dsh/mapos-034-ach055` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `dsh/mapos-035-ach052a` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `dsh/mapos-076-ach040` | Já integrada por equivalência de patch | Commit com patch equivalente na v5-trifase; mantida por não ser ancestral (o commit original não está no histórico). | 1 |
+| `dsh/mapos-078-ach052` | Já integrada por equivalência de patch | Idem. | 1 |
+| `dsh/mapos-080-ach002` | Já integrada por equivalência de patch | Idem. | 1 |
+| `dsh/mapos-083-integracao-candidata` | Já integrada (recuperação) | Ponta = d80976f8, versão de produção anterior à Tarefa 001 (registrada no AI Memory). | 0 |
+| `dsh/mapos-ach052-version-marker` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `feat/orcamento-canais-entrega` | Já integrada (referência) | Citada 3 vezes nos docs e 183 vezes nos registros operacionais. | 0 |
+| `feature/portal-cliente-publico` | Já integrada (referência) | Citada nos docs/registros (portal do cliente). | 0 |
+| `fix/ach-021-xlsx-financeiro` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-036-api-servico-id` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-037-api-usuario-senha-minima` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-038-api-usuario-delete` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-046-api-os-cobrancas-ativas` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-047-api-cliente-put-inexistente` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-047-api-servico-put-inexistente` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/ach-050-api-os-fatura-baixada` | Exclusiva: candidata antiga de correção (provável duplicada/obsoleta; decisão do proprietário) | Os arquivos alterados NÃO são idênticos aos da v5-trifase, então a integração não é provável por conteúdo; existem versões integradas homônimas (dsh/mapos-0xx). | 1 |
+| `fix/hgt016-aggregate-transport` | Já integrada (referência) | Citada nos docs/registros (HGT016). | 0 |
+| `fix/hgt016-ci-format` | Já integrada (recuperação) | Ponta = d2f9b2e0, SHA do snapshot app.pre-d2f9b2e0 da produção. | 0 |
+| `fix/hgt016-portal-cliente` | Já integrada (referência) | Citada nos docs/registros (HGT016). | 0 |
+| `interface-gpt` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 244 |
+| `interface-gpt-restore-test` | Exclusiva: experimento / benchmark | Histórico próprio (benchmark de IAs e protótipo "Bancada"); fora do produto. | 237 |
+| `v5-trifase` | Principal / produção | Branch padrão; contém o código implantado (a4ffca6d) e a documentação posterior. | — |
+
+## 5. Sincronização
+
+| Item | Situação |
+|---|---|
+| HEAD do GitHub (`v5-trifase`) | `a04283162766ac62e557c18d30055f1871e5875f` |
+| Último commit de **código** implantado | `a4ffca6d6b351528d06144edd87739d31963b4d4` |
+| Diferença HEAD × implantado | somente 4 arquivos de `docs/trifase/` (documentação) |
+| `v5-trifase` local | atualizada por fast-forward (estava 66 commits atrás) |
+| `app/` de produção × commit implantado | 1.093 arquivos implantáveis idênticos; único arquivo fora do Git: `application/.env` (privado) |
+| `codigo.txt` e `release-git.txt` | corrigidos para `a4ffca6d` (estavam em `bc1f3d33`, de 24/12/2026) |
+| Commits só locais (4 repositórios) | 0 |
+| Alterações não commitadas | apenas `.gitignore` (linha `.worktrees/`) em 2 repositórios, de 01/12/2026, preservadas |
+
+## 6. Ambientes locais (inventário; nada além do que é descrito foi removido)
+
+| Recurso | Situação | Decisão |
+|---|---|---|
+| Produção (`mapos-v5-trabalho-*` e túnel `mapos-tunel-cloudflared-1`) | em execução | **manter** |
+| Backups (`producao/mapos-v5/backup`: 56 pacotes, 15 `pre-*`, 21 GB) e snapshots `app.pre-*` (10, 1,6 GB) | válidos | **manter** (cobertura de rollback e histórico) |
+| `t0021-db` e `laboratorio/tarefa-002-1-lab`, `testes/tarefa-002-1` | Tarefa 002.1 **suspensa**; cópia dos dados reais, só local | **manter** |
+| `testes/tarefa-001-1`, `tarefa-001`, `tarefa-002` e seus roteiros/evidências | evidências de homologação | **manter** |
+| Containers `t0011-db`, `t002s-app`, `t002s-db`, túnel e proxy da homologação 001.1 | exclusivos da Tarefa 001.1 | **removidos** (dados fictícios; roteiros preservados) |
+| Worktree `mapos5-tarefa-001-1-impl` e 2 worktrees fantasmas | integradas/inexistentes | **removidas** |
+| Containers parados `mapos-g218-*`, `mapos-g219-*`, `mapos-native-synthetic-lab-*` (454 MB) | laboratórios antigos de tarefas concluídas | **candidatos à remoção; aguardam aprovação** |
+| 17 volumes Docker órfãos (~205 MB cada, 3,5 GB) | bancos descartáveis de laboratórios antigos, sem container | **candidatos à remoção; aguardam aprovação** |
+| Imagens Docker não usadas (12,7 GB recuperáveis) | `mapos7-playwright`, `phpmyadmin`, `docker-php-fpm` etc. | **aguardam aprovação**; `mapos5-preview-php:8.5.13`, `mysql:8.4`, `nginx:alpine` e `mapos7-playwright` são usadas pelos testes |
+| `desenvolvimento/mapos5-correcoes-retro-20261122` (28 branches locais) | fornece o `application/vendor` usado por todos os testes; `.gitignore` local alterado | **manter** |
+| Worktrees `mapos5-tarefa-001`, `-001-1`, `-002` (detached/documentação) | referência de bases já implantadas | **manter** até decisão do proprietário |
+
+Disco: 180 GB livres de 697 GB (73% em uso); 21 GB de backups e 3,5 GB de volumes órfãos são os maiores itens.
+
+## 7. Pendências e divergências
+1. **Versionamento:** `app_version` = 5.2.2 (a da base) em todas as implantações; a proposta aguarda aprovação (`VERSIONAMENTO-AUDITORIA-E-PROPOSTA.md`). "5.0.53/5.0.54" não existe em nenhuma fonte verificada.
+2. **Tela "Atualização"** consulta as releases do upstream (5.3.x/6.0) e pode sugerir atualizações; a aplicação está bloqueada (403).
+3. **27 branches** com commits exclusivos (docs de revisão, experimentos, 11 candidatas antigas de correção e a documentação do catálogo técnico, de tarefa suspensa) aguardam decisão do proprietário.
+4. **Débitos de CI pré-existentes:** `npm audit` (2 altas e 2 moderadas, só build), `composer audit` (1 alta, sem críticas) e 2 testes antigos fora do padrão do php-cs-fixer.
+5. **Remoções locais pendentes de aprovação:** containers parados, volumes órfãos e imagens.

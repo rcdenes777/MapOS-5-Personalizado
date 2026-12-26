@@ -1,6 +1,6 @@
 # Versionamento do MapOS 5 Personalizado — auditoria e convenção aprovada (26/12/2026)
 
-**Estado:** a **convenção (alternativa A, `5.2.2.N`) foi aprovada** pelo proprietário em 26/12/2026. A implementação está pronta em branch separada ([PR #20](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/20), **rascunho**) e **não foi implantada**: a implantação exige autorização específica. O número inicial `5.2.2.1` é uma **proposta**. Nenhuma numeração retroativa foi inventada.
+**Estado:** a **convenção (alternativa A, `5.2.2.N`) foi aprovada** pelo proprietário em 26/12/2026. A implementação é uma **candidata em revisão**, em branch separada ([PR #20](https://github.com/rcdenes777/MapOS-5-Personalizado/pull/20), **rascunho**) e **não foi implantada**: a implantação exige autorização específica. O número inicial `5.2.2.1` é uma **proposta**. Nenhuma numeração retroativa foi inventada.
 
 ## 1. Auditoria (fatos verificados)
 

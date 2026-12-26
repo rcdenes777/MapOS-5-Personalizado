@@ -811,7 +811,9 @@ class Mapos extends MY_Controller
             $erro = 'Não foi possível consultar as releases no GitHub agora. Tente de novo em alguns minutos.';
         }
 
+        // Versão do Personalizado e versão oficial de origem são coisas distintas; a release consultada é do upstream.
         $this->data['versao_atual'] = $this->github_updater->versaoAtual();
+        $this->data['versao_personalizada'] = (string) $this->config->item('app_versao_personalizada');
         $this->data['release'] = $release;
         $this->data['erro'] = $erro;
         $this->data['view'] = 'mapos/atualizacao';

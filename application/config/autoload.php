@@ -81,7 +81,8 @@ $autoload['helper'] = ['url', 'audit', 'date', 'dd', 'validation', 'general', 'a
 |
 */
 
-$autoload['config'] = [];
+// versao_personalizada: versão do MapOS 5 Personalizado (arquivo próprio, ausente no upstream).
+$autoload['config'] = ['versao_personalizada'];
 
 /*
 | -------------------------------------------------------------------

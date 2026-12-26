@@ -1,0 +1,156 @@
+<?php
+
+require_once MAPOS_ROOT . '/scripts/release/release.php';
+
+/** scripts/release/release.php: prepara a versão e confere as igualdades de um lançamento (sem Git, em diretório temporário). */
+final class ReleaseScriptTest extends MaposTestCase
+{
+    private string $raiz;
+    private const SHA = 'a4ffca6d6b351528d06144edd87739d31963b4d4';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->raiz = sys_get_temp_dir() . '/release-' . bin2hex(random_bytes(4));
+        mkdir($this->raiz . '/application/config', 0777, true);
+        file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = '5.2.2';\n");
+        file_put_contents($this->raiz . '/application/config/versao_personalizada.php', "<?php\n\$config['app_versao_personalizada'] = '5.2.2.1';\n");
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# Changelog\n\n## [Não lançado]\n\n## [5.2.2.1] - em preparação\n\n### Adicionado\n- x\n");
+        file_put_contents($this->raiz . '/codigo.txt', self::SHA . "\n");
+        file_put_contents($this->raiz . '/release-git.txt', self::SHA . "\n");
+    }
+
+    protected function tearDown(): void
+    {
+        shell_exec('rm -rf ' . escapeshellarg($this->raiz));
+        parent::tearDown();
+    }
+
+    private function conferir(array $troca = []): array
+    {
+        return releaseConferir($troca + ['raiz' => $this->raiz, 'tag' => 'v5.2.2.1', 'tag_sha' => self::SHA, 'sha' => self::SHA,
+            'codigo' => $this->raiz . '/codigo.txt', 'release' => $this->raiz . '/release-git.txt']);
+    }
+
+    public function testConferenciaCompletaPassa(): void
+    {
+        [$ok, $linhas] = $this->conferir();
+        $this->assertTrue($ok, implode("\n", $linhas));
+        $this->assertCount(12, $linhas);
+    }
+
+    public function testTagDiferenteDaVersaoInstaladaFalha(): void
+    {
+        [$ok, $linhas] = $this->conferir(['tag' => 'v5.2.2.2']);
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('FALHA versão instalada (5.2.2.1) = tag', implode("\n", $linhas));
+    }
+
+    public function testTagSemPrefixoVFalha(): void
+    {
+        [$ok] = $this->conferir(['tag' => '5.2.2.1']);
+        $this->assertFalse($ok);
+    }
+
+    public function testShaDaTagDiferenteDoImplantadoFalha(): void
+    {
+        [$ok, $linhas] = $this->conferir(['tag_sha' => str_repeat('b', 40)]);
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('commit apontado pela tag', implode("\n", $linhas));
+    }
+
+    public function testMarcadorDiferenteDoImplantadoFalha(): void
+    {
+        file_put_contents($this->raiz . '/release-git.txt', "bc1f3d339c32ece3ccc0cf9fc36bad7d77db38bd\n");
+        [$ok, $linhas] = $this->conferir();
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('release-git.txt', implode("\n", $linhas));
+    }
+
+    public function testShaAbreviadoNaoEhAceito(): void
+    {
+        [$ok] = $this->conferir(['sha' => 'a4ffca6d', 'tag_sha' => 'a4ffca6d']);
+        $this->assertFalse($ok);
+    }
+
+    public function testChangelogDesatualizadoFalha(): void
+    {
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n## [Não lançado]\n\n## [5.2.2.0] - x\n");
+        [$ok, $linhas] = $this->conferir();
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('título mais recente do changelog', implode("\n", $linhas));
+    }
+
+    public function testSHaNaEntradaDoChangelogEhAutorreferenciaEFalha(): void
+    {
+        file_put_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md', "# C\n\n## [Não lançado]\n\n## [5.2.2.1] - x\n- commit " . self::SHA . "\n");
+        [$ok, $linhas] = $this->conferir();
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('sem autorreferência', implode("\n", $linhas));
+    }
+
+    public function testBaseDaVersaoDiferenteDaOficialFalha(): void
+    {
+        file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = '5.3.4';\n");
+        [$ok, $linhas] = $this->conferir();
+        $this->assertFalse($ok);
+        $this->assertStringContainsString('versão oficial de origem (5.3.4)', implode("\n", $linhas));
+    }
+
+    public function testPrepararExigeOProximoNumeroEGravaVersaoEChangelog(): void
+    {
+        $this->assertSame('5.2.2.2', releasePreparar($this->raiz, 2));
+        $this->assertSame('5.2.2.2', releaseLerVersao($this->raiz));
+        $this->assertSame('5.2.2.2', releaseTituloChangelog($this->raiz));
+        $this->assertStringContainsString('## [5.2.2.1] - em preparação', (string) file_get_contents($this->raiz . '/CHANGELOG-PERSONALIZADO.md'));
+    }
+
+    public function testPrepararRecusaPularOuRepetirNumero(): void
+    {
+        foreach ([1, 3, 0] as $n) {
+            try {
+                releasePreparar($this->raiz, $n);
+                $this->fail("N={$n} deveria ser recusado");
+            } catch (RuntimeException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz), 'Nada foi gravado nas recusas.');
+    }
+
+    public function testPrepararComBaseNovaReiniciaEmUm(): void
+    {
+        file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = '5.3.4';\n");
+        $this->expectException(RuntimeException::class);
+        releasePreparar($this->raiz, 2);
+    }
+
+    public function testPrepararComBaseNovaAceitaNumeroUm(): void
+    {
+        file_put_contents($this->raiz . '/application/config/config.php', "<?php\n\$config['app_version'] = '5.3.4';\n");
+        $this->assertSame('5.3.4.1', releasePreparar($this->raiz, 1));
+    }
+
+    public function testManifestoTemOsCamposObrigatoriosESemChangelogSha(): void
+    {
+        $m = releaseManifesto(['raiz' => $this->raiz, 'tag' => 'v5.2.2.1', 'sha' => self::SHA, 'migration' => '20261225020000', 'data' => '26/12/2026',
+            'indisponibilidade' => '79 s', 'backup_antes' => 'mapos-v5-2026-12-25.tar.gpg', 'backup_depois' => 'mapos-v5-2026-12-26-pos-a4ffca6d.tar.gpg',
+            'verificacoes' => ['smoke 307/200/200']]);
+        foreach (['5.2.2.1', self::SHA, '20261225020000', '79 s', 'pos-a4ffca6d', 'smoke 307/200/200', 'Recuperação', '--so-verificar'] as $trecho) {
+            $this->assertStringContainsString($trecho, $m);
+        }
+    }
+
+    public function testCliPrepararEConferirFuncionamComoProcesso(): void
+    {
+        $php = PHP_BINARY;
+        $s = escapeshellarg(MAPOS_ROOT . '/scripts/release/release.php');
+        $r = escapeshellarg($this->raiz);
+        exec("{$php} {$s} conferir --raiz {$r} --tag v5.2.2.1 --tag-sha " . self::SHA . ' --sha ' . self::SHA . " --codigo {$r}/codigo.txt --release {$r}/release-git.txt 2>&1", $saida, $codigo);
+        $this->assertSame(0, $codigo, implode("\n", $saida));
+        exec("{$php} {$s} conferir --raiz {$r} --tag v9.9.9.9 --tag-sha " . self::SHA . ' --sha ' . self::SHA . " --codigo {$r}/codigo.txt --release {$r}/release-git.txt 2>&1", $saida2, $codigo2);
+        $this->assertSame(1, $codigo2);
+        exec("{$php} {$s} preparar 5 --raiz {$r} 2>&1", $saida3, $codigo3);
+        $this->assertSame(1, $codigo3);
+    }
+}

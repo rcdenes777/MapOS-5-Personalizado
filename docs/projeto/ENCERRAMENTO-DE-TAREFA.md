@@ -14,6 +14,12 @@ Vale para toda tarefa com código implantado em produção. Complementa a janela
 4. **Comparação antes × depois:** fotografia SQL (contagens, somas, hashes) e resumo por OS pelo código da aplicação (probe CLI somente leitura, removido ao final); hash dos registros reais sensíveis.
 5. **Religar o timer de backup** e conferir a execução seguinte no journal (o timer é horário).
 
+## 2b. Lições da primeira janela sob esta convenção (5.2.2.1, 26/12/2026)
+- **O delta implantado é o do PR** (`git diff --name-only <base do PR> <merge>`), não o diff inteiro contra o commit implantado: o `app/` nunca recebe `docs/` e `tests/` dos PRs anteriores, então a conferência de base contra o diff inteiro "deriva" sem que haja deriva de código. Conferir a base **só dos arquivos do delta** e, no fim, classificar todas as divergências do `app/` contra o commit: só `docs/` e `tests/` podem divergir; nenhum arquivo de código e nenhum extra fora do Git (excluir `application/vendor/`, `.env`, `cache/` e `logs/`).
+- **Ordem:** merge (travado ao head da API) → CI do push no commit do merge → quiescência → backup da janela com nome exclusivo (`BACKUP_SUFIXO=janela-antes-<versão>`) → snapshot → aplicar o delta e conferir hash a hash → fotografia antes × depois → nginx → smoke → **marcadores** → **tag anotada no commit do merge** → `release.php conferir` → manifesto → backup pós (`BACKUP_SUFIXO=pos-<sha-curto>`) → religar o timer.
+- A entrada do changelog é fechada **no PR, antes do merge** (`release.php fechar AAAA-MM-DD`); o `conferir` reprova título "em preparação".
+- Um laço que remove "tudo sem tag e sem container" **remove o que não foi verificado**: sempre listar nominalmente antes (ver `REGISTRO-DA-LIMPEZA.md` de 26/12/2026).
+
 ## 3. Conferências obrigatórias do lançamento
 Depois da implantação, `php scripts/release/release.php conferir …` precisa passar. O script só compara os valores recebidos: `--sha` vem de `git rev-parse` do commit aplicado, `--tag-sha` da tag desreferenciada (`git rev-parse v<versão>^{commit}`), e o código em produção é provado pelo hash dos arquivos contra o commit (passo da janela) e pelo `conferir-identidade-codigo.py verificar` do pacote novo:
 - **versão instalada = versão da tag de lançamento (sem o `v`) = versão registrada no changelog**;

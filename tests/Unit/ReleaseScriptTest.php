@@ -195,6 +195,38 @@ final class ReleaseScriptTest extends MaposTestCase
         $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz), 'Nada foi gravado.');
     }
 
+    public function testManifestoRecusaHouveMigrationInvalidoEVerificacaoEmBranco(): void
+    {
+        foreach ([['houve_migration' => 'talvez'], ['houve_migration' => ''], ['houve_migration' => '2'], ['verificacoes' => ['ok', '  ']]] as $troca) {
+            try {
+                releaseManifesto($troca + $this->dadosManifesto());
+                $this->fail('deveria recusar ' . json_encode($troca));
+            } catch (RuntimeException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function testFalhaRealNaGravacaoDoChangelogRestauraAVersaoEConfere(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Como root a permissão de arquivo não bloqueia a escrita.');
+        }
+        $changelog = $this->raiz . '/CHANGELOG-PERSONALIZADO.md';
+        $antes = (string) file_get_contents($changelog);
+        chmod($changelog, 0444); // a 1ª gravação (versão) funciona; a 2ª (changelog) falha de verdade
+        try {
+            releasePreparar($this->raiz, 2);
+            $this->fail('a gravação do changelog deveria falhar');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('restaurados ao estado anterior e conferidos', $e->getMessage());
+        } finally {
+            chmod($changelog, 0644);
+        }
+        $this->assertSame('5.2.2.1', releaseLerVersao($this->raiz), 'A versão voltou ao valor anterior.');
+        $this->assertSame($antes, (string) file_get_contents($changelog));
+    }
+
     public function testCliRecusaNLixo(): void
     {
         $php = PHP_BINARY;

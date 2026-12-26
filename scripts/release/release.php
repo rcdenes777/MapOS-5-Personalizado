@@ -101,20 +101,30 @@ function releasePreparar(string $raiz, int $n): string
     $entrada = "## [Não lançado]\n\n## [{$nova}] - em preparação\n\nTag de lançamento prevista: `v{$nova}`.\n\n### Adicionado\n- (descreva aqui o que entra neste lançamento)\n";
     $novoChangelog = str_replace("## [Não lançado]\n", $entrada, $changelog);
     $arquivoChangelog = $raiz . '/CHANGELOG-PERSONALIZADO.md';
-    $versaoAnterior = $php;
-    if (file_put_contents($arquivo, $novoPhp) !== strlen($novoPhp)) {
-        file_put_contents($arquivo, $versaoAnterior);
-        throw new RuntimeException('Não foi possível gravar a nova versão; nada foi alterado.');
+    $reparar = static function () use ($arquivo, $php, $arquivoChangelog, $changelog): string {
+        // O reparo também é verificado: se não conseguir restaurar, a mensagem diz que o estado está parcial.
+        // Só restaura o que realmente difere do original (um arquivo que a gravação nem chegou a tocar fica como está).
+        $restaurar = static function (string $caminho, string $original): bool {
+            if ((string) @file_get_contents($caminho) === $original) {
+                return true;
+            }
+
+            return @file_put_contents($caminho, $original) === strlen($original) && (string) @file_get_contents($caminho) === $original;
+        };
+        $ok1 = $restaurar($arquivo, $php);
+        $ok2 = $restaurar($arquivoChangelog, $changelog);
+
+        return ($ok1 && $ok2) ? 'a versão e o changelog foram restaurados ao estado anterior e conferidos'
+            : 'ATENÇÃO: o reparo falhou; CONFIRA à mão application/config/versao_personalizada.php e CHANGELOG-PERSONALIZADO.md (estado possivelmente parcial)';
+    };
+    if (@file_put_contents($arquivo, $novoPhp) !== strlen($novoPhp)) {
+        throw new RuntimeException('Não foi possível gravar a nova versão; ' . $reparar() . '.');
     }
-    if (file_put_contents($arquivoChangelog, $novoChangelog) !== strlen($novoChangelog)) {
-        file_put_contents($arquivo, $versaoAnterior);
-        file_put_contents($arquivoChangelog, $changelog);
-        throw new RuntimeException('Não foi possível gravar o changelog; a versão foi restaurada e nada ficou pela metade.');
+    if (@file_put_contents($arquivoChangelog, $novoChangelog) !== strlen($novoChangelog)) {
+        throw new RuntimeException('Não foi possível gravar o changelog; ' . $reparar() . '.');
     }
     if (releaseLerVersao($raiz) !== $nova || releaseTituloChangelog($raiz) !== $nova) {
-        file_put_contents($arquivo, $versaoAnterior);
-        file_put_contents($arquivoChangelog, $changelog);
-        throw new RuntimeException('A leitura de confirmação não bate com o que foi gravado; tudo foi restaurado.');
+        throw new RuntimeException('A leitura de confirmação não bate com o que foi gravado; ' . $reparar() . '.');
     }
 
     return $nova;
@@ -179,10 +189,14 @@ function releaseManifesto(array $p): string
             throw new RuntimeException('--' . str_replace('_', '-', $k) . ' não pode ficar vazio.');
         }
     }
-    if (($p['verificacoes'] ?? []) === []) {
-        throw new RuntimeException('Informe ao menos uma --verificacao com o resultado das conferências.');
+    $verificacoes = array_values(array_filter(array_map('trim', $p['verificacoes'] ?? []), static fn ($v) => $v !== ''));
+    if ($verificacoes === [] || count($verificacoes) !== count($p['verificacoes'] ?? [])) {
+        throw new RuntimeException('Informe ao menos uma --verificacao e nenhuma em branco.');
     }
-    $migrou = (string) ($p['houve_migration'] ?? '') === '1';
+    if (! in_array((string) ($p['houve_migration'] ?? ''), ['0', '1'], true)) {
+        throw new RuntimeException('--houve-migration precisa ser 0 ou 1.');
+    }
+    $migrou = (string) $p['houve_migration'] === '1';
     $out = "# Manifesto de implantação — MapOS 5 Personalizado {$versao}\n\n";
     $out .= "| Campo | Valor |\n|---|---|\n";
     $out .= "| Versão do Personalizado | `{$versao}` |\n| Base oficial de origem | Map-OS `{$base}` |\n";
@@ -190,7 +204,7 @@ function releaseManifesto(array $p): string
     $out .= "| Migration final | `{$p['migration']}` |\n| Data | {$p['data']} |\n| Indisponibilidade medida | {$p['indisponibilidade']} |\n";
     $out .= "| Backup antes da janela | `{$p['backup_antes']}` |\n| Backup depois da janela | `{$p['backup_depois']}` |\n\n";
     $out .= "## Verificações\n";
-    foreach ($p['verificacoes'] as $v) {
+    foreach ($verificacoes as $v) {
         $out .= "- {$v}\n";
     }
     $out .= "\n## Recuperação\n";

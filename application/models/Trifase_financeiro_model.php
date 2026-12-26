@@ -798,22 +798,28 @@ class Trifase_financeiro_model extends CI_Model
         $totais = ['total_c' => 0, 'pago_c' => 0, 'saldo_c' => 0];
         $resumos = $this->resumos($ids);
         $originais = $this->originaisConfiaveis(array_keys($resumos));
-        $descontos = 0;
-        $composicao = false;
+        $parcelas = ['descontos_c' => 0, 'garantia_c' => 0, 'cancelado_c' => 0];
         foreach ($resumos as $id => $resumo) {
             $ordem = $this->projecaoCliente($resumo, $originais[$id] ?? null);
             $ordens[$id] = $ordem;
             foreach (array_keys($totais) as $campo) {
                 $totais[$campo] += $ordem[$campo];
             }
-            $descontos += (int) ($resumo['desconto_concedido_c'] ?? 0);
-            $composicao = $composicao || isset($ordem['composicao']);
+            $parcelas['descontos_c'] += (int) ($resumo['desconto_concedido_c'] ?? 0);
+            $parcelas['garantia_c'] += (int) ($resumo['abatimento_garantia_c'] ?? 0);
+            $parcelas['cancelado_c'] += (int) ($resumo['cancelado_c'] ?? 0);
         }
-        if ($descontos > 0) {
-            $totais['descontos_c'] = $descontos;
-        }
-        if ($composicao && count($originais) === count($ordens)) {
+        // O original só aparece quando todas as OS têm fonte confiável e a conta fecha com as parcelas exibidas.
+        if (array_sum($parcelas) > 0 && $ordens !== [] && count($originais) === count($ordens)
+            && array_sum($originais) - array_sum($parcelas) === $totais['total_c']) {
             $totais['original_c'] = array_sum($originais);
+            foreach ($parcelas as $campo => $valor) {
+                if ($valor > 0) {
+                    $totais[$campo] = $valor;
+                }
+            }
+        } elseif ($parcelas['descontos_c'] > 0) {
+            $totais['descontos_c'] = $parcelas['descontos_c'];
         }
         return ['ordens' => $ordens, 'totais' => $totais];
     }
@@ -840,6 +846,10 @@ class Trifase_financeiro_model extends CI_Model
             return [];
         }
         $ids = array_keys($os);
+        foreach ($this->db->select('os.idOs, clientes.nomeCliente')->from('os')->join('clientes', 'clientes.idClientes = os.clientes_id', 'left')
+            ->where_in('os.idOs', $ids)->get()->result() as $c) {
+            $os[(int) $c->idOs] = (string) ($c->nomeCliente ?? '');
+        }
         $resumos = $this->resumos($ids);
         $originais = $this->originaisConfiaveis($ids);
         $descontos = [];
@@ -1222,6 +1232,14 @@ class Trifase_financeiro_model extends CI_Model
     }
 
 
+    /** Tipo do evento da OS; vazio se não existir (usado para decidir quem pode reverter). */
+    public function tipoDoEvento(int $osId, int $eventoId): string
+    {
+        $e = $this->db->select('tipo')->where(['id' => $eventoId, 'os_id' => $osId])->get('trifase_financeiro_eventos', 1)->row();
+
+        return $e ? (string) $e->tipo : '';
+    }
+
     /** Forma efetiva do recebimento: a da última correção vigente; sem ela, a original (que nunca é alterada). */
     public function formaEfetiva(int $osId, int $recebimentoId): string
     {
@@ -1302,8 +1320,12 @@ class Trifase_financeiro_model extends CI_Model
             return 'Há devolução sem vínculo de recebimento nesta OS. Confira o histórico antes de corrigir a forma.';
         }
         $proj = $this->db->where('lancamento_id', (int) $rec->lancamento_id)->get('trifase_financeiro_projecoes', 1)->row();
-        if (! $proj || (int) $proj->ativo !== 1) {
+        if (! $proj || (int) $proj->ativo !== 1 || (int) $proj->os_id !== $osId) {
             return 'O lançamento deste recebimento não está ativo.';
+        }
+        $l = $this->db->select('tipo, baixado')->where('idLancamentos', (int) $rec->lancamento_id)->get('lancamentos', 1)->row();
+        if (! $l || $l->tipo !== 'receita' || (int) $l->baixado !== 1) {
+            return 'O lançamento deste recebimento não está baixado como receita.';
         }
         return null;
     }
@@ -1364,6 +1386,11 @@ class Trifase_financeiro_model extends CI_Model
             if ($e->tipo === 'forma' && (int) $e->recebimento_id === $rec && (int) $e->id > (int) $evento->id) {
                 return 'Só a última correção vigente da forma pode ser revertida: reverta antes a correção #' . $e->id . '.';
             }
+        }
+        $lanc = (int) ($this->recebimento($osId, $rec)->lancamento_id ?? 0);
+        $proj = $this->db->where('lancamento_id', $lanc)->get('trifase_financeiro_projecoes', 1)->row();
+        if (! $proj || (int) $proj->os_id !== $osId) {
+            return 'O lançamento deste recebimento não pertence a esta OS. Confira o histórico.';
         }
         $a = $this->ajustes($this->recebimento($osId, $rec));
         if ($a['corrigido_c'] > 0 || $a['devolvido_c'] > 0) {

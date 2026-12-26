@@ -100,6 +100,25 @@ final class TrifaseCancelarCobrancaEstornoTest extends MaposTestCase
         $this->assertSame(5000, $reverter($a['evento_id'])['saldo_c']);
     }
 
+    /** D11: o desconto já concedido entra no acerto uma única vez; sem devolução a maior nem abatimento repetido. */
+    public function testAcertoDoCancelamentoDepoisDeDescontoNaoContaDuasVezes(): void
+    {
+        foreach ([[10000, 10000, 0, 'retém tudo o recebido'], [9000, 9000, 1000, 'devolve a diferença exata'], [12000, 12000, 0, 'fica a receber']] as [$liquido, $total, $devolucao, $descricao]) {
+            $this->db->query('DELETE FROM trifase_financeiro_eventos'); $this->db->query('DELETE FROM trifase_financeiro_obrigacoes'); $this->db->query('DELETE FROM lancamentos'); $this->db->query('DELETE FROM trifase_financeiro_projecoes');
+            $this->db->where('idOs', 26)->update('os', ['status' => 'Finalizado', 'faturado' => 0, 'lancamento' => null]);
+            $this->cobrar();
+            $this->receber(10000);
+            $this->f->concederDesconto(26, 1000, 'Acordo', 5000, $this->f->revisaoHistorico(26), $this->k(), 7);
+            $os = $this->db->where('idOs', 26)->get('os')->row();
+            $this->f->acertarCancelamento($os, $liquido, 0, $devolucao, $devolucao > 0 ? '2026-11-06' : '', $devolucao > 0 ? 'Pix' : '', $devolucao > 0 ? 'Comprovante fictício' : '', 'Acerto', 7, $this->k());
+            $r = $this->f->resumo(26);
+            $this->assertSame($total, $r['total_c'], $descricao);
+            $this->assertSame($total - ($r['recebido_c']), $r['saldo_c'], $descricao);
+            $this->assertSame($r, $this->f->resumos([26])[26], $descricao);
+            $this->assertSame(1000, $this->f->composicao(26)['descontos_c'], 'O desconto continua registrado uma única vez.');
+        }
+    }
+
     public function testFormaPercorreTodasAsOpcoesEReciboSegueUltimaCorrecaoVigente(): void
     {
         $this->cobrar();

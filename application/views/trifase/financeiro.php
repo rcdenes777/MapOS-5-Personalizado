@@ -7,7 +7,23 @@ $disponiveis = $financeiroDisponiveis ?? [];
 $cobrancaOperacoes ??= false;
 $reversoes = $financeiroReversoes ?? [];
 $reversiveis = $permite('reverterFinanceiro') ? ($financeiroReversiveis ?? []) : [];
+if (! ($administracaoFinanceira ?? false)) {
+    // Reverter desconto ou correção da forma é exclusivo da administração (D01/D14).
+    $reversiveis = array_diff_key($reversiveis, array_flip(array_map(fn ($e) => (int) $e->id, array_filter($financeiroEventos, fn ($e) => in_array($e->tipo, ['desconto', 'forma'], true)))));
+}
 $tipos = array_column($financeiroEventos, 'tipo', 'id');
+$formaAntes = [];
+$formaVigente = [];
+foreach ($financeiroEventos as $e) {
+    if ($e->tipo === 'receber') {
+        $formaVigente[(int) $e->id] = (string) $e->forma;
+    } elseif ($e->tipo === 'forma') {
+        $formaAntes[(int) $e->id] = $formaVigente[(int) $e->recebimento_id] ?? '';
+        if (! isset(($financeiroReversoes ?? [])[(int) $e->id])) {
+            $formaVigente[(int) $e->recebimento_id] = (string) $e->forma;
+        }
+    }
+}
 $textosReversao = [
     'cancelar' => ['Reativar cobrança', 'Reativação da cobrança', 'O saldo volta a ser devido pelo cliente, considerando recebimentos e estornos já registrados. Nenhum dinheiro entra ou sai.'],
     'devolver' => ['Reverter lançamento de estorno', 'Reversão do estorno', 'Use somente se o dinheiro não foi devolvido ao cliente. Não é um novo recebimento: a saída lançada por engano deixa o caixa e o recebimento original volta a valer.'],
@@ -85,7 +101,10 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
             </section>
         <?php } ?>
         <div class="grid gap-3 sm:grid-cols-3">
-            <?php foreach (['acordado_c' => 'Valor acordado', 'recebimentos_c' => 'Total de recebimentos', 'estornado_c' => 'Total estornado', 'recebido_c' => 'Recebido líquido', 'cancelado_c' => 'Valor cancelado', 'saldo_c' => 'Saldo a receber'] as $campo => $rotulo) { ?>
+            <?php foreach (['acordado_c' => 'Valor acordado', 'descontos_c' => 'Desconto concedido', 'recebimentos_c' => 'Total de recebimentos', 'estornado_c' => 'Total estornado', 'recebido_c' => 'Recebido líquido', 'cancelado_c' => 'Valor cancelado', 'saldo_c' => 'Saldo a receber'] as $campo => $rotulo) { ?>
+                <?php if ($campo === 'descontos_c' && (int) $financeiroComposicao[$campo] === 0) {
+                    continue;
+                } ?>
                 <section class="rounded-card border border-border bg-surface p-4"><h2 class="text-caption text-muted"><?= e($rotulo) ?></h2><p class="mt-2 text-heading-lg text-text"><?= e(dinheiro($financeiroComposicao[$campo] / 100)) ?></p>
                     <?php if ($campo === 'estornado_c' && $financeiroComposicao[$campo] > 0) { ?><p class="mt-1 text-caption text-muted"><?= e('Correções ' . dinheiro($financeiroComposicao['corrigido_c'] / 100) . ' · devolvido ao cliente ' . dinheiro($financeiroComposicao['devolvido_c'] / 100)) ?></p><?php } ?>
                 </section>
@@ -122,7 +141,9 @@ $saldoAnterior = $cancelada && ($financeiroResumo['saldo_c'] ?? 0) > 0 && ! ($ac
                     if ($e->tipo === 'estornar' && isset($retificacoes[$e->retificacao_cancelamento ?? ''])) {
                         $rotulo .= ' · Retificação: ' . $retificacoes[$e->retificacao_cancelamento];
                     }
-                    $valor = $e->tipo === 'regularizar' ? '' : ' · ' . dinheiro($e->valor_c / 100) . ($e->forma === '' ? '' : ' · ' . $e->forma);
+                    $valor = $e->tipo === 'regularizar' ? '' : ($e->tipo === 'forma'
+                        ? ' · ' . ($formaAntes[(int) $e->id] ?? '') . ' → ' . $e->forma
+                        : ' · ' . dinheiro($e->valor_c / 100) . ($e->forma === '' ? '' : ' · ' . $e->forma));
                     ?>
                         <?= e('#' . $e->id . ' · ' . $rotulo . $valor . ' · ' . dataBr($e->data_evento) . ' · Operador #' . $e->usuario_id . (empty($e->criado_em) ? '' : ' · registrado em ' . date('d/m/Y H:i', strtotime($e->criado_em)))) ?>
                         <?php if ($e->tipo === 'receber') { ?>

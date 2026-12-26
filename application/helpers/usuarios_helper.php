@@ -147,6 +147,29 @@ if (! function_exists('permissoesMarcadas')) {
     }
 }
 
+if (! function_exists('permissoesReservadasPreservar')) {
+    /**
+     * Permissões que a tela de grupos não oferece (exclusivas do grupo Administrador,
+     * concedidas por migration) continuam como estavam ao salvar o grupo; senão
+     * qualquer edição do Administrador as apagaria.
+     */
+    function permissoesReservadasPreservar(string $novoJson, ?string $gravado): string
+    {
+        $novo = json_decode($novoJson, true);
+        $antigo = trim((string) $gravado) === '' ? [] : json_decode_legacy((string) $gravado);
+        if (! is_array($novo) || ! is_array($antigo)) {
+            return $novoJson;
+        }
+        foreach (['concederDesconto', 'corrigirFormaPagamento'] as $codigo) {
+            if (array_key_exists($codigo, $antigo)) {
+                $novo[$codigo] = $antigo[$codigo];
+            }
+        }
+
+        return json_encode($novo);
+    }
+}
+
 if (! function_exists('permissaoDadosDoFormulario')) {
     /**
      * Nome, situação e permissões de um grupo a partir do POST.

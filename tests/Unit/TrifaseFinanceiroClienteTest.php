@@ -86,6 +86,27 @@ final class TrifaseFinanceiroClienteTest extends MaposTestCase
         $this->assertArrayNotHasKey('recebido_original_c', $r);
     }
 
+    public function testConsolidadoComDescontoSoMostraOriginalQuandoTodasAsOsTemFonteEAContaFecha(): void
+    {
+        $this->db->query('ALTER TABLE trifase_financeiro_eventos ADD COLUMN recebimento_id INTEGER');
+        $this->db->query('ALTER TABLE trifase_financeiro_eventos ADD COLUMN criado_em TEXT');
+        $this->db->insert('os', ['idOs' => 3, 'status' => 'Aberto', 'clientes_id' => 1]);
+        $this->f->formalizar(1, 8000, 0, '2026-11-15', 7);
+        $this->f->receber(1, 3000, '2026-11-01', 'Pix', $this->chave('pagto'), 7);
+        $this->f->concederDesconto(1, 1000, 'Acordo', 5000, $this->f->revisaoHistorico(1), $this->chave('desc'), 7);
+        $t = $this->f->consolidadoCliente(1);
+        $this->assertSame([8000, 1000, 7000, 3000, 4000], [$t['original_c'], $t['descontos_c'], $t['total_c'], $t['pago_c'], $t['saldo_c']]);
+        $this->assertSame($t['original_c'] - $t['descontos_c'], $t['total_c'], 'sem dedução repetida');
+        // Uma OS legada no universo impede somar o original (fonte não confiável): só o desconto informativo.
+        $this->f->formalizar(3, 5000, 0, '2026-11-15', 7);
+        $this->db->where('os_id', 3)->update('trifase_financeiro_obrigacoes', ['origem' => 'legado']);
+        $t = $this->f->consolidadoCliente(1);
+        $this->assertArrayNotHasKey('original_c', $t);
+        $this->assertSame([1000, 12000], [$t['descontos_c'], $t['total_c']]);
+        $this->assertSame('', $this->f->tipoDoEvento(1, 99999));
+        $this->assertSame('desconto', $this->f->tipoDoEvento(1, (int) $this->db->where(['os_id' => 1, 'tipo' => 'desconto'])->get('trifase_financeiro_eventos')->row()->id));
+    }
+
     public function testObrigacaoZeradaViraSemCobranca(): void
     {
         $this->f->formalizar(1, 50000, 0, '2026-11-15', 7);

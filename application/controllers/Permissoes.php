@@ -93,6 +93,9 @@ class Permissoes extends MY_Controller
             }
 
             if ($erros === []) {
+                if ($grupo !== null) {
+                    $dados['permissoes'] = permissoesReservadasPreservar($dados['permissoes'], $grupo->permissoes ?? null);
+                }
                 $salvou = $grupo === null
                     ? $this->permissoes_model->add('permissoes', $dados + ['data' => date('Y-m-d')])
                     : $this->permissoes_model->edit('permissoes', $dados, 'idPermissao', (int) $grupo->idPermissao);

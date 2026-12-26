@@ -225,6 +225,9 @@ class Trifase_financeiro extends MY_Controller
             if ($evento === false) {
                 throw new DomainException('Selecione o registro a reverter.');
             }
+            if (in_array($this->financeiro_os->tipoDoEvento((int) $os->idOs, $evento), ['desconto', 'forma'], true)) {
+                $this->exigirAdministracao();
+            }
             $this->financeiro_os->reverter((int) $os->idOs, $evento, $this->texto('motivo'), $this->texto('operacao'), $this->usuario(), $this->historicoConferido());
         }, 'Reversão registrada. Os valores foram atualizados e o registro original foi preservado.');
     }

@@ -30,7 +30,7 @@ if ($entregasDisponiveis ?? false) {
             <dl class="mt-4 grid grid-cols-2 gap-4">
                 <div><dt class="text-caption text-muted">Ordens de serviço</dt><dd><?= e($total) ?></dd></div>
                 <?php if ($financeiro !== null) { ?>
-                    <?php foreach (['original_c' => 'Valor original', 'descontos_c' => 'Descontos concedidos', 'total_c' => 'Total cobrado', 'pago_c' => 'Total pago', 'saldo_c' => 'Saldo a pagar'] as $campo => $rotulo) {
+                    <?php foreach (['original_c' => 'Valor original', 'descontos_c' => 'Descontos concedidos', 'garantia_c' => 'Abatimento de garantia', 'cancelado_c' => 'Cobrança cancelada', 'total_c' => 'Total cobrado', 'pago_c' => 'Total pago', 'saldo_c' => 'Saldo a pagar'] as $campo => $rotulo) {
                         if (isset($financeiro[$campo])) { ?>
                             <div><dt class="text-caption text-muted"><?= e($rotulo) ?></dt><dd><?= e($dinheiro($financeiro[$campo])) ?></dd></div>
                         <?php }

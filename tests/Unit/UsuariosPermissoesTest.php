@@ -36,6 +36,19 @@ final class UsuariosPermissoesTest extends MaposTestCase
         $this->assertNotContains('regularizarOrcamento', permissoesMarcadas('{"publicarOrcamento":1}'));
     }
 
+    public function testSalvarOGrupoAdministradorPreservaAsPermissoesReservadasDoFinanceiro(): void
+    {
+        $gravado = json_encode(['vOs' => 1, 'concederDesconto' => 1, 'corrigirFormaPagamento' => 1, 'reverterFinanceiro' => 1]);
+        [$dados] = permissaoDadosDoFormulario(['nome' => 'Administrador', 'permissoes' => ['vOs', 'cPermissao', 'cUsuario']], false);
+        $this->assertArrayNotHasKey('concederDesconto', json_decode($dados['permissoes'], true), 'O formulário não as oferece nem as grava sozinho.');
+        $salvo = json_decode(permissoesReservadasPreservar($dados['permissoes'], $gravado), true);
+        $this->assertSame([1, 1], [$salvo['concederDesconto'], $salvo['corrigirFormaPagamento']]);
+        $this->assertSame(0, $salvo['reverterFinanceiro'], 'As permissões comuns seguem o formulário.');
+        $this->assertSame([1, 1], [json_decode(permissoesReservadasPreservar($salvo ? json_encode($salvo) : '', json_encode($salvo)), true)['concederDesconto'], 1]);
+        // Grupo sem as chaves não as ganha por edição, e JSON inválido não quebra a gravação.
+        $this->assertArrayNotHasKey('concederDesconto', json_decode(permissoesReservadasPreservar($dados['permissoes'], '{"vOs":1}'), true));
+    }
+
     public function testCodigosCobremAMatrizRelatoriosESistema(): void
     {
         $codigos = permissoesCodigos();
